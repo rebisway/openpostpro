@@ -51,6 +51,8 @@ public:
 	bool use_grid = false;
 	float inc_grid = 10;
 	bool show_decoration = false;
+	bool auto_save = false;		// a copy of the document is written beside it every auto_save_minutes
+	int auto_save_minutes = 5;
 	bool show_measures = false;	// the floating window of the measures of the selection
 	bool show_point_as_cross = false;
 	bool show_cam_arrow = true;

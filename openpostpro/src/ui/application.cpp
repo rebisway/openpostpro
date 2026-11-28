@@ -40,6 +40,7 @@
 #include <file.h>
 #include "stringex.h"
 #include <version.h>
+#include <autosave.h>
 #include <history.h>
 #include <script.h>
 
@@ -358,6 +359,9 @@ void Application::initialize()
 		load_file(config.last_file_path);
 	else
 		new_document();
+	// a drawing which never had a file and was not saved at the last session
+	if (_document->path().empty() && _recovery_copy.empty())
+		check_recovery("");
 
 	splash_end();
 
@@ -1680,6 +1684,9 @@ void Application::render_menu()
 		}
 	}
 
+	draw_recovery();
+	autosave_tick();
+
 	if (_save_requested)
 	{
 		_save_requested = false;
@@ -1762,6 +1769,7 @@ void Application::new_document()
 				module->document(_document);
 				module->clear_history();
 			}
+			autosave_reset();
 			_mutex.unlock();
 		}
 		catch (const std::exception& e)
@@ -1772,9 +1780,104 @@ void Application::new_document()
 	}
 }
 
-void Application::load_file(std::string path, bool remember)
+// the document as it is now is the one of the disk
+void Application::autosave_reset()
 {
-	if (std::filesystem::exists(path))
+	_autosave_baseline = autosave::content(_document->write(_version));
+	_autosave_time = glfwGetTime();
+	_autosave_written = false;
+}
+
+void Application::autosave_tick()
+{
+	// not while a copy waits for an answer (it would be written over), nor while something is dragged
+	if (!config.auto_save || !_recovery_copy.empty() || ImGui::IsAnyMouseDown() || glfwGetTime() - _autosave_time < config.auto_save_minutes * 60.0)
+		return;
+	if (!_mutex.try_lock())
+		return;
+	try
+	{
+		_autosave_time = glfwGetTime();
+		const std::string data = _document->write(_version);
+		const std::string copy = autosave::copy_path(_document->path(), environment::application_data_path());
+		if (autosave::content(data) != _autosave_baseline)
+		{
+			std::filesystem::create_directories(std::filesystem::path(copy).parent_path());
+			file::write_all_text(copy, data);
+			_autosave_written = true;
+			Logger::log("Automatic save: " + copy);
+		}
+		else if (_autosave_written)
+		{
+			// back to what is saved (undo): the copy has no use any more
+			std::filesystem::remove(copy);
+			_autosave_written = false;
+		}
+	}
+	catch (const std::exception& e)
+	{
+		Logger::log(std::string("ERROR : automatic save: ") + e.what());
+	}
+	_mutex.unlock();
+}
+
+// after a document is opened: is there a copy with changes which were not saved?
+void Application::check_recovery(const std::string& document)
+{
+	const std::string copy = autosave::copy_path(document, environment::application_data_path());
+	if (!autosave::newer(copy, document))
+		return;
+	try
+	{
+		if (!document.empty() && autosave::content(file::read_all_text(copy)) == autosave::content(file::read_all_text(document)))
+			return;
+	}
+	catch (const std::exception& e)
+	{
+		Logger::log(std::string("ERROR : ") + e.what());
+		return;
+	}
+	_recovery_copy = copy;
+	_recovery_document = document;
+}
+
+void Application::draw_recovery()
+{
+	if (_recovery_copy.empty())
+		return;
+	const std::string title = Lang::t("RECOVERY_TITLE") + "###RECOVERY";
+	if (!ImGui::IsPopupOpen("###RECOVERY"))
+		ImGui::OpenPopup(title.c_str());
+	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+	if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+		return;
+	ImGui::TextUnformatted(Lang::l("RECOVERY_TEXT"));
+	ImGui::TextUnformatted(_recovery_copy.c_str());
+	ImGui::NewLine();
+	const bool recover = ImGui::Button(Lang::l("RECOVERY_YES"));
+	ImGui::SameLine();
+	const bool discard = ImGui::Button(Lang::l("RECOVERY_NO"));
+	if (recover || discard)
+		ImGui::CloseCurrentPopup();
+	ImGui::EndPopup();
+
+	if (recover)
+	{
+		const std::string copy = _recovery_copy, document = _recovery_document;
+		_recovery_copy.clear();
+		load_file(document, !document.empty(), copy);
+	}
+	else if (discard)
+	{
+		std::error_code error;
+		std::filesystem::remove(_recovery_copy, error);
+		_recovery_copy.clear();
+	}
+}
+
+void Application::load_file(std::string path, bool remember, std::string source)
+{
+	if (std::filesystem::exists(path) || !source.empty())
 	{
 		if (_mutex.try_lock())
 		{
@@ -1789,7 +1892,7 @@ void Application::load_file(std::string path, bool remember)
 				for (Module* m : _modules)
 					m->document(_document);
 
-				_document->read(file::read_all_text(path));
+				_document->read(file::read_all_text(source.empty() ? path : source));
 
 				// clearing history
 				for (Module* m : _modules)
@@ -1802,6 +1905,16 @@ void Application::load_file(std::string path, bool remember)
 				title(_application_title + " - " + _document->path());
 				if (remember)
 					add_recent(path);
+
+				autosave_reset();
+				if (source.empty())
+					check_recovery(path);
+				else
+				{
+					// the recovered changes are not in the file yet: they stay copied until the document is saved
+					_autosave_baseline.clear();
+					_autosave_written = true;
+				}
 
 				//onSizeChanged(width(), height());
 
@@ -1825,9 +1938,16 @@ void Application::save_file(std::string path)
 	{
 		try
 		{
+			const std::string previous = _document->path();
 			_document->path(path);
 			auto data = _document->write(_version);
 			file::write_all_text(path, data);
+
+			// saved: the copies have no use any more
+			std::error_code error;
+			std::filesystem::remove(autosave::copy_path(previous, environment::application_data_path()), error);
+			std::filesystem::remove(autosave::copy_path(path, environment::application_data_path()), error);
+			autosave_reset();
 
 			title(_application_title + " - " + _document->path());
 			add_recent(path);

@@ -77,6 +77,16 @@ private:
 	bool _clone_script = false;			// true for a cad script, false for a post-processor
 	bool _save_requested = false;		// CTRL+S pressed, handled when the interface is drawn
 	bool _new_requested = false;		// CTRL+N pressed
+	// automatic save: the text of the document as it is on the disk, and the time of the last look
+	std::string _autosave_baseline;
+	double _autosave_time = 0;
+	bool _autosave_written = false;		// a copy of this document was written since it was opened or saved
+	std::string _recovery_copy;			// a copy which is newer than its document: the person is asked what to do with it
+	std::string _recovery_document;
+	void autosave_reset();
+	void autosave_tick();
+	void check_recovery(const std::string& document);
+	void draw_recovery();
 	bool _open_requested = false;		// CTRL+O pressed
 	bool _show_shortcuts = false;		// the window of the keyboard shortcuts is displayed
 	CadScript* _current_script = nullptr;	// script whose properties dialog box is displayed
@@ -123,7 +133,8 @@ public:
 
 	void new_document();
 	// remember: the file is added to the recent documents (not for an example, which is a copy to work on)
-	void load_file(std::string path, bool remember = true);
+	// source: the file which is read in place of the document (its automatic copy, the path of the document stays)
+	void load_file(std::string path, bool remember = true, std::string source = "");
 	void open_dialog();								// the dialog box to choose a document, then its loading
 	void add_recent(const std::string& path);
 	void save_file(std::string path);
