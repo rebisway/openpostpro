@@ -566,6 +566,47 @@ namespace medial
 		return result;
 	}
 
+	// the same test for many points: the sides of the contours by horizontal bands, a point only looks at the sides of its band
+	class Region
+	{
+	private:
+		std::vector<std::vector<std::pair<glm::vec2, glm::vec2>>> _bands;
+		float _low = 0, _scale = 0;
+
+		int band(float y) const { return (std::min)((int)_bands.size() - 1, (std::max)(0, (int)((y - _low) * _scale))); }
+
+	public:
+		explicit Region(const std::vector<std::vector<glm::vec2>>& contours)
+		{
+			float low = 1e30f, high = -1e30f;
+			size_t count = 0;
+			for (const auto& c : contours)
+				for (glm::vec2 p : c)
+				{
+					low = (std::min)(low, p.y);
+					high = (std::max)(high, p.y);
+					count++;
+				}
+			_bands.resize((std::min)((size_t)4096, (std::max)((size_t)1, count / 4)));
+			_low = low;
+			_scale = high > low ? _bands.size() / (high - low) : 0.0f;
+			for (const auto& c : contours)
+				for (size_t i = 0, j = c.size() - 1; i < c.size(); j = i++)
+					for (int b = band((std::min)(c[i].y, c[j].y)); b <= band((std::max)(c[i].y, c[j].y)); b++)
+						_bands[b].push_back({ c[i], c[j] });
+		}
+
+		bool holds(glm::vec2 p) const
+		{
+			bool result = false;
+			if (!_bands.empty())
+				for (const auto& s : _bands[band(p.y)])
+					if ((s.first.y > p.y) != (s.second.y > p.y) && p.x < s.first.x + (p.y - s.first.y) * (s.second.x - s.first.x) / (s.second.y - s.first.y))
+						result = !result;
+			return result;
+		}
+	};
+
 	// The branches of the medial axis. contours: closed polygons (the last point may repeat the first one). step: distance between
 	// the points of the contours, it gives the precision. corner: a branch goes into the corners sharper than this angle, in degrees.
 	inline std::vector<Branch> axis(const std::vector<std::vector<glm::vec2>>& contours, float step, float corner = 150.0f)
@@ -660,6 +701,7 @@ namespace medial
 		// the vertices of the axis: the centers of the circles of the triangles which are inside of the region
 		std::vector<Point> points;
 		std::vector<int> point_of(mesh.triangles.size(), -1);
+		const Region region(shapes);
 		for (size_t t = 0; t < mesh.triangles.size(); t++)
 		{
 			const Triangle& tri = mesh.triangles[t];
@@ -672,7 +714,7 @@ namespace medial
 				continue;
 			const glm::dvec2 o((v.y * glm::dot(u, u) - u.y * glm::dot(v, v)) / d, (u.x * glm::dot(v, v) - v.x * glm::dot(u, u)) / d);
 			const glm::vec2 center(a + o);
-			if (!inside(shapes, center))
+			if (!region.holds(center))
 				continue;
 			point_of[t] = (int)points.size();
 			points.push_back({ center, (float)glm::length(o) });

@@ -468,7 +468,7 @@ The simulator plays the programmed path as the controller will follow it, report
 
 ## 11. Step-by-step examples
 
-Three example projects complete the plate: `examples/medal.en.opp`, `examples/sign.en.opp` and `examples/tray.en.opp` (open them with **File / Open**). They illustrate **text pockets**, **text around a circle**, **tabs**, **shifted starts** and **pockets with islands**. They use the same router table and the same tools as the plate.
+Four example projects complete the plate: `examples/medal.en.opp`, `examples/sign.en.opp`, `examples/tray.en.opp` and `examples/engraving.en.opp` (open them with **File / Open**). They illustrate **text pockets**, **text around a circle**, **tabs**, **shifted starts** and **pockets with islands**. They use the same router table and the same tools as the plate.
 
 ### Example A: a medal, text around a circle
 
@@ -558,6 +558,27 @@ Useful settings: *Finishing* adds a last pass along the walls and the islands; t
 The operation *Cut out* (tool T3, 6 mm end mill, depth −8 mm) follows the outer contour, *Outside*, with four tabs 15 mm long.
 
 ![Cut-out of the tray](img/ex-tray-cut.en.png)
+
+### Example D: a V carved sign (V carving)
+
+The project `examples/engraving.en.opp` is a 360 × 200 mm sign. The **Outline** layer draws the edge, the **Engraving** layer holds two texts and a star.
+
+In **V carving**, a V cutter follows the middle of each stroke and goes deeper where the stroke is wider: the corners stay sharp, up to the surface. The operation uses a 90° cutter, 12 mm wide with a 1 mm tip, and a depth of 3 mm in two passes. The strokes too wide for this depth, such as the middle of the star, get a flat bottom.
+
+To make the toolpath again:
+
+1. In the tool table (**Machining / Tools**), create a mill with a **V bit** end and its angle, and choose it in the operation.
+2. Select the shapes to carve. Only closed contours are taken.
+3. Click the **V carving** icon, or the **Machining / V carving** menu.
+
+| Property | Use |
+|---|---|
+| Angle, tip diameter | the shape of the cutter, taken from the tool at the creation |
+| Max depth | depth not to be exceeded, taken from the operation at the creation; 0: no limit |
+| Floor step | distance between the passes which clear the flat bottom; 0: only its walls are done |
+| Precision | distance between the points taken on the contours; 0: from the size of the drawing |
+
+In the simulator, give the tool the cone shape to see the V strokes.
 
 ## 12. Automatic nesting
 

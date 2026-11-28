@@ -468,7 +468,7 @@ Ce que le simulateur vérifie et ne vérifie pas : il joue le trajet programmé,
 
 ## 11. Exemples pas à pas
 
-Trois projets d'exemple complètent la plaque : `examples/medaillon.fr.opp`, `examples/enseigne.fr.opp` et `examples/bac.fr.opp` (ouvrez-les avec **Fichier / Ouvrir**). Ils illustrent **les poches de texte**, **le texte autour d'un cercle**, **les attaches**, **les départs décalés** et **les poches avec îlots**. Ils utilisent la même table routeur et les mêmes outils que la plaque.
+Quatre projets d'exemple complètent la plaque : `examples/medaillon.fr.opp`, `examples/enseigne.fr.opp`, `examples/bac.fr.opp` et `examples/gravure.fr.opp` (ouvrez-les avec **Fichier / Ouvrir**). Ils illustrent **les poches de texte**, **le texte autour d'un cercle**, **les attaches**, **les départs décalés** et **les poches avec îlots**. Ils utilisent la même table routeur et les mêmes outils que la plaque.
 
 ### Exemple A : un médaillon, texte autour d'un cercle
 
@@ -558,6 +558,27 @@ Réglages utiles : *Finition* ajoute une dernière passe le long des parois et d
 L'opération *Découpe* (outil T3, fraise de 6 mm, profondeur −8 mm) suit le contour extérieur, *Extérieur*, avec quatre attaches de 15 mm.
 
 ![Découpe du bac](img/ex-tray-cut.fr.png)
+
+### Exemple D : une enseigne gravée en V (V-carving)
+
+Le projet `examples/gravure.fr.opp` est une enseigne de 360 × 200 mm. Le calque **Contour** dessine le bord, le calque **Gravure** contient deux textes et une étoile.
+
+En **V-carving**, une fraise en V suit le milieu de chaque trait et s'enfonce d'autant plus que le trait est large : les angles restent vifs, jusqu'à la surface. L'opération utilise une fraise à 90°, de 12 mm, avec une pointe de 1 mm, et une profondeur de 3 mm en deux passes. Les traits trop larges pour cette profondeur, comme le centre de l'étoile, ont un fond plat.
+
+Pour refaire l'usinage :
+
+1. Dans la table des outils (**Usinage / Outils**), créez une fraise à embout **Conique (V)** avec son angle, et choisissez-la dans l'opération.
+2. Sélectionnez les formes à graver. Seuls les contours fermés sont pris.
+3. Cliquez l'icône **V-carving**, ou le menu **Usinage / V-carving**.
+
+| Propriété | Rôle |
+|---|---|
+| Angle, diamètre de pointe | la forme de la fraise, reprise de l'outil à la création |
+| Prof. maxi | profondeur à ne pas dépasser, reprise de l'opération à la création ; 0 : sans limite |
+| Pas du fond | écart des passes qui vident le fond plat ; 0 : seuls ses flancs sont faits |
+| Précision | écart des points pris sur les contours ; 0 : calculé d'après la taille du dessin |
+
+Dans le simulateur, donnez à l'outil la forme conique pour voir les traits en V.
 
 ## 12. L'imbrication automatique
 
