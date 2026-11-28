@@ -84,7 +84,7 @@ int main(int argc, char** argv)
 	check(!environment::font_family("Segoe UI").regular_path.empty() && !environment::font_family("Segoe UI").bold_path.empty(), "Segoe UI has its regular and its bold file (it was cut in 'segoeu' italic)");
 	check(!environment::font_family("segoeui").regular_path.empty(), "the old name of Segoe UI finds it");
 	check(!environment::font_family("Cambria").regular_path.empty(), "Cambria (a .ttc file) is in the list");
-	check(environment::font_family("a font which does not exist").regular_path.empty(), "an unknown family is empty");
+	check(environment::font_family("a font which does not exist").name == environment::font_family(environment::default_font_name()).name, "an unknown family is replaced by the default font");
 	for (auto& entry : families)
 		check(entry.first == entry.second.name && !entry.first.empty(), "the key of the list is the name of the family");
 

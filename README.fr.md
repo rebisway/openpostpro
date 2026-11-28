@@ -15,7 +15,7 @@ English version: [README.md](README.md)
 
 OpenPostPro contient des outils pour créer et modifier directement la géométrie 2D :
 
-- Points, lignes, cercles, arcs, ellipses, polylignes, splines et textes
+- Points, lignes, cercles, arcs, ellipses, polylignes, rectangles, splines et textes
 - **Texte le long d'une courbe** : un texte peut suivre une ligne, un arc, un cercle ou n'importe quelle chaîne de formes connectées (sélectionnez le texte, puis **Dessin → Lier le texte à une courbe** ou le bouton de ses propriétés, et cliquez sur la courbe). Les lettres gardent leur taille, le début du texte se règle avec un curseur, le texte peut faire le tour d'une courbe fermée, et il se poursuit en ligne droite au-delà de l'extrémité d'une courbe ouverte. Le texte suit sa courbe quand celle-ci est déplacée à la souris ou quand l'origine ou l'unité change ; les icônes en haut de ses propriétés (lier, mettre à jour, délier) et le bouton de rafraîchissement des parcours relisent la courbe dans les autres cas
 - Transformations géométriques : décalage, symétrie, échelle, rotation et déplacement de l'origine
 - **Prolonger** : prolonge une ligne ou un arc, à partir de l'extrémité la plus proche de la souris, jusqu'à la forme la plus proche, avec un aperçu du résultat sous la souris

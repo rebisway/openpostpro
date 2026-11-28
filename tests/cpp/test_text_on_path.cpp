@@ -218,7 +218,9 @@ int main()
 		size_t from = 0;
 		for (size_t at; (at = written.find(';', from)) != std::string::npos; from = at + 1)
 			fields.push_back(written.substr(from, at - from));
-		CHECK(fields.size() > 18 && fields.back() == "1", "a marker is written after the path");
+		// the last field is the block (empty here), the marker is before it
+		CHECK(fields.size() > 19 && fields[fields.size() - 2] == "1", "a marker is written after the path");
+		fields.pop_back();
 		fields.pop_back();
 		fields[12] = std::to_string(100.0f + width);
 		std::string old;

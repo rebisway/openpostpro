@@ -105,7 +105,7 @@ The top bar acts on the display: **fit the drawing** in the window (Home key), *
 
 The right column has three series of icons, separated by a line:
 
-1. **Create**: point, line, circle, arc, ellipse, polyline, text.
+1. **Create**: point, line, circle, arc, ellipse, polyline, rectangle, text.
 2. **Modify**: move the origin, offset, symmetry, scale, rotation, chamfer / fillet, extend, cut.
 3. **Machine**: move to position, drilling, follow the line, go around the line, pocket machining.
 
@@ -175,6 +175,7 @@ Click an icon of the right column, then click in the drawing. A **magnet** snaps
 | ◜ | **Arc** | *by the centre* or *by three points* (chosen in the window which opens) |
 | ⬭ | **Ellipse** | a few clicks, then the values in the properties (center, major and minor axes, angles) |
 | ⬡ | **Polyline** | a series of clicks; the **space bar** or the *Add* button confirms |
+| ▭ | **Rectangle** | one click for the lower left corner, then the width and the length in the window; the four lines make a group |
 | T | **Text** | one click, then the text and the font in the properties |
 
 A text has a font, a height, bold and italic, a position relative to the line (above, aligned, below), a spacing between letters and a mirror. It can **follow a curve** (line, arc, circle or a chain of connected shapes): select the text then **Drawing / Link the text to the object** and click the curve; the start of the text is set with a slider.

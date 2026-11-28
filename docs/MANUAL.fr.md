@@ -105,7 +105,7 @@ La barre du haut agit sur l'affichage : **cadrer le dessin** dans la fenêtre (t
 
 La colonne de droite regroupe trois séries d'icônes, séparées par un trait :
 
-1. **Créer** : point, ligne, cercle, arc, ellipse, polyligne, texte.
+1. **Créer** : point, ligne, cercle, arc, ellipse, polyligne, rectangle, texte.
 2. **Modifier** : déplacer l'origine, décaler, symétrie, échelle, rotation, congé / chanfrein, prolonger, couper.
 3. **Usiner** : déplacer à la position, perçage, suivre le trait, contourner le trait, usinage de poche.
 
@@ -175,6 +175,7 @@ Cliquez une icône de la colonne de droite, puis cliquez dans le dessin. Un **ai
 | ◜ | **Arc** | *par le centre* ou *par trois points* (choix dans la fenêtre qui s'ouvre) |
 | ⬭ | **Ellipse** | quelques clics, puis les valeurs dans les propriétés (centre, axes majeur et mineur, angles) |
 | ⬡ | **Polyligne** | une suite de clics ; **barre d'espace** ou le bouton *Ajouter* valide |
+| ▭ | **Rectangle** | un clic pour le coin inférieur gauche, puis la largeur et la longueur dans la fenêtre ; les quatre lignes forment un groupe |
 | T | **Texte** | un clic, puis le texte et la police dans les propriétés |
 
 Un texte a une police, une hauteur, gras et italique, une position par rapport à la ligne (au-dessus, aligné, en dessous), un espacement entre les lettres et un miroir. Il peut **suivre une courbe** (ligne, arc, cercle ou suite de formes reliées) : sélectionnez le texte puis **Dessin / Lier le texte à l'objet** et cliquez la courbe ; le début du texte se règle avec un curseur.

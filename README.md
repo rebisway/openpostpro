@@ -15,7 +15,7 @@ Version française : [README.fr.md](README.fr.md)
 
 OpenPostPro includes tools to create and edit 2D geometry directly:
 
-- Points, lines, circles, arcs, ellipses, polylines, splines, and text
+- Points, lines, circles, arcs, ellipses, polylines, rectangles, splines, and text
 - **Text along a curve**: a text can follow a line, an arc, a circle or any chain of connected shapes (select the text, then **Drawing → Link the text to a curve** or the button of its properties, and click the curve). The letters keep their size, the start of the text is set with a slider, the text can go round a closed curve, and it goes on in a straight line past the end of an open one. The text follows its curve when the curve is moved with the mouse or when the origin or the unit is changed; the icons at the top of its properties (link, update, unlink) and the refresh button of the toolpaths read the curve again in the other cases
 - Geometric transformations such as offset, mirror, scale, rotation, and moving the origin
 - **Extend**: prolongs a line or an arc, from the end nearest to the mouse, up to the nearest other entity, with a preview of the result under the mouse
