@@ -116,6 +116,7 @@ ModCad::ModCad(Window* window) : Module(window)
 	_textures["BTN_DOWN"] = _render->load_texture("down.png");
 	_textures["TEXT_LINK_PICK"] = _render->load_texture("link.png");
 	_textures["TEXT_REFRESH"] = _render->load_texture("refresh.png");
+	_textures["TEXT_WARP_RESET"] = _render->load_texture("warp-reset.png");
 	_textures["DRAWING_REMOVE_REFERENCE_TO_TEXT"] = _render->load_texture("link.png");
 }
 
@@ -702,6 +703,9 @@ void ModCad::left_button_down() {
 	}
 	else
 	{
+		// the anchor under the mouse is found before the unselection: some anchors are only taken on a selected shape
+		Anchor* pressed = _shape_hovered != nullptr ? _shape_hovered->anchor(_magnet_point) : nullptr;
+
 		// if controle and shift keys are not pressed, we unselect everything
 		if (!_ctrl && !_shift)
 			_document->unselect_all();
@@ -710,7 +714,7 @@ void ModCad::left_button_down() {
 		if (_shape_hovered != nullptr)
 		{
 			// if mouse is over an anchor, we do not change
-			auto a = _shape_hovered->anchor(_magnet_point);
+			Anchor* a = pressed;
 			if (a == nullptr)
 			{
 				if (_shift)
@@ -718,7 +722,9 @@ void ModCad::left_button_down() {
 				else
 					_document->select(_shape_hovered);
 			}
-			
+			else if (!_ctrl && !_shift)
+				_document->select(_shape_hovered);
+
 			_shape_hovered->modification(a);
 
 			if (a != nullptr && _shape_hovered->type() == GraphicType::Text && ((Text*)_shape_hovered)->reference() != -1)
@@ -2918,6 +2924,7 @@ void ModCad::paste()
 						auto text = (Text*)g;
 						text->height(text->height() * factor);
 						text->inter(text->inter() * factor);
+						text->warp_scale(factor);
 					}
 				}
 				if (g->shape())
@@ -3265,6 +3272,7 @@ void ModCad::convert_unit()
 				auto text = (Text*)shape;
 				text->height(text->height() * factor);
 				text->inter(text->inter() * factor);
+				text->warp_scale(factor);
 				// the position along the curve is a length
 				if (text->reference() != -1)
 					text->reference_pos(text->reference_pos() * factor);

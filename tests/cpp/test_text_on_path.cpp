@@ -7,6 +7,7 @@
 //
 // Run: test_text_on_path.exe   (it prints what it measures; the exit code is 0 when all the checks pass)
 #include <text.h>
+#include <curve.h>
 #include <renderer.h>
 #include <cmath>
 #include <cstdio>
@@ -243,6 +244,80 @@ int main()
 		delete t;
 		delete legacy;
 		delete again;
+	}
+
+	std::puts("deformation between two lines");
+	{
+		auto same = [](Text* a, Text* b)
+		{
+			auto x = a->coordinates(), y = b->coordinates();
+			if (x.size() != y.size())
+				return false;
+			for (size_t i = 0; i < x.size(); i++)
+			{
+				if (x[i].size() != y[i].size())
+					return false;
+				for (size_t k = 0; k < x[i].size(); k++)
+					if (glm::distance(x[i][k], y[i][k]) > 0.01f)
+						return false;
+			}
+			return true;
+		};
+		Text* t = new Text(&renderer);
+		t->set("HELLO", "arial", false, false, 10.0f);
+		t->point(glm::vec2(5, 5));
+		Text* flat = new Text(&renderer);
+		flat->read(t->write());
+		const std::string before = t->write();
+		t->warp(true);
+		CHECK(t->warp_anchors() == 5 && same(t, flat), "the deformation starts flat with five anchors");
+		auto top = t->warp_line(true);
+		top[2] = glm::vec2(1, 8);
+		t->warp_line(true, top);
+		CHECK(!same(t, flat), "an anchor deforms the letters");
+		Text* back = new Text(&renderer);
+		back->read(t->write());
+		CHECK(back->warp() && back->warp_anchors() == 5 && same(back, t), "the deformation is saved and read back");
+		Text* copy = (Text*)t->clone();
+		CHECK(same(copy, t), "a copy is deformed too");
+		back->read(before);
+		CHECK(!back->warp() && same(back, flat) && back->anchors().size() == 1, "reading the state before (undo) removes the deformation");
+		t->move(glm::vec2(25, 5));
+		t->move(glm::vec2(5, 5));
+		CHECK(same(t, copy), "a moved text keeps its shape");
+		t->warp_anchors(9);
+		CHECK(t->warp_anchors() == 9 && glm::distance(t->warp_line(true)[4], glm::vec2(1, 8)) < 0.001f && t->anchors().size() == 19, "more anchors keep the line");
+		// inches: the text and the displacements are divided together
+		const float f = 1.0f / 25.4f;
+		copy->transform(glm::scale(glm::mat4(1.0f), glm::vec3(f, f, 1.0f)));
+		copy->height(copy->height() * f);
+		copy->warp_scale(f);
+		CHECK(std::fabs(copy->warp_line(true)[2].y - 8 * f) < 0.001f, "a change of unit converts the displacements");
+		// the machinings read these contours: the deformed ones can be offset on both sides, as the flat ones
+		auto offsets = [](Text* text)
+		{
+			int found = 0;
+			for (auto& contour : text->coordinates())
+			{
+				for (float side : { 0.15f, -0.15f })
+				{
+					Curve c;
+					for (size_t i = 0; i < contour.size(); i++)
+						if (i == 0 || glm::distance(contour[i], contour[i - 1]) > 0.00001f)
+							c.add(contour[i]);
+					c.close();
+					if (!c.offset(side, 0, true).empty())
+						found++;
+				}
+			}
+			return found;
+		};
+		const int deformed = offsets(t), plain = offsets(flat);
+		std::printf("  offsets: %d on the flat contours, %d on the deformed ones\n", plain, deformed);
+		CHECK(plain > 0 && deformed >= plain, "the deformed contours are offset");
+		t->warp_reset();
+		CHECK(same(t, flat), "reset gives the flat letters");
+		delete t; delete flat; delete back; delete copy;
 	}
 
 	std::printf("%d checks, %d failed\n", g_run, g_fail);

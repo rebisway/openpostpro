@@ -734,7 +734,9 @@ void ModSim::draw_cards()
 		ImGui::BeginGroup();
 		content(p.x, width);
 		ImGui::EndGroup();
-		ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h + 6.0f));
+		// the card is one item of the window (the cursor can not only be moved beyond what was submitted): the next one is 6 below
+		ImGui::SetCursorScreenPos(p);
+		ImGui::Dummy(ImVec2(width, h + 6.0f - space));
 	};
 	// a text centered in the card
 	auto centered = [&](float x, float w, const std::string& text)

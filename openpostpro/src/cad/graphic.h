@@ -110,7 +110,8 @@ protected:
 	// each helper draws one row (label + input). Return true when the user validated a new value, stored in 'value'
 	bool property_point(const char* label, const char* id, glm::vec2& value);
 	bool property_float(const char* label, const char* id, float& value);
-	bool property_int(const char* label, const char* id, int& value);
+	// `reserved`: width left free at the right of the field, for a button on the same line
+	bool property_int(const char* label, const char* id, int& value, float reserved = 0.0f);
 	bool property_bool(const char* label, const char* id, bool& value);
 	bool property_string(const char* label, const char* id, std::string& value);
 	// drop-down list: 'selected' is the index in 'items', returns true when another item is chosen

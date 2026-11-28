@@ -63,6 +63,19 @@ private:
 	bool _update_origin = false;					// true if it needs to compute outline coordinates
 	bool _reference_legacy = false;					// the position was read from a file where it was the end of the text: converted when the text is computed
 
+	// deformation between a bottom line and a top line (see text_warp.h): not used by a text which follows a curve
+	bool _warp = false;
+	std::vector<glm::vec2> _warp_bottom, _warp_top;	// displacements of the anchors from their flat place
+	glm::vec2 _warp_low = glm::vec2(0), _warp_size = glm::vec2(0);	// box of the flat letters, relative to _p1
+	std::vector<Anchor*> _warp_anchors;				// the bottom ones, then the top ones
+	Buffer* _warp_buffer = nullptr;					// the two lines, drawn for a selected text
+	int _warp_samples = 0;							// vertices of each line in _warp_buffer
+
+	// as many anchor objects as displacements
+	void warp_sync();
+	// flat place of an anchor, relative to _p1
+	glm::vec2 warp_rest(int line, int index) const;
+
 public:
 	// called by the properties of a text which is not linked: the application asks the user to click the curve to follow
 	static std::function<void(Text*)> on_link_request;
@@ -96,6 +109,16 @@ public:
 	void reference_pos(float value);
 	float reference_pos() { return _reference_pos; }
 	void set(std::string text, std::string family, bool italic, bool bold, float height);
+	// deformation: switched on with flat lines, number of anchors of each line (the shape of the lines is kept), flat again
+	void warp(bool value);
+	bool warp() { return _warp; }
+	void warp_anchors(int count);
+	int warp_anchors() { return (int)_warp_bottom.size(); }
+	void warp_reset();
+	// the displacements are lengths: they follow a change of unit
+	void warp_scale(float factor);
+	std::vector<glm::vec2> warp_line(bool top) { return top ? _warp_top : _warp_bottom; }
+	void warp_line(bool top, std::vector<glm::vec2> value);
 
 	// constructor
 	Text(Renderer* r);

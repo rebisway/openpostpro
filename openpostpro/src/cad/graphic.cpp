@@ -232,13 +232,15 @@ void Graphic::property_text(const char* label, const std::string& value)
 	ImGui::Text("%s", value.c_str());
 }
 
-bool Graphic::property_int(const char* label, const char* id, int& value)
+bool Graphic::property_int(const char* label, const char* id, int& value, float reserved)
 {
 	char input[32];
 	bool changed = false;
 
 	sprintf_s(input, "%d", value);
 	property_label(label);
+	if (reserved > 0)
+		ImGui::SetNextItemWidth(-reserved);
 	if (ImGui::InputText(id, input, sizeof(input), ImGuiInputTextFlags_EnterReturnsTrue))
 	{
 		try

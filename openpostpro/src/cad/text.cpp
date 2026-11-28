@@ -26,6 +26,8 @@
 #include <environment.h>
 #include <filesystem>
 #include <history.h>
+#include "text_warp.h"
+#include <config.h>
 
 std::function<void(Text*)> Text::on_link_request;
 std::function<void(Text*)> Text::on_refresh_request;
@@ -46,6 +48,10 @@ Text::Text(Renderer* r) : Shape(r)
 Text::~Text()
 {
 	delete _a1;
+	for (Anchor* a : _warp_anchors)
+		delete a;
+	if (_warp_buffer != nullptr)
+		_render->delete_buffer(_warp_buffer);
 	_render->delete_buffer(_buffer);
 }
 
@@ -205,6 +211,76 @@ void Text::set(std::string text, std::string family, bool italic, bool bold, flo
 	}
 }
 
+void Text::warp(bool value)
+{
+	if (_warp == value)
+		return;
+	_warp = value;
+	if (_warp && _warp_bottom.size() < 2)
+	{
+		_warp_bottom.assign(5, glm::vec2(0));
+		_warp_top = _warp_bottom;
+	}
+	warp_sync();
+	compute();
+}
+
+void Text::warp_anchors(int count)
+{
+	count = glm::clamp(count, 2, 64);
+	if (count == (int)_warp_bottom.size())
+		return;
+	_warp_bottom = text_warp::resample(_warp_bottom, count);
+	_warp_top = text_warp::resample(_warp_top, count);
+	warp_sync();
+	compute();
+}
+
+void Text::warp_reset()
+{
+	_warp_bottom.assign(_warp_bottom.size(), glm::vec2(0));
+	_warp_top = _warp_bottom;
+	compute();
+}
+
+void Text::warp_scale(float factor)
+{
+	for (std::vector<glm::vec2>* line : { &_warp_bottom, &_warp_top })
+		for (glm::vec2& d : *line)
+			d *= factor;
+	if (_warp)
+		compute();
+}
+
+// the displacements of a whole line, as many as the number of anchors
+void Text::warp_line(bool top, std::vector<glm::vec2> value)
+{
+	if (value.size() != _warp_bottom.size())
+		return;
+	(top ? _warp_top : _warp_bottom) = value;
+	compute();
+}
+
+void Text::warp_sync()
+{
+	const size_t count = _warp ? _warp_bottom.size() + _warp_top.size() : 0;
+	while (_warp_anchors.size() > count)
+	{
+		if (modification() == _warp_anchors.back())
+			modification(nullptr);
+		delete _warp_anchors.back();
+		_warp_anchors.pop_back();
+	}
+	while (_warp_anchors.size() < count)
+		_warp_anchors.push_back(new Anchor(_render));
+}
+
+glm::vec2 Text::warp_rest(int line, int index) const
+{
+	const int count = (int)_warp_bottom.size();
+	return _warp_low + glm::vec2(_warp_size.x * index / (count - 1), line == 0 ? 0.0f : _warp_size.y);
+}
+
 void Text::transform(glm::tmat4x4<float> mat)
 {
 	if (_reference == -1)
@@ -218,6 +294,18 @@ void Text::move(glm::vec2 point)
 {
 	if (done())
 	{
+		// an anchor of the deformation is dragged: only this one moves
+		const int count = (int)_warp_bottom.size();
+		for (int i = 0; i < (int)_warp_anchors.size(); i++)
+		{
+			if (_warp_anchors[i] != modification())
+				continue;
+			std::vector<glm::vec2>& line = i < count ? _warp_bottom : _warp_top;
+			line[i % count] = point - _p1 - warp_rest(i / count, i % count);
+			compute();
+			return;
+		}
+
 		if (_reference == -1)
 			transform(glm::translate(glm::vec3(point - _p1, 0.0f)));
 		else
@@ -316,7 +404,7 @@ float Text::distance(glm::vec2 point)
 
 bool Text::is_over(glm::vec2 point)
 {
-	if (_selected && _a1->is_over(point))
+	if (_selected && anchor(point) != nullptr)
 		return true;
 	return _bounds.offset(Shape::precision).contains(point) && distance(point) < Shape::precision;
 }
@@ -328,12 +416,19 @@ Anchor* Text::anchor(glm::vec2 point)
 		_reference_point = point;
 		return _a1;
 	}
+	// the anchors of the deformation are only seen, and taken, on a selected text
+	if (_selected && _reference == -1)
+		for (Anchor* a : _warp_anchors)
+			if (a->is_over(point))
+				return a;
 	return nullptr;
 }
 
 std::vector<Anchor*> Text::anchors()
 {
-	return std::vector<Anchor*>({_a1});
+	std::vector<Anchor*> result({ _a1 });
+	result.insert(result.end(), _warp_anchors.begin(), _warp_anchors.end());
+	return result;
 }
 
 void Text::compute()
@@ -516,11 +611,34 @@ void Text::compute()
 			// translated to _p1 coordinates, as original coordinates uses (0;0) as origin
 			_pt = _p1;
 			_transf.clear();
-			for (std::vector<glm::vec2> p : _origin)
+
+			text_warp::Envelope envelope;
+			if (_warp)
 			{
-				_transf.push_back(std::vector<glm::vec2>());
-				for (glm::vec2 v : p)
-					_transf.back().push_back(v + _pt);
+				glm::vec2 low(FLT_MAX), high(-FLT_MAX);
+				for (const std::vector<glm::vec2>& p : _origin)
+					for (glm::vec2 v : p)
+					{
+						low = glm::min(low, v);
+						high = glm::max(high, v);
+					}
+				_warp_low = low.x <= high.x ? low : glm::vec2(0);
+				_warp_size = low.x <= high.x ? high - low : glm::vec2(0);
+				envelope.low = _warp_low;
+				envelope.size = _warp_size;
+				envelope.bottom = &_warp_bottom;
+				envelope.top = &_warp_top;
+			}
+			// flat lines leave the letters as they are: no segment is cut for nothing
+			auto moved = [](const std::vector<glm::vec2>& line) { for (glm::vec2 d : line) if (d != glm::vec2(0)) return true; return false; };
+			const bool deform = _warp && _warp_size.x > 0 && _warp_size.y > 0 && (moved(_warp_bottom) || moved(_warp_top));
+
+			for (const std::vector<glm::vec2>& p : _origin)
+			{
+				// the tolerance follows the size of the letters: the same quality in millimetres and in inches
+				_transf.push_back(deform ? envelope.map(p, _height * 0.002f) : p);
+				for (glm::vec2& v : _transf.back())
+					v += _pt;
 			}
 		}
 
@@ -574,6 +692,29 @@ void Text::update()
 		_a1->point(_reference_point);
 	else
 		_a1->point(_pt);
+
+	if (_warp && _reference == -1)
+	{
+		const int count = (int)_warp_bottom.size();
+		for (int i = 0; i < (int)_warp_anchors.size(); i++)
+			_warp_anchors[i]->point(_pt + warp_rest(i / count, i % count) + (i < count ? _warp_bottom : _warp_top)[i % count]);
+
+		// the two lines: the flat box deformed
+		_warp_samples = 16 * (count - 1) + 1;
+		std::vector<glm::vec3> vertices;
+		for (int line = 0; line < 2; line++)
+			for (int i = 0; i < _warp_samples; i++)
+			{
+				const float u = (float)i / (_warp_samples - 1);
+				const glm::vec2 q = _pt + _warp_low + glm::vec2(_warp_size.x * u, line == 0 ? 0.0f : _warp_size.y)
+					+ text_warp::evaluate(line == 0 ? _warp_bottom : _warp_top, u);
+				vertices.push_back(glm::vec3(q.x, q.y, 0.0f));
+			}
+		if (_warp_buffer == nullptr)
+			_warp_buffer = _render->create_buffer(vertices);
+		else
+			_warp_buffer->flush(vertices);
+	}
 }
 
 void Text::draw()
@@ -592,7 +733,19 @@ void Text::draw_anchors()
 {
 	// draw anchors
 	if (_selected /*&& _reference == -1*/)
+	{
 		_a1->draw();
+		if (_warp && _reference == -1 && _warp_buffer != nullptr)
+		{
+			glm::vec4 color = _render->get_uniform_vec4("inner_color");
+			_render->set_uniform("inner_color", config.decorationColor);
+			_warp_buffer->draw(_render->pr_line_strip(), 0, _warp_samples);
+			_warp_buffer->draw(_render->pr_line_strip(), _warp_samples, _warp_samples);
+			_render->set_uniform("inner_color", color);
+			for (Anchor* a : _warp_anchors)
+				a->draw();
+		}
+	}
 }
 
 // the update of a text linked to a curve: an icon above the table of the properties
@@ -675,6 +828,23 @@ void Text::properties()
 	if (property_bool(Lang::l("FONT_MIRROR"), "##FT_MIRROR", mr))
 		modify([&] { mirror(mr); });
 
+	if (_reference == -1)
+	{
+		bool deform = _warp;
+		if (property_bool(Lang::l("FONT_WARP"), "##FT_WARP", deform))
+			modify([&] { warp(deform); });
+		if (_warp)
+		{
+			int count = warp_anchors();
+			// the icon of the reset is on the line of the number: the field leaves it its width (icon of 15 and its frame)
+			if (property_int(Lang::l("FONT_WARP_ANCHORS"), "##FT_WARP_ANCHORS", count, 17.0f + ImGui::GetStyle().ItemSpacing.x))
+				modify([&] { warp_anchors(count); });
+			ImGui::SameLine();
+			if (on_button && on_button("TEXT_WARP_RESET"))
+				modify([&] { warp_reset(); });
+		}
+	}
+
 	if (_reference != -1)
 	{
 		int position = (int)_position;
@@ -719,6 +889,15 @@ std::string Text::write()
 	// 1: the position is the start of the text (older files have no marker: the position was its end)
 	result += "1;" + WS(block());
 
+	// the deformation: W, the number of anchors of a line, the displacements of the bottom line then of the top line
+	if (_warp)
+	{
+		result += "W;" + std::to_string(_warp_bottom.size()) + ';';
+		for (const std::vector<glm::vec2>* line : { &_warp_bottom, &_warp_top })
+			for (glm::vec2 d : *line)
+				result += std::to_string(d.x) + ';' + std::to_string(d.y) + ';';
+	}
+
 	return result;
 }
 
@@ -759,6 +938,22 @@ void Text::read(std::string value, float version)
 	size_t marker = 18 + (size_t)count;
 	_reference_legacy = _reference != -1 && !(marker < data.size() && data[marker] == "1");
 	RS(_block, marker + 1);
+
+	_warp = false;
+	_warp_bottom.clear();
+	_warp_top.clear();
+	const size_t w = marker + 2;
+	if (w + 1 < data.size() && data[w] == "W")
+	{
+		const size_t anchors = (size_t)std::stoi(data[w + 1]);
+		if (anchors >= 2 && anchors <= 64 && w + 2 + anchors * 4 <= data.size())
+		{
+			for (size_t i = 0; i < anchors * 2; i++)
+				(i < anchors ? _warp_bottom : _warp_top).push_back(glm::vec2(std::stof(data[w + 2 + i * 2]), std::stof(data[w + 3 + i * 2])));
+			_warp = true;
+		}
+	}
+	warp_sync();
 
 	_reference_length = 0;
 	if (count)
