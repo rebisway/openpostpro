@@ -937,50 +937,55 @@ void ModCad::mouseMouve(double x_pos, double y_pos)
 	// left button is up, so we are detecting if the mouse is over a shape
 	else if (!_left_down)
 	{
-		// we check if already over selected shape
+		// the shape under the mouse is the closest one: with tight segments, the first one within the precision is often not the
+		// one which is aimed at
+		Shape* found = nullptr;
+
+		// an anchor of the single selected shape has the priority, so it can still be dragged when other shapes are close
 		if (_document->selected().size() == 1 && _document->selected()[0]->shape())
 		{
 			auto shape = (Shape*)_document->selected()[0];
-			if (shape->is_over(_last_mouse_pos) || shape->anchor(_last_mouse_pos) != nullptr)
-			{
-				if (_shape_hovered != nullptr && _shape_hovered != shape)
-					_shape_hovered->over(false);
-				_shape_hovered = shape;
-			}
+			if (shape->anchor(_last_mouse_pos) != nullptr)
+				found = shape;
 		}
 
-		// we check if mouse is already over a shape
-		if (_shape_hovered != nullptr)
+		if (found == nullptr)
 		{
-			if (!_shape_hovered->is_over(_last_mouse_pos))
+			float best = FLT_MAX;
+			float current = FLT_MAX;
+			// from the top: at equal distance the shape which is above is kept
+			for (auto itl = _document->layers().rbegin(); itl != _document->layers().rend(); ++itl)
 			{
-				_shape_hovered->over(false);
-				_shape_hovered = nullptr;
-			}
-			else
-				_shape_hovered->anchor(_last_mouse_pos);
-		}
-
-		// if not, we look for the top shape that might be hovered by mouse cursor
-		auto itl = _document->layers().rbegin();
-		while (_shape_hovered == nullptr && itl != _document->layers().rend())
-		{
-			// the shapes of a hidden or locked layer are not hovered
-			auto its = (*itl)->shapes().rbegin();
-			auto its_end = (*itl)->selectable() ? (*itl)->shapes().rend() : its;
-			while (_shape_hovered == nullptr && its != its_end)
-			{
-				if ((*its)->bounds().contains(_last_mouse_pos))
+				// the shapes of a hidden or locked layer are not hovered
+				if (!(*itl)->selectable())
+					continue;
+				for (auto its = (*itl)->shapes().rbegin(); its != (*itl)->shapes().rend(); ++its)
 				{
-					if ((*its)->is_over(_last_mouse_pos))
+					if (!(*its)->bounds().offset(Shape::precision).contains(_last_mouse_pos) || !(*its)->is_over(_last_mouse_pos))
+						continue;
+					const float d = (*its)->distance(_last_mouse_pos);
+					if (*its == _shape_hovered)
+						current = d;
+					if (found == nullptr || d < best)
 					{
-						_shape_hovered = *its;
+						found = *its;
+						best = d;
 					}
 				}
-				++its;
 			}
-			++itl;
+			// at almost the same distance (a shared end for instance) the hovered shape does not change: no flickering
+			if (current < FLT_MAX && current <= best + Shape::precision * 0.1f)
+				found = _shape_hovered;
 		}
+
+		if (_shape_hovered != nullptr && _shape_hovered != found)
+		{
+			_shape_hovered->anchor(_last_mouse_pos);	// its anchors are no longer highlighted
+			_shape_hovered->over(false);
+		}
+		_shape_hovered = found;
+		if (_shape_hovered != nullptr)
+			_shape_hovered->anchor(_last_mouse_pos);
 
 		if (_shape_hovered != nullptr)
 			_shape_hovered->over(true);

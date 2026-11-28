@@ -198,16 +198,14 @@ std::vector<glm::vec2> Line::magnets()
 	return m;
 }
 
+float Line::distance(glm::vec2 point)
+{
+	return segment_distance(_p1, _p2, point);
+}
+
 bool Line::is_over(glm::vec2 point)
 {
-	// check if distance of p1 to mouse is less than precision
-	if (glm::distance(_p1, point) < Shape::precision)
-		return true;
-	// check if distance of p2 to mouse is less than precision
-	if (glm::distance(_p2, point) < Shape::precision)
-		return true;
-	// check if mouse inside clip and if distance "mouse to the line" is less than precision
-	if (_bounds.contains(point) && geometry::foretriangle(_p1, _p2, point) < Shape::precision)
+	if (distance(point) < Shape::precision)
 		return true;
 	if (_selected)
 		return anchor(point) != nullptr;

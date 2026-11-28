@@ -205,41 +205,18 @@ bool Polyline::done()
 	return Shape::done();
 }
 
+float Polyline::distance(glm::vec2 point)
+{
+	float d = strip_distance(_coordinates, 0, _coordinates.size(), point);
+	// the control points are also a handle of a selected curve
+	if (_selected || _coordinates.empty())
+		d = glm::min(d, strip_distance(_points, 0, _points.size(), point));
+	return d;
+}
+
 bool Polyline::is_over(glm::vec2 point)
 {
-	auto p = PRECISION * 2;
-	// check if distance of first ref_point to mouse is less than precision
-	if (glm::distance(_points.front(), point) < p)
-		return true;
-	// check if distance of last ref_point to mouse is less than precision
-	if (glm::distance(_points.back(), point) < p)
-		return true;
-	// check if mouse inside clip and if distance "mouse to the line" is less than precision
-	if (_bounds.offset(p).contains(point)) {
-		auto last = _points.front();
-		for (int i = 1; i < _points.size(); i++)
-		{
-			auto next = _points.at(i);
-			if (geometry::foretriangle(last, next, point) < p)
-			{
-				if (glm::distance(last, point) + glm::distance(next, point) - glm::distance(last, next) < p)
-					return true;
-			}
-			last = next;
-		}
-		last = _coordinates.front();
-		for (int i = 1; i < _coordinates.size(); i++)
-		{
-			auto next = _coordinates.at(i);
-			if (geometry::foretriangle(last, next, point) < p)
-			{
-				if (glm::distance(last, point) + glm::distance(next, point) - glm::distance(last, next) < p)
-					return true;
-			}
-			last = next;
-		}
-	}
-	return false;
+	return _bounds.offset(Shape::precision).contains(point) && distance(point) < Shape::precision;
 }
 
 

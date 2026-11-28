@@ -24,6 +24,14 @@
 
 float Shape::precision = PRECISION;
 
+float Shape::segment_distance(glm::vec2 p1, glm::vec2 p2, glm::vec2 point)
+{
+	const glm::vec2 e = p2 - p1;
+	const float l2 = glm::dot(e, e);
+	const float t = l2 > 0 ? glm::clamp(glm::dot(point - p1, e) / l2, 0.0f, 1.0f) : 0.0f;
+	return glm::distance(point, p1 + e * t);
+}
+
 int Shape::tag()
 {
 	return _tag;

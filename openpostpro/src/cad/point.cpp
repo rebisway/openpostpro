@@ -72,10 +72,14 @@ void Point::transform(glm::tmat4x4<float> mat)
 	compute();
 }
 
+float Point::distance(glm::vec2 point)
+{
+	return glm::distance(_p1, point);
+}
+
 bool Point::is_over(glm::vec2 point)
 {
-	// check if distance of p1 to mouse is less than precision
-	return glm::distance(_p1, point) < Shape::precision;
+	return distance(point) < Shape::precision;
 }
 
 Anchor* Point::anchor(glm::vec2 point)

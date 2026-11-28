@@ -115,30 +115,14 @@ void Spline::transform(glm::tmat4x4<float> mat)
 	update();
 }
 
+float Spline::distance(glm::vec2 point)
+{
+	return strip_distance(_coordinates, 0, _coordinates.size(), point);
+}
+
 bool Spline::is_over(glm::vec2 point)
 {
-	auto p = PRECISION * 2;
-	// check if distance of first ref_point to mouse is less than precision
-	if (glm::distance(first(), point) < p)
-		return true;
-	// check if distance of last ref_point to mouse is less than precision
-	if (glm::distance(last(), point) < p)
-		return true;
-	// check if mouse inside clip and if distance "mouse to the line" is less than precision
-	if (_bounds.offset(p).contains(point)) {
-		glm::vec2 last = _coordinates.front();
-		for (int i = 1; i < _coordinates.size(); i++)
-		{
-			auto next = _coordinates.at(i);
-			if (geometry::foretriangle(last, next, point) < p)
-			{
-				if (glm::distance(last, point) + glm::distance(next, point) - glm::distance(last, next) < p)
-					return true;
-			}
-			last = next;
-		}
-	}
-	return false;
+	return _bounds.offset(Shape::precision).contains(point) && distance(point) < Shape::precision;
 }
 
 std::vector<glm::vec2> Spline::magnets()

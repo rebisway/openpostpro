@@ -290,14 +290,15 @@ bool Arc::point(glm::vec2 point)
 	return false;
 }
 
+float Arc::distance(glm::vec2 point)
+{
+	// the last 4 vertices are the lines to the center, drawn for a selected arc
+	return _vertices.size() > 4 ? strip_distance(_vertices, 0, _vertices.size() - 4, point) : FLT_MAX;
+}
+
 bool Arc::is_over(glm::vec2 point)
 {
-	for (glm::vec3 p : _vertices)
-	{
-		if (geometry::distance2(point, p) < PRECISION)
-			return true;
-	}
-	return false;
+	return distance(point) < Shape::precision;
 }
 
 Anchor* Arc::anchor(glm::vec2 point)

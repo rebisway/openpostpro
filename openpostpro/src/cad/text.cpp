@@ -301,26 +301,24 @@ bool Text::point(glm::vec2 point)
 	return true;
 }
 
+float Text::distance(glm::vec2 point)
+{
+	// one line per contour of the letters (_indices holds their numbers of vertices)
+	float d = FLT_MAX;
+	size_t first = 0;
+	for (int count : _indices)
+	{
+		d = glm::min(d, strip_distance(_vertices, first, (size_t)count, point));
+		first += count;
+	}
+	return d;
+}
+
 bool Text::is_over(glm::vec2 point)
 {
-	// check if mouse inside clip and if distance "mouse to the line" is less than precision
 	if (_selected && _a1->is_over(point))
 		return true;
-
-	if (_bounds.contains(point)) {
-		auto last = glm::vec2(_vertices.front().x, _vertices.front().y);
-		for (int i = 1; i < _vertices.size(); i++)
-		{
-			auto next = glm::vec2(_vertices[i].x, _vertices[i].y);
-			if (geometry::foretriangle(last, next, point) < PRECISION)
-			{
-				if (glm::distance(last, point) + glm::distance(next, point) - glm::distance(last, next) < PRECISION)
-					return true;
-			}
-			last = next;
-		}
-	}
-	return false;
+	return _bounds.offset(Shape::precision).contains(point) && distance(point) < Shape::precision;
 }
 
 Anchor* Text::anchor(glm::vec2 point)

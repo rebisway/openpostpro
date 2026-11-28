@@ -321,16 +321,15 @@ bool Ellipse::point(glm::vec2 point)
 }
 
 
+float Ellipse::distance(glm::vec2 point)
+{
+	// the last 4 vertices are the axes
+	return _vertices.size() > 4 ? strip_distance(_vertices, 0, _vertices.size() - 4, point) : FLT_MAX;
+}
+
 bool Ellipse::is_over(glm::vec2 point)
 {
-	if (_a1->is_over(point))
-		return true;
-	for (glm::vec3 p : _vertices)
-	{
-		if (geometry::distance2(point, p) < PRECISION)
-			return true;
-	}
-	return false;
+	return _a1->is_over(point) || distance(point) < Shape::precision;
 }
 
 void Ellipse::compute()

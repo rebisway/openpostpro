@@ -135,11 +135,15 @@ bool Circle::point(glm::vec2 point)
 	}
 }
 
+float Circle::distance(glm::vec2 point)
+{
+	return glm::abs(glm::distance(_center, point) - _radius);
+}
+
 bool Circle::is_over(glm::vec2 point)
 {
-	float d1 = glm::abs(glm::distance(_center, point) - _radius);
-	float d2 = glm::distance(_center, point);
-	return (d1 < PRECISION || (_selected && d2  < PRECISION));
+	// a selected circle is also taken by its center
+	return distance(point) < Shape::precision || (_selected && glm::distance(_center, point) < Shape::precision);
 }
 
 Anchor* Circle::anchor(glm::vec2 point)

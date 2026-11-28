@@ -96,6 +96,7 @@ public:
 
 	// ref_point is over shape
 	bool is_over(glm::vec2 point) override;
+	float distance(glm::vec2 point) override;
 
 	// return anchor under ref_point
 	Anchor* anchor(glm::vec2 point) override;
