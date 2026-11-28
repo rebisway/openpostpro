@@ -569,7 +569,17 @@ Pour refaire l'usinage :
 
 1. Dans la table des outils (**Usinage / Outils**), créez une fraise à embout **Conique (V)** avec son angle, et choisissez-la dans l'opération.
 2. Sélectionnez les formes à graver. Seuls les contours fermés sont pris.
-3. Cliquez l'icône **V-carving**, ou le menu **Usinage / V-carving**.
+3. Cliquez l'icône **V-carving**, ou le menu **Usinage / V-carving**, et choisissez le mode.
+
+Trois modes permettent de graver en une ou deux opérations :
+
+| Mode | Ce qui est usiné | Outil de l'opération |
+|---|---|---|
+| **V entier** | les traits, les flancs et le fond plat | fraise en V |
+| **V contours** | les traits et les flancs, sans vider le fond | fraise en V |
+| **Fond plat (fraise droite)** | le fond plat seul | fraise droite |
+
+Pour deux opérations : créez le **fond plat** dans une opération avec la fraise droite, et les **V contours** dans une opération avec la fraise en V. Créez les contours d'abord : le fond reprend leur angle et leur profondeur maxi. Placez ensuite l'opération du fond avant celle des contours, pour finir par les flancs. Les endroits plats trop étroits pour la fraise droite ne sont pas vidés.
 
 | Propriété | Rôle |
 |---|---|

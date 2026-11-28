@@ -86,6 +86,7 @@ struct SimTool
 	double small_radius = 0.0;		// torus: radius of the corner; cone: radius of the tip
 	double angle = 60.0;			// cone: included angle in degrees
 	double length = 30.0;			// mm, for the display
+	double shank_radius = 0.0;		// mm, the part held by the spindle, for the display (0: not drawn)
 };
 
 struct SimSettings

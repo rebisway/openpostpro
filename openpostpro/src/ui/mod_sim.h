@@ -65,6 +65,10 @@ private:
 	float _stock_thickness = 0.0f;				// 0: from the depth of the program
 	float _precision = 15.0f;
 	float _tool_tip = 0.0f;		// V cutter: width of the flat at the point
+	float _tool_shank = 0.0f;	// diameter of the shank, for the display
+	int _tool_used = -1;		// the number of the tool of the table which cuts, -1: the tool of the settings
+	// the tool of the program takes the shape of the mill of the table which has its number (automatic tool only)
+	void follow_tool(int number);
 	double _real_time = 0;						// seconds of the computer spent to play the program (what is written in the log at its end)
 	double _machined = 0;						// the length (mm) of the moves at a feed rate which were played
 	double _cut_time = 0;						// ... of which in the model of the material

@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#include "sim_material.h"
 #include "sim_view.h"
 #include <algorithm>
 #include <cmath>
@@ -86,7 +87,8 @@ void SimView::clear_paths()
 
 void SimView::set_tool(const SimTool& tool, const glm::dvec3& position)
 {
-	if (tool.shape != _tool_shape.shape || tool.radius != _tool_shape.radius || tool.length != _tool_shape.length)
+	if (tool.shape != _tool_shape.shape || tool.radius != _tool_shape.radius || tool.length != _tool_shape.length || tool.angle != _tool_shape.angle
+		|| tool.small_radius != _tool_shape.small_radius || tool.shank_radius != _tool_shape.shank_radius)
 		_tool_changed = true;
 	_tool_shape = tool;
 	_tool_position = glm::vec3((float)position.x, (float)position.y, (float)position.z);
@@ -151,27 +153,70 @@ void SimView::build_tool()
 	}
 	_tool_changed = false;
 
-	float r = (float)std::max(_tool_shape.radius, 0.1);
-	float length = (float)std::max(_tool_shape.length, 1.0);
+	const float r = (float)std::max(_tool_shape.radius, 0.1);
+	// the outline of the tool, from its axis: the end of the cutter (the same profile which cuts the material), the flutes, the
+	// shank
+	std::vector<glm::vec2> outline;
+	std::vector<size_t> rings;		// the points of the outline which are drawn as circles
+	const int samples = 12;
+	for (int i = 0; i <= samples; i++)
+	{
+		// closer samples near the side, where a ball and a rounded corner turn quickly
+		const double t = (double)i / samples;
+		const double d = r * std::sin(t * 1.57079632679);
+		const double z = SimMaterial::profile(_tool_shape, std::min(d, (double)r * 0.999999));
+		outline.push_back(glm::vec2((float)d, (float)z));
+		if (i == samples || (i % 4 == 0 && i > 0) || (i > 0 && z > 0 && outline[i - 1].y == 0))
+			rings.push_back(outline.size() - 1);
+	}
+	// the flat end of a V cutter
+	if (_tool_shape.shape == SimToolShape::Cone && _tool_shape.small_radius > 0 && _tool_shape.small_radius < r)
+	{
+		size_t at = 0;
+		while (at < outline.size() && outline[at].x < _tool_shape.small_radius)
+			at++;
+		outline.insert(outline.begin() + at, glm::vec2((float)_tool_shape.small_radius, 0.0f));
+		for (size_t& ring : rings)
+			if (ring >= at)
+				ring++;
+		rings.push_back(at);
+	}
+	const float length = std::max((float)std::max(_tool_shape.length, 1.0), outline.back().y * 1.3f);
+	outline.push_back(glm::vec2(r, length));
+	rings.push_back(outline.size() - 1);
+	if (_tool_shape.shank_radius > 0)
+	{
+		const float shank = (float)_tool_shape.shank_radius;
+		outline.push_back(glm::vec2(shank, length));
+		rings.push_back(outline.size() - 1);
+		outline.push_back(glm::vec2(shank, length * 1.6f));
+		rings.push_back(outline.size() - 1);
+	}
+
 	const int n = 24;
 	std::vector<glm::vec3> v;
-	// a circle at the tip and one at the top of the cutting part, the lines between them, a cross under the tip
-	for (int i = 0; i < n; i++)
+	for (size_t ring : rings)
+		for (int i = 0; i < n; i++)
+		{
+			// no circle inside of a flat end (only the point of a V cutter): it would hide what is below the tool
+			if (outline[ring].y == 0 && outline[ring].x < r * 0.999f && !(_tool_shape.shape == SimToolShape::Cone && outline[ring].x == (float)_tool_shape.small_radius))
+				continue;
+			const float a0 = 6.2831853f * i / n, a1 = 6.2831853f * (i + 1) / n;
+			v.push_back(glm::vec3(outline[ring].x * std::cos(a0), outline[ring].x * std::sin(a0), outline[ring].y));
+			v.push_back(glm::vec3(outline[ring].x * std::cos(a1), outline[ring].x * std::sin(a1), outline[ring].y));
+		}
+	for (int i = 0; i < 8; i++)
 	{
-		float a0 = 6.2831853f * i / n, a1 = 6.2831853f * (i + 1) / n;
-		v.push_back(glm::vec3(r * std::cos(a0), r * std::sin(a0), 0));
-		v.push_back(glm::vec3(r * std::cos(a1), r * std::sin(a1), 0));
-		v.push_back(glm::vec3(r * std::cos(a0), r * std::sin(a0), length));
-		v.push_back(glm::vec3(r * std::cos(a1), r * std::sin(a1), length));
+		const float a = 0.78539816f * i;
+		for (size_t k = 1; k < outline.size(); k++)
+		{
+			// under a flat end only a cross is drawn: more lines would hide what is below the tool
+			if (i % 2 == 1 && outline[k - 1].y == 0 && outline[k].y == 0)
+				continue;
+			for (const glm::vec2& q : { outline[k - 1], outline[k] })
+				v.push_back(glm::vec3(q.x * std::cos(a), q.x * std::sin(a), q.y));
+		}
 	}
-	for (int i = 0; i < 4; i++)
-	{
-		float a = 1.5707963f * i;
-		v.push_back(glm::vec3(r * std::cos(a), r * std::sin(a), 0));
-		v.push_back(glm::vec3(r * std::cos(a), r * std::sin(a), length));
-	}
-	v.push_back(glm::vec3(-r, 0, 0)); v.push_back(glm::vec3(r, 0, 0));
-	v.push_back(glm::vec3(0, -r, 0)); v.push_back(glm::vec3(0, r, 0));
 	_tool = _render->create_buffer(v);
 }
 

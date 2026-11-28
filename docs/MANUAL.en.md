@@ -569,7 +569,17 @@ To make the toolpath again:
 
 1. In the tool table (**Machining / Tools**), create a mill with a **V bit** end and its angle, and choose it in the operation.
 2. Select the shapes to carve. Only closed contours are taken.
-3. Click the **V carving** icon, or the **Machining / V carving** menu.
+3. Click the **V carving** icon, or the **Machining / V carving** menu, and choose the mode.
+
+Three modes carve in one or two operations:
+
+| Mode | What is machined | Tool of the operation |
+|---|---|---|
+| **Full V** | the strokes, the walls and the flat bottom | V bit |
+| **V contours** | the strokes and the walls, without clearing the bottom | V bit |
+| **Flat bottom (end mill)** | the flat bottom only | straight mill |
+
+For two operations: create the **flat bottom** in an operation with the straight mill, and the **V contours** in an operation with the V bit. Create the contours first: the bottom takes their angle and maximum depth. Then place the operation of the bottom before the one of the contours, to finish with the walls. The flat places too narrow for the straight mill are not cleared.
 
 | Property | Use |
 |---|---|

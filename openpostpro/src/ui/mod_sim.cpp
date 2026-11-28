@@ -58,6 +58,7 @@ ModSim::ModSim(Window* window) : Module(window)
 	{
 		// a torch cuts through the block along its cutting moves, at any height (it stays over the sheet), while it is lit (M3 or the torch
 		// command) when the program lights it; a cutter takes the material away whatever the spindle does
+		follow_tool(_player.tool());
 		if (_model && (_tool.shape != SimToolShape::Plasma || (!m.rapid && (!_program_lights || m.spindle != 0 || m.torch))))
 		{
 			double start = glfwGetTime();
@@ -71,6 +72,7 @@ ModSim::ModSim(Window* window) : Module(window)
 	};
 	_player.on_reset = [this]()
 	{
+		apply_tool();
 		if (_model) _model->reset();
 		_view->clear_paths();
 		_real_time = _cut_time = _machined = 0;
@@ -172,6 +174,29 @@ void ModSim::apply_tool()
 	_tool.small_radius = _tool_shape == (int)SimToolShape::Torus ? _tool_corner : (_tool_shape == (int)SimToolShape::Cone ? _tool_tip / 2.0 : 0.0);
 	_tool.angle = _tool_angle;
 	_tool.length = std::max(15.0, _tool.radius * 6.0);
+	_tool.shank_radius = _tool_shank / 2.0;
+	_tool_used = -1;
+}
+
+void ModSim::follow_tool(int number)
+{
+	// a shape or a diameter chosen by hand in the settings stays
+	if (!_tool_from_group || number == _tool_used)
+		return;
+	const Tool* tool = tool_table().find(number);
+	if (tool == nullptr || tool->torch() || tool->diameter <= 0 || _tool_shape == (int)SimToolShape::Plasma)
+	{
+		if (_tool_used != -1)
+			apply_tool();
+		return;
+	}
+	_tool.shape = (SimToolShape)tool->tip;	// the shapes of the mills are in the same order
+	_tool.radius = std::max(0.05, tool->diameter / 2.0);
+	_tool.small_radius = tool->tip == TipShape::Torus ? tool->corner_radius : (tool->tip == TipShape::Cone ? tool->tip_diameter / 2.0 : 0.0);
+	_tool.angle = tool->angle;
+	_tool.length = std::max(15.0, _tool.radius * 6.0);
+	_tool.shank_radius = tool->shank_diameter / 2.0;
+	_tool_used = number;
 }
 
 void ModSim::display(float left, float top, float width, float height)
@@ -250,6 +275,7 @@ void ModSim::load_text(const std::string& text, const std::string& name, bool fr
 			_tool_corner = tool->corner_radius;
 			_tool_angle = tool->angle;
 			_tool_tip = tool->tip_diameter;
+			_tool_shank = tool->shank_diameter;
 		}
 		apply_tool();
 	}
