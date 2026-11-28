@@ -991,6 +991,9 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 								// tabs keep the tool at the tab height, with a vertical move at their boundaries
 								params.tab_z = g->depth() + t->tabs_height();
 								params.oblique = g->oblique() && !g->is_torch() && item->lead_in;
+								// a followed line which is open (a single line text) can end by going up
+								params.ramp_out = t->type() == GraphicType::CamFollow && !g->is_torch() ? g->ramp_out() : 0.0f;
+								params.ramp_top = g->origin();
 								output += cut_path(*this, c, params);
 							}
 							else

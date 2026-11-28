@@ -19,6 +19,7 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <cmath>
 #include <glm/glm.hpp>
 #include <curve.h>
 
@@ -36,7 +37,37 @@ struct CutPathParams
 	float tab_z = 0;			// height of the tabs
 	// the first segment of the curve is an entry (offset start): the tool goes down along it instead of vertically
 	bool oblique = false;
+	// over this length before its end, an open curve goes up from the depth of the pass to ramp_top (0: no ramp)
+	float ramp_out = 0;
+	float ramp_top = 0;			// the surface of the material
 };
+
+// the length of the segment which goes from `from` to `to`
+inline float cut_length(const Segment& from, glm::vec2 to)
+{
+	if (from.type == SegmentType::Line)
+		return glm::distance(from.point, to);
+	const glm::vec2 a = from.point - from.center, b = to - from.center;
+	float angle = std::atan2(a.x * b.y - a.y * b.x, glm::dot(a, b));
+	if (from.cw)
+		angle = -angle;
+	if (angle <= 0.000001f)
+		angle += 6.28318530718f;
+	return glm::length(a) * angle;
+}
+
+// the point of the segment at the length `s` from its start
+inline glm::vec2 cut_point(const Segment& from, glm::vec2 to, float s)
+{
+	if (from.type == SegmentType::Line)
+	{
+		const float length = glm::distance(from.point, to);
+		return length > 0 ? glm::mix(from.point, to, s / length) : to;
+	}
+	const glm::vec2 a = from.point - from.center;
+	const float angle = (from.cw ? -s : s) / glm::length(a);
+	return from.center + glm::vec2(a.x * std::cos(angle) - a.y * std::sin(angle), a.x * std::sin(angle) + a.y * std::cos(angle));
+}
 
 // The plunge. Vertical by default: straight down from the first point. Oblique: the tool goes down to the height of the surface above
 // the first point, then the first segment of the curve (the entry) is done going down, so that it arrives at the depth of the pass at the
@@ -79,18 +110,59 @@ std::string cut_path(Post& post, const Curve& c, const CutPathParams& p)
 	auto next = c.begin() + (ramped ? 2 : 1);
 	float last_z = p.z;
 
+	// the ramp of the end: only an open curve has an end where the tool can leave the material. `left`: length of the path which
+	// remains, from the start of the current segment
+	float ramp = 0, left = 0;
+	if (p.ramp_out > 0 && p.ramp_top > p.z && c.size() > 1 && glm::distance(c.front().point, c.back().point) > 0.001f)
+	{
+		auto a = from;
+		for (auto b = next; b != c.end(); ++b)
+		{
+			left += cut_length(a, (*b).point);
+			a = (*b);
+		}
+		ramp = (std::min)(p.ramp_out, left);
+	}
+	// the height with `remaining` length to the end
+	auto raised = [&](float height, float remaining)
+	{
+		return remaining >= ramp ? height : (std::max)(height, p.ramp_top + (p.z - p.ramp_top) * (remaining / ramp));
+	};
+	auto move = [&](const Segment& s, glm::vec2 to, float z)
+	{
+		if (s.type == SegmentType::Line)
+			output += post.linear(glm::vec3(to, z));
+		else
+			output += post.circular(glm::vec3(to, z), s.center, s.cw);
+	};
+
 	while (next != c.end())
 	{
 		float seg_z = from.tab ? (std::max)(p.z, p.tab_z) : p.z;
-		if (seg_z != last_z)
+		const float length = ramp > 0 ? cut_length(from, (*next).point) : 0.0f;
+		const float after = left - length;
+		const bool rising = ramp > 0 && after < ramp - 0.0001f;
+		if (seg_z != last_z && !(rising && left < ramp - 0.0001f))
 		{
 			output += post.linear(glm::vec3(from.point, seg_z));
 			last_z = seg_z;
 		}
-		if (from.type == SegmentType::Line)
-			output += post.linear(glm::vec3((*next).point, seg_z));
+		if (!rising)
+			move(from, (*next).point, seg_z);
 		else
-			output += post.circular(glm::vec3((*next).point, seg_z), from.center, from.cw);
+		{
+			// the segment where the ramp starts is cut at this place: flat, then rising
+			Segment part = from;
+			if (left > ramp + 0.0001f)
+			{
+				const glm::vec2 start = cut_point(from, (*next).point, left - ramp);
+				move(from, start, seg_z);
+				part.point = start;
+			}
+			move(part, (*next).point, raised(seg_z, after));
+			last_z = seg_z;
+		}
+		left = after;
 		from = (*next);
 		next = std::next(next);
 	}

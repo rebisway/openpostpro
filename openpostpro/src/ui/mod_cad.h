@@ -192,6 +192,26 @@ private:
 	float _rectangle_width = 100.0f;
 	float _rectangle_length = 50.0f;
 	void draw_rectangle();
+
+	// measures of the selection, shown in the properties window
+	struct SelectionInfo
+	{
+		int shapes = 0;
+		double length = 0;				// of the shapes
+		glm::vec2 low = glm::vec2(0), high = glm::vec2(0);
+		bool box = false;
+		int toolpaths = 0;				// follows, offsets, pockets... : the drillings and moves have no cut length
+		double cut_pass = 0;			// cut length of one pass
+		double cut = 0;					// of all the passes
+		double travel = 0;				// between the curves, in the order of the toolpaths: the post-processor may sort them better
+		double minutes = 0;				// cut length at the feed of the operation
+		int passes = 0;					// the biggest number of passes
+	};
+	SelectionInfo _selection_info;
+	std::vector<Graphic*> _selection_measured;	// the selection of _selection_info
+	double _selection_time = 0;					// when it was measured
+	void selection_measure();
+	void draw_selection_info();
 	// the floating panels stay above the coordinates bar: height asked by the user and height given while there is not enough room
 	struct PanelHeight { float wanted = 0; float given = 0; };
 	PanelHeight _project_height, _object_height;

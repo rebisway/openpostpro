@@ -626,6 +626,15 @@ void Group::ui()
 			}
 		}
 
+		// the tool goes up progressively at the end of the open lines (single line texts)
+		ImGui::TableNextRow();
+		ImGui::TableSetColumnIndex(0);
+		ImGui::Spacing();
+		ImGui::Text(Lang::l("GROUP_RAMP_OUT"));
+		ImGui::TableSetColumnIndex(1);
+		float ramp = _ramp_out;
+		if (ImGui::InputFloat("##GROUP_RAMP_OUT", &ramp, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
+			ramp_out(ramp);
 	}
 
 	// PRE COMMAND
@@ -736,7 +745,8 @@ std::string Group::write()
 		WF(_pass) +
 		WF(_spindle_speed) +
 		WN((int)_spindle_cw) +
-		WN((int)_cooling);
+		WN((int)_cooling) +
+		WF(_ramp_out);
 
 	return result;
 }
@@ -775,5 +785,7 @@ void Group::read(std::string value, float version)
 		RF(_spindle_speed, 22);
 		if (23 < data.size()) _spindle_cw = std::stoi(data[23]) != 0;
 		if (24 < data.size()) _cooling = (CoolingType)std::stoi(data[24]);
+		_ramp_out = 0;
+		RF(_ramp_out, 25);
 	}
 }

@@ -387,6 +387,49 @@ int main()
 		CHECK(tiny.calls[1].kind == 'L', "a curve without segment: vertical");
 	}
 
+	std::puts("ramp at the end of an open line");
+	{
+		Curve open;
+		open.add(glm::vec2(0, 0)); open.add(glm::vec2(10, 0)); open.add(glm::vec2(20, 0));
+		CutPathParams p = params(-2, 0, false);
+		p.ramp_top = 0;
+		p.ramp_out = 4;
+		Recorder post;
+		cut_path(post, open, p);
+		// plunge, first segment flat, the second one cut where the ramp starts, then up to the surface
+		CHECK(post.count('L') == 4, "the segment of the ramp is cut in two");
+		Call a = post.calls[post.calls.size() - 2], b = post.calls.back();
+		CHECK(at(a.to, glm::vec2(16, 0)) && near(a.to.z, -2) && at(b.to, glm::vec2(20, 0)) && near(b.to.z, 0), "flat until 4 before the end, then up");
+
+		p.ramp_out = 15;
+		Recorder longer;
+		cut_path(longer, open, p);
+		a = longer.calls[longer.calls.size() - 2]; b = longer.calls.back();
+		CHECK(at(a.to, glm::vec2(10, 0)) && near(a.to.z, -2 + 2 * 5.0f / 15) && near(b.to.z, 0), "a ramp over two segments rises regularly");
+
+		p.ramp_out = 100;
+		Recorder whole;
+		cut_path(whole, open, p);
+		CHECK(near(whole.calls.back().to.z, 0) && near(whole.calls[whole.calls.size() - 2].to.z, -1), "a ramp longer than the line takes the whole line");
+
+		// a quarter of circle of radius 10, ramp on its second half
+		Curve arc;
+		arc.add(glm::vec2(10, 0), glm::vec2(0, 0), 10, false);
+		arc.add(glm::vec2(0, 10));
+		p.ramp_out = 10 * 3.14159265f / 4;
+		Recorder turned;
+		cut_path(turned, arc, p);
+		a = turned.calls[turned.calls.size() - 2]; b = turned.calls.back();
+		CHECK(a.kind == 'C' && b.kind == 'C' && at(a.to, glm::vec2(7.0711f, 7.0711f)) && near(a.to.z, -2) && near(b.to.z, 0), "an arc is cut where the ramp starts");
+
+		Recorder closed;
+		cut_path(closed, square(), p);
+		bool flat = true;
+		for (auto& m : closed.calls)
+			flat = flat && (m.kind == 'F' || m.kind == 'S' || near(m.to.z, -2));
+		CHECK(flat, "a closed curve has no ramp");
+	}
+
 	std::printf("%d checks, %d failed\n", g_run, g_fail);
 	std::filesystem::remove_all(profile);
 	return g_fail == 0 ? 0 : 1;

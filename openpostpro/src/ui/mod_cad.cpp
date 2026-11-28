@@ -464,6 +464,214 @@ static bool shape_box(Shape* shape, glm::vec2& low, glm::vec2& high)
 	return true;
 }
 
+// the length of a curve which may be open: Curve::length also counts the way back from its end to its start
+static double open_length(Curve& curve)
+{
+	if (curve.size() < 2)
+		return curve.size() == 1 && curve[0].type == SegmentType::Circle ? curve.length() : 0.0;
+	double length = curve.length();
+	if (!curve.closed() && curve.back().type == SegmentType::Line)
+		length -= glm::distance(curve.front().point, curve.back().point);
+	return length;
+}
+
+// the length of what a shape draws
+static double shape_length(Shape* shape)
+{
+	auto line = [](const std::vector<glm::vec2>& points)
+	{
+		double length = 0;
+		for (size_t i = 1; i < points.size(); i++)
+			length += glm::distance(points[i - 1], points[i]);
+		return length;
+	};
+	switch (shape->type())
+	{
+	case GraphicType::Line:
+		return glm::distance(((Line*)shape)->p1(), ((Line*)shape)->p2());
+	case GraphicType::Circle:
+		return glm::two_pi<double>() * ((Circle*)shape)->radius();
+	case GraphicType::Arc:
+	{
+		Arc* arc = (Arc*)shape;
+		return (double)arc->radius() * geometry::oriented_angle(arc->start(), arc->stop(), arc->center(), arc->cw());
+	}
+	case GraphicType::Polyline:
+		return line(((Polyline*)shape)->coordinates());
+	case GraphicType::Ellipse:
+		return line(((Ellipse*)shape)->coordinates());
+	case GraphicType::Spline:
+	{
+		Curve curve = ((Spline*)shape)->curve();
+		return open_length(curve);
+	}
+	case GraphicType::Text:
+	{
+		double length = 0;
+		for (const auto& contour : ((Text*)shape)->coordinates())
+			length += line(contour);
+		return length;
+	}
+	default:
+		return 0;
+	}
+}
+
+void ModCad::selection_measure()
+{
+	SelectionInfo info;
+	std::vector<Toolpath*> toolpaths;
+	glm::vec2 low((std::numeric_limits<float>::max)()), high(-(std::numeric_limits<float>::max)());
+
+	for (Graphic* g : _document->selected())
+	{
+		if (g->shape())
+		{
+			Shape* shape = (Shape*)g;
+			info.shapes++;
+			info.length += shape_length(shape);
+			glm::vec2 a, b;
+			bool known = shape_box(shape, a, b);
+			// the box of a horizontal or vertical line is widened for the mouse: its ends give the exact one
+			if (shape->type() == GraphicType::Line)
+			{
+				a = glm::min(((Line*)shape)->p1(), ((Line*)shape)->p2());
+				b = glm::max(((Line*)shape)->p1(), ((Line*)shape)->p2());
+				known = true;
+			}
+			if (known)
+			{
+				low = glm::min(low, a);
+				high = glm::max(high, b);
+				info.box = true;
+			}
+		}
+		else if (g->type() == GraphicType::Group)
+		{
+			for (Toolpath* t : ((Group*)g)->toolpaths())
+				toolpaths.push_back(t);
+		}
+		else if (g->type() >= GraphicType::CamMoveTo && g->type() <= GraphicType::CamDrill)
+			toolpaths.push_back((Toolpath*)g);
+	}
+	info.low = low;
+	info.high = high;
+
+	// a toolpath selected with its operation is counted once
+	std::sort(toolpaths.begin(), toolpaths.end());
+	toolpaths.erase(std::unique(toolpaths.begin(), toolpaths.end()), toolpaths.end());
+
+	for (Group* group : _document->groups())
+	{
+		// the passes in depth, as the post-processor makes them (a torch cuts in one pass)
+		int passes = 1;
+		if (!group->is_torch() && group->pass() > 0)
+		{
+			float z = std::max(group->origin() - group->pass(), group->depth());
+			while (z > group->depth() && passes < 100000)
+			{
+				z = std::max(z - group->pass(), group->depth());
+				passes++;
+			}
+		}
+		// in the order of the operation, not of the selection
+		for (Toolpath* t : group->toolpaths())
+		{
+			if (std::find(toolpaths.begin(), toolpaths.end(), t) == toolpaths.end() || t->type() == GraphicType::CamDrill || t->type() == GraphicType::CamMoveTo)
+				continue;
+			double length = 0, travel = 0;
+			bool started = false;
+			glm::vec2 last(0);
+			for (Curve& curve : t->coordinates())
+			{
+				if (curve.size() < 2)
+					continue;
+				length += open_length(curve);
+				if (started)
+					travel += glm::distance(last, curve.front().point);
+				last = curve.back().point;
+				started = true;
+			}
+			info.toolpaths++;
+			info.cut_pass += length;
+			info.cut += length * passes;
+			info.travel += travel * passes;
+			info.passes = std::max(info.passes, passes);
+			if (group->feed() > 0)
+				info.minutes += length * passes / group->feed();
+		}
+	}
+	_selection_info = info;
+}
+
+void ModCad::draw_selection_info()
+{
+	const std::vector<Graphic*>& selected = _document->selected();
+	if (selected.empty())
+		return;
+
+	// a big selection is only measured when it is asked: reading all its segments again and again would slow the display
+	size_t weight = 0;
+	for (Graphic* g : selected)
+		weight += g->type() == GraphicType::Group ? ((Group*)g)->toolpaths().size() * 100 : 1;
+	const bool changed = _selection_measured != selected;
+	const bool heavy = weight > 3000;
+
+	const std::string title = selected.size() > 1 ? Lang::t("SEL_INFO") + " (" + std::to_string(selected.size()) + ")###OBJECT" : std::string("###OBJECT");
+	ImGui::Begin(title.c_str());
+	if (ImGui::CollapsingHeader(Lang::l("SEL_INFO"), selected.size() > 1 ? ImGuiTreeNodeFlags_DefaultOpen : 0))
+	{
+		if (changed && heavy)
+		{
+			_selection_info = SelectionInfo();
+			_selection_measured.clear();
+		}
+		bool measure = false;
+		if (!heavy)
+			measure = changed || ImGui::GetTime() - _selection_time > 0.5;
+		else if (ImGui::Button(Lang::l("SEL_COMPUTE"), ImVec2(-FLT_MIN, 0)))
+			measure = true;
+		if (measure)
+		{
+			selection_measure();
+			_selection_measured = selected;
+			_selection_time = ImGui::GetTime();
+		}
+
+		const SelectionInfo& info = _selection_info;
+		if (_selection_measured == selected && ImGui::BeginTable("##SELECTION_INFO", 2, ImGuiTableFlags_SizingFixedFit))
+		{
+			auto row = [](const char* key, const char* format, auto... values)
+			{
+				ImGui::TableNextRow();
+				ImGui::TableSetColumnIndex(0);
+				ImGui::TextUnformatted(Lang::l(key));
+				ImGui::TableSetColumnIndex(1);
+				ImGui::Text(format, values...);
+			};
+			if (info.shapes > 0)
+			{
+				row("SEL_SHAPES", "%d", info.shapes);
+				row("SEL_LENGTH", "%.3f", info.length);
+				if (info.box)
+					row("SEL_BOX", "%.3f x %.3f", info.high.x - info.low.x, info.high.y - info.low.y);
+			}
+			if (info.toolpaths > 0)
+			{
+				row("SEL_TOOLPATHS", "%d", info.toolpaths);
+				row("SEL_CUT_PASS", "%.1f", info.cut_pass);
+				row("SEL_PASSES", "%d", info.passes);
+				row("SEL_CUT_TOTAL", "%.1f", info.cut);
+				row("SEL_TRAVEL", "%.1f", info.travel);
+				const int seconds = (int)(info.minutes * 60 + 0.5);
+				row("SEL_TIME", "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60);
+			}
+			ImGui::EndTable();
+		}
+	}
+	ImGui::End();
+}
+
 void ModCad::draw_machine()
 {
 	if (_document == nullptr || !_document->has_machine() || _camera->width() <= 0)
@@ -2173,6 +2381,10 @@ void ModCad::render_GUI()
 			_display_delete_group = false;
 	}
 
+	// the measures of several elements come first, those of a single one after its properties
+	if (_document->selected().size() > 1)
+		draw_selection_info();
+
 	// display the properties of selected element
 	for (Graphic* graphic : _document->selected())
 	{
@@ -2184,6 +2396,9 @@ void ModCad::render_GUI()
 		if (locked)
 			ImGui::EndDisabled();
 	}
+
+	if (_document->selected().size() == 1)
+		draw_selection_info();
 
 	_window->pop_font();
 

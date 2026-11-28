@@ -57,6 +57,7 @@ private:
 	float _repeat_x_offset = 10;
 	int _repeat_y = 0;
 	float _repeat_y_offset = 10;
+	float _ramp_out = 0;		// at the end of an open line of a follow, the tool goes up to the surface over this length (0: no)
 
 public:
 	std::vector<Toolpath*>& toolpaths() { return _toolpaths; }
@@ -135,6 +136,9 @@ public:
 
 	bool lead_out() { return _lead_out; }
 	void lead_out(bool value);
+
+	float ramp_out() { return _ramp_out; }
+	void ramp_out(float value) { _ramp_out = value > 0 ? value : 0; }
 
 	Group(Renderer* r);
 	~Group();
