@@ -15,194 +15,73 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-import tkinter as tk
+# An oblong hole (two half circles and two lines) centered on the position of the mouse. The length is the overall one.
+import math
 
 class Cadscript:
-    # class constructor (always present). If empty, add pass key word. Define the variables here.
+	KEYS = ['radius', 'length', 'angle']
+
 	def __init__(self):
 		self.radius = 10.0
 		self.length = 100.0
+		self.angle = 0.0
 
-    		# Dictionary to manage user interface strings
-		self.en_us = {'description': 'Oblong', 'radius': 'Radius', 'length': 'Length'}
-		self.fr_fr = {'description': 'Oblong', 'radius': 'Rayon', 'length': 'Longueur'}
-		self.es_es = {'description': 'Oblongo', 'radius': 'Radio', 'length': 'Longitud'}
+		self.en_us = {'description': 'Oblong', 'radius': 'Radius', 'length': 'Overall length', 'angle': 'Angle (degrees)',
+			'invalid': 'The radius must be above 0 and the length above twice the radius.'}
+		self.fr_fr = {'description': 'Oblong', 'radius': 'Rayon', 'length': 'Longueur hors tout', 'angle': 'Angle (degrés)',
+			'invalid': 'Le rayon doit être supérieur à 0 et la longueur supérieure à deux fois le rayon.'}
+		self.es_es = {'description': 'Oblongo', 'radius': 'Radio', 'length': 'Longitud total', 'angle': 'Ángulo (grados)',
+			'invalid': 'El radio debe ser mayor que 0 y la longitud mayor que dos veces el radio.'}
 
-		# Langue used
-		self.Language = {'en-us' : self.en_us, 'fr-fr' : self.fr_fr, 'es-es': self.es_es }
-	
+		self.Language = {'en-us': self.en_us, 'fr-fr': self.fr_fr, 'es-es': self.es_es}
+
 	def set_language(self, value):
 		self.lang = self.Language.get(value, self.en_us)	# unknown language: English
 
-	#########################################
-	# default methods of the post-processor #
-	#########################################
-
-	# return menu description : [Scripts][Category][Description]
 	def get_description(self):
-		return self.lang['description'] #"This is the default generic postprocessor for mill type machine"
+		return self.lang['description']
 
-	# return menu description : [Scripts][Category][Description]
 	def get_category(self):
 		return 'generation'
 
-	# set the reference to the cad loop object, do not modify
+	# set the reference to the cad core object, do not modify
 	def set_core(self, value):
 		self.core = value
 
-	#############################################################################
-	# the next methods manage the properties (parameters) of the post-processor #
-	#############################################################################
-	
-	# return if we use default configuration box for properties, otherwise method 'configurate' will be called
-	def use_properties(self):
-		return False	# this script displays its own dialog box (tkinter)
-	
-	# return the number of properties (parameters)
 	def get_properties_count(self):
-		return 2
-	
-		# return the property description (the text displayed in the property box)
+		return len(self.KEYS)
+
+	def get_property_key(self, index):
+		return self.KEYS[index]
+
 	def get_property_description(self, index):
-		if index == 0:
-			return self.lang['radius']
-		elif index == 1:
-			return self.lang['length']
+		return self.lang[self.KEYS[index]]
 
-	# return the property value
 	def get_property(self, index):
-		if index == 0:
-			return self.radius
-		elif index == 1:
-			return self.length
-		
-	# set the property value
+		return getattr(self, self.KEYS[index])
+
 	def set_property(self, index, val):
-		if index == 0:
-			self.radius = float(val)
-		elif index == 1:
-			self.length = float(val)
+		setattr(self, self.KEYS[index], float(val))
 
-	#############################################################################
-	# the next methods runs the script #
-	#############################################################################
-	def configurate(self):
-		pass
-	
 	def run(self):
-		self.window = tk.Tk()
-		self.window.wm_attributes('-toolwindow', 'true')
- 
-		frame=tk.Frame(self.window)
+		r = self.radius
+		if r <= 0 or self.length <= 2 * r:
+			self.core.message(self.lang['invalid'], self.lang['description'])
+			return
+		half = self.length / 2 - r		# from the middle to the center of an end
+		c = math.cos(math.radians(self.angle))
+		s = math.sin(math.radians(self.angle))
 
-		frame1 = tk.Frame(frame)
-		frame1.pack()
+		def at(x, y):
+			return (self.core.mouse_x + x * c - y * s, self.core.mouse_y + x * s + y * c)
 
-		label1 = tk.Label(
-			frame1,
-			text=self.get_property_description(0),
-			justify=tk.LEFT,
-			anchor="w"
-		).grid(
-			sticky="W", row=0, column=0
-		)
+		def arc(start, center, stop):
+			self.core.arc(start[0], start[1], center[0], center[1], stop[0], stop[1], True)
 
-		self.r = tk.StringVar()
-		self.r.set(str(self.radius))
-		radius =tk.Entry(
-			frame1, 
-			textvariable = self.r
-			).grid(
-				row = 0, column = 1
-			)
- 
-		label2 = tk.Label(
-			frame1,
-			text=self.get_property_description(1),
-			justify=tk.LEFT,
-			anchor="w"
-		).grid(
-			sticky="W", row=1, column=0
-			)
+		def line(start, stop):
+			self.core.line(start[0], start[1], stop[0], stop[1])
 
-		self.l = tk.StringVar()
-		self.l.set(str(self.length))
-		length = tk.Entry(
-			frame1, 
-			textvariable = self.l
-			)
-		length.grid(
-			row = 1, 
-			column = 1
-			)
-
-		button = tk.Button(
-			frame,
-			text="Ok",
-			command = self.window.quit
-		)
-		button.pack(pady=5)
-		frame.pack(padx=5, pady=5)
-
-		self.window.title(self.get_description())
-		self.window.protocol("WM_DELETE_WINDOW", self.on_closing)
-		self.center(self.window)
-		self.window.mainloop()
-		
-		if self.window != 0:
-			self.radius = float(self.r.get())
-			self.length = float(self.l.get())
-			self.compute()
-			#self.core.append_output(str(self.radius) + '-' + str(self.length))
-
-		self.on_closing()
-
-	def on_closing(self):
-		if self.window != 0:
-			self.window.destroy()
-			self.window = 0
-
-	def center(self, window):
-		window.update_idletasks()
-		width = window.winfo_width()
-		height = window.winfo_height()
-		screen_width = window.winfo_screenwidth()
-		screen_height = window.winfo_screenheight()
-		x = (screen_width - width) // 2
-		y = (screen_height - height) // 2
-		window.geometry(f"{width}x{height}+{x}+{y}")
-
-	def compute(self):
-		
-		#ARC1
-		acx1 = -(self.length / 2) + self.radius + self.core.mouse_x
-		acy1 = 0                                + self.core.mouse_y
-		asx1 = acx1                             
-		asy1 = -self.radius                     + self.core.mouse_y
-		adx1 = acx1                             
-		ady1 = +self.radius                     + self.core.mouse_y
-
-		#ARC2
-		acx2 = (self.length / 2) - self.radius  + self.core.mouse_x
-		acy2 = 0                                + self.core.mouse_y
-		asx2 = acx2                             
-		asy2 = +self.radius                     + self.core.mouse_y
-		adx2 = acx2                             
-		ady2 = -self.radius                     + self.core.mouse_y
-
-		#LINE1
-		lsx1 = adx1
-		lsy1 = ady1
-		ldx1 = asx2
-		ldy1 = asy2
-
-		#LINE2
-		lsx2 = adx2
-		lsy2 = ady2
-		ldx2 = asx1
-		ldy2 = asy1
-
-		self.core.arc(asx1, asy1, acx1, acy1, adx1, ady1, True)
-		self.core.line(lsx1, lsy1, ldx1, ldy1)
-		self.core.arc(asx2, asy2, acx2, acy2, adx2, ady2, True)
-		self.core.line(lsx2, lsy2, ldx2, ldy2)
+		arc(at(-half, -r), at(-half, 0), at(-half, r))
+		line(at(-half, r), at(half, r))
+		arc(at(half, r), at(half, 0), at(half, -r))
+		line(at(half, -r), at(-half, -r))

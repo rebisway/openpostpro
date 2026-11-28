@@ -3,7 +3,7 @@ import math
 import os, sys, tempfile
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'openpostpro', 'script'))
-import star, rectangle, spokes, hexagon, gravity, exterior_gear, airfoil_file, potrace
+import star, rectangle, spokes, hexagon, oblong, bolt_circle, gravity, exterior_gear, airfoil_file, potrace
 
 
 class Core:
@@ -60,6 +60,61 @@ core = run(hexagon, [10], mouse=(5, 5))
 pts = core.calls('polyline')[0][1]
 assert len(pts) == 7 and pts[0] == pts[-1] and abs(pts[0][0] - 15) < 1e-9
 assert all(abs(math.hypot(x - 5, y - 5) - 10) < 1e-9 for x, y in pts)
+
+def joined(core):
+    """the lines and arcs, in the order they were drawn, make one closed contour"""
+    pieces = []
+    for call in core.log:
+        if call[0] == 'line':
+            pieces.append(((call[1], call[2]), (call[3], call[4])))
+        elif call[0] == 'arc':
+            pieces.append(((call[1], call[2]), (call[5], call[6])))
+            assert abs(math.hypot(call[1] - call[3], call[2] - call[4]) - math.hypot(call[5] - call[3], call[6] - call[4])) < 1e-9
+    return all(math.dist(pieces[i - 1][1], pieces[i][0]) < 1e-9 for i in range(len(pieces)))
+
+
+# a pentagon, then bad values
+core = run(hexagon, [10, 5], mouse=(5, 5))
+pts = core.calls('polyline')[0][1]
+assert len(pts) == 6 and pts[0] == pts[-1]
+assert all(abs(math.hypot(x - 5, y - 5) - 10) < 1e-9 for x, y in pts)
+assert run(hexagon, [10, 2]).calls('message') and run(hexagon, [0, 6]).calls('message')
+
+# rounded rectangle: 4 lines and 4 arcs in one contour, also with negative sizes and with a radius of half a side
+core = run(rectangle, [30, 20, 4], mouse=(1, 2))
+assert len(core.calls('line')) == 4 and len(core.calls('arc')) == 4 and joined(core)
+core = run(rectangle, [-30, -20, 4], mouse=(31, 22))
+assert joined(core) and min(l[1] for l in core.calls('line')) >= 1 - 1e-9
+core = run(rectangle, [30, 20, 10])
+assert len(core.calls('line')) == 2 and len(core.calls('arc')) == 4 and joined(core)
+assert run(rectangle, [30, 20, 11]).calls('message')
+
+# oblong hole: one contour, its overall length, turned
+core = run(oblong, [10, 100, 0], mouse=(3, 4))
+assert len(core.calls('line')) == 2 and len(core.calls('arc')) == 2 and joined(core)
+assert abs(core.calls('arc')[0][3] - (3 - 40)) < 1e-9 and abs(core.calls('arc')[1][3] - (3 + 40)) < 1e-9
+core = run(oblong, [10, 100, 90], mouse=(0, 0))
+assert joined(core) and abs(core.calls('arc')[1][4] - 40) < 1e-9
+assert run(oblong, [10, 20, 0]).calls('message')
+
+# bolt circle (a script with its own window): the drawing is apart from the window
+def bolt(**values):
+    s = bolt_circle.Cadscript()
+    s.set_language('fr-fr')
+    assert not s.use_properties()
+    for key, value in values.items():
+        setattr(s, key, value)
+    core = Core()
+    core.mouse_x, core.mouse_y = 10, 20
+    s.set_core(core)
+    return s.compute(), core
+
+
+done, core = bolt(count=4, circle=100, hole=8, angle=90, draw_circle=True)
+circles = core.calls('circle')
+assert done and len(circles) == 5 and len(core.calls('point')) == 1
+assert abs(circles[0][1] - 10) < 1e-9 and abs(circles[0][2] - 70) < 1e-9 and circles[0][3] == 4
+assert not bolt(count=40, circle=100, hole=8)[0] and not bolt(count=0)[0] and not bolt(hole=0)[0]
 
 # gravity: square from 4 lines, a closed polyline triangle, a circle, a half disc made of a line and an arc
 square = [{'type': 'line', 'p1': a, 'p2': b} for a, b in [((0, 0), (4, 0)), ((4, 2), (4, 0)), ((4, 2), (0, 2)), ((0, 0), (0, 2))]]

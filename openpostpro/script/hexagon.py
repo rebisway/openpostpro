@@ -17,16 +17,24 @@
 
 # Hexagon: a closed regular polygon with 6 sides, centered on the mouse. Radius is the distance from the center to a corner.
 
+import math
 import geom
 
+# A regular polygon around the position of the mouse, its first corner at the right (the file keeps its first name: hexagon).
 
 class Cadscript:
+	KEYS = ['radius', 'sides']
+
 	def __init__(self):
 		self.radius = 50.0
+		self.sides = 6
 
-		self.en_us = {'description': 'Hexagon', 'radius': 'Radius'}
-		self.fr_fr = {'description': 'Hexagone', 'radius': 'Rayon'}
-		self.es_es = {'description': 'Hexágono', 'radius': 'Radio'}
+		self.en_us = {'description': 'Regular polygon', 'radius': 'Radius', 'sides': 'Sides',
+			'invalid': 'A polygon needs at least 3 sides and a radius above 0.'}
+		self.fr_fr = {'description': 'Polygone régulier', 'radius': 'Rayon', 'sides': 'Côtés',
+			'invalid': 'Un polygone demande au moins 3 côtés et un rayon supérieur à 0.'}
+		self.es_es = {'description': 'Polígono regular', 'radius': 'Radio', 'sides': 'Lados',
+			'invalid': 'Un polígono necesita al menos 3 lados y un radio mayor que 0.'}
 
 		self.Language = {'en-us': self.en_us, 'fr-fr': self.fr_fr, 'es-es': self.es_es}
 
@@ -44,23 +52,29 @@ class Cadscript:
 		self.core = value
 
 	def get_properties_count(self):
-		return 1
+		return len(self.KEYS)
 
 	def get_property_key(self, index):
-		return 'radius'
+		return self.KEYS[index]
 
 	def get_property_description(self, index):
-		return self.lang['radius']
+		return self.lang[self.KEYS[index]]
 
 	def get_property(self, index):
-		return self.radius
+		return getattr(self, self.KEYS[index])
 
 	def set_property(self, index, val):
-		self.radius = float(val)
+		if index == 0:
+			self.radius = float(val)
+		else:
+			self.sides = int(float(val))
 
 	def run(self):
+		if self.sides < 3 or self.sides > 1000 or self.radius <= 0:
+			self.core.message(self.lang['invalid'], self.lang['description'])
+			return
 		center = (self.core.mouse_x, self.core.mouse_y)
 		first = (center[0] + self.radius, center[1])
-		points = [geom.rotate(first, center, 60 * i) for i in range(6)]
+		points = [geom.rotate(first, center, 360.0 * i / self.sides) for i in range(self.sides)]
 		points.append(points[0])		# closed
 		self.core.polyline(points, 'polyline')

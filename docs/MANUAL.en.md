@@ -432,11 +432,11 @@ It shows three levels: the operation (`M6T2`: tool 2; `S20000`: the spindle), th
 
 A **script** is a small Python program which creates or modifies shapes in the drawing: a rectangle, a gear, an array, a fillet, a bitmap tracing... The delivered scripts are in the **Scripts** menu:
 
-- **Generation**: rectangle, hexagon, star, oblong hole, wheel spokes, exterior spur gear, airfoil from a coordinate file, grid of holes.
+- **Generation**: rectangle (sharp or rounded corners), regular polygon, star, oblong hole, wheel spokes, exterior spur gear, airfoil from a coordinate file, grid of holes.
 - **Modify**: linear and polar array of the selection, chamfer, fillet.
 - **Geometry**: center of gravity, scale of circles.
 - **Import / Export**: SVG, Gerber and Excellon (pads, tracks, regions, holes), bitmap tracing with Potrace.
-- **Examples**: small scripts to learn from (middle of lines, rectangle...).
+- **Examples**: small scripts to learn from (middle of lines, rectangle, bolt circle with a `tkinter` window...).
 
 To run a script, choose it in the menu; a window asks for its parameters (for example the width and height of a rectangle), and **Ok** runs it. The script receives the selection, the position of the mouse and the unit of the document; the shape is created at the position of the mouse. **Each run is undone in a single step** (Ctrl+Z).
 

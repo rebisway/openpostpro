@@ -432,11 +432,11 @@ Le menu **Post-processeur / Cloner** copie un post-processeur livré (en lecture
 
 Un **script** est un petit programme Python qui crée ou modifie des formes dans le dessin : un rectangle, un engrenage, un réseau, un congé, une vectorisation d'image... Les scripts livrés sont dans le menu **Scripts** :
 
-- **Génération** : rectangle, hexagone, étoile, trou oblong, rayons de roue, roue dentée à denture droite extérieure, profil d'aile depuis un fichier de coordonnées, grille de trous.
+- **Génération** : rectangle (coins vifs ou arrondis), polygone régulier, étoile, trou oblong, rayons de roue, roue dentée à denture droite extérieure, profil d'aile depuis un fichier de coordonnées, grille de trous.
 - **Modification** : réseau linéaire et polaire de la sélection, chanfrein, congé.
 - **Géométrie** : centre de gravité, échelle des cercles.
 - **Import / Export** : SVG, Gerber et Excellon (pastilles, pistes, régions, trous), vectorisation d'image avec Potrace.
-- **Exemples** : petits scripts pour apprendre (milieu des lignes, rectangle...).
+- **Exemples** : petits scripts pour apprendre (milieu des lignes, rectangle, perçages en cercle avec une fenêtre `tkinter`...).
 
 Lancer un script : choisissez-le dans le menu ; une fenêtre demande ses paramètres (par exemple la largeur et la hauteur d'un rectangle), **Ok** le lance. Le script reçoit la sélection, la position de la souris et l'unité du document ; la forme est créée à la position de la souris. **Chaque exécution s'annule en une seule étape** (Ctrl+Z).
 

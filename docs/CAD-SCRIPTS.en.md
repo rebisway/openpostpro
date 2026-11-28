@@ -2,7 +2,7 @@
 
 *Version française : [CAD-SCRIPTS.fr.md](CAD-SCRIPTS.fr.md).*
 
-This is the reference for anyone who writes a CAD script: a Python file that creates geometry (lines, circles, arcs) in the drawing, at the position of the mouse. It lists every method of the `Cadscript` class and every call of the engine, with arguments, when it is called and an example. The bundled `script/oblong.py` (an oblong hole, with a `tkinter` dialog) is the reference implementation. Post-processors are in [POSTPROCESSOR.en.md](POSTPROCESSOR.en.md).
+This is the reference for anyone who writes a CAD script: a Python file that creates geometry (lines, circles, arcs) in the drawing, at the position of the mouse. It lists every method of the `Cadscript` class and every call of the engine, with arguments, when it is called and an example. The bundled `script/rectangle.py` is the reference implementation. Post-processors are in [POSTPROCESSOR.en.md](POSTPROCESSOR.en.md).
 
 >>>
 
@@ -89,7 +89,7 @@ The commands are one per line: `M:id:L:x1:y1:x2:y2` (segment), `M:id:C:x:y:r` (c
 
 If `get_properties_count()` returns more than 0, OpenPostPro displays the properties dialog box (same controls as the post-processors, see POSTPROCESSOR.en.md section 4) when the script is chosen. **Ok** sends the values through `set_property` and runs the script; **Cancel** stops it. The values are saved per script and given back at the next call. Return a stable name from `get_property_key` so that adding or reordering properties never mixes the saved values.
 
-A script can also manage its own window (for example `tkinter`, to open a file dialog): return `False` from `use_properties()` and no dialog box is displayed; `oblong.py` is such an example.
+A script can also manage its own window (for example `tkinter`, to open a file dialog): return `False` from `use_properties()` and no dialog box is displayed.
 
 ## 3. Engine calls (`self.core`)
 
@@ -263,7 +263,7 @@ class Cadscript:
 		self.core.line(x, y + h, x, y)
 ```
 
-For a script with its own input window, see `script/oblong.py`: it builds a `tkinter` dialog in `run()`, reads the values, then calls `compute()` to emit lines and arcs.
+For a script with its own input window, see `script/bolt_circle.py` (holes on a circle): `use_properties()` returns `False`, `run()` builds a `tkinter` window with fields, check boxes and a message which follows what is typed, then calls `compute()` to draw. The drawing is apart from the window, so it can be tested without it.
 
 ## 5. Geometry library (`geom`)
 

@@ -2,7 +2,7 @@
 
 *English version: [CAD-SCRIPTS.en.md](CAD-SCRIPTS.en.md).*
 
-Cette référence s'adresse à qui écrit un script CAO : un fichier Python qui crée de la géométrie (lignes, cercles, arcs) dans le dessin, à la position de la souris. Elle liste chaque méthode de la classe `Cadscript` et chaque appel du moteur, avec les arguments, le moment de l'appel et un exemple. Le fichier fourni `script/oblong.py` (un trou oblong, avec une boîte `tkinter`) est l'implémentation de référence. Les post-processeurs sont dans [POSTPROCESSOR.fr.md](POSTPROCESSOR.fr.md).
+Cette référence s'adresse à qui écrit un script CAO : un fichier Python qui crée de la géométrie (lignes, cercles, arcs) dans le dessin, à la position de la souris. Elle liste chaque méthode de la classe `Cadscript` et chaque appel du moteur, avec les arguments, le moment de l'appel et un exemple. Le fichier fourni `script/rectangle.py` est l'implémentation de référence. Les post-processeurs sont dans [POSTPROCESSOR.fr.md](POSTPROCESSOR.fr.md).
 
 >>>
 
@@ -89,7 +89,7 @@ Les commandes sont une par ligne : `M:id:L:x1:y1:x2:y2` (segment), `M:id:C:x:y:r
 
 Si `get_properties_count()` renvoie plus de 0, OpenPostPro affiche la boîte de propriétés (mêmes contrôles que pour les post-processeurs, voir POSTPROCESSOR.fr.md section 4) quand le script est choisi. **Ok** envoie les valeurs par `set_property` puis exécute le script ; **Annuler** l'arrête. Les valeurs sont sauvegardées par script et redonnées à l'appel suivant. Renvoyez un nom stable dans `get_property_key` pour que l'ajout ou le déplacement d'une propriété ne mélange jamais les valeurs sauvegardées.
 
-Un script peut aussi gérer sa propre fenêtre (par exemple `tkinter`, pour ouvrir un sélecteur de fichier) : renvoyez `False` dans `use_properties()` et aucune boîte n'est affichée ; `oblong.py` en est un exemple.
+Un script peut aussi gérer sa propre fenêtre (par exemple `tkinter`, pour ouvrir un sélecteur de fichier) : renvoyez `False` dans `use_properties()` et aucune boîte n'est affichée.
 
 ## 3. Appels du moteur (`self.core`)
 
@@ -263,7 +263,7 @@ class Cadscript:
 		self.core.line(x, y + h, x, y)
 ```
 
-Pour un script avec sa propre fenêtre de saisie, voir `script/oblong.py` : il construit une boîte `tkinter` dans `run()`, lit les valeurs, puis appelle `compute()` pour produire lignes et arcs.
+Pour un script avec sa propre fenêtre de saisie, voir `script/bolt_circle.py` (perçages en cercle) : `use_properties()` renvoie `False`, `run()` construit une fenêtre `tkinter` avec des champs, des cases à cocher et un message qui suit la saisie, puis appelle `compute()` pour dessiner. Le dessin est séparé de la fenêtre, ce qui permet de le tester sans elle.
 
 ## 5. Bibliothèque de géométrie (`geom`)
 
