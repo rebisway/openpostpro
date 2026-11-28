@@ -6197,6 +6197,10 @@ void ModCad::cam_vcarve()
 	}
 	else
 		Logger::log("Warning: V carving without a V cutter in the operation, an angle of 90 degrees is taken (see the properties)");
+	// the depth of the operation is the maximum of the carving; a cutter with a flat point can clear the flat bottom
+	if (group->origin() > group->depth())
+		carving->max_depth(group->origin() - group->depth());
+	carving->floor_step(carving->tip() * 0.8f);
 	carving->tree(tree);
 	carving->calculate();
 	if (carving->coordinates().empty())
@@ -6205,12 +6209,6 @@ void ModCad::cam_vcarve()
 		_message_box.display(Lang::t("ERROR") + "###MSG_BOX", Lang::l("ERR_VCARVE"));
 		return;
 	}
-	float deepest = 0;
-	for (Curve& c : carving->coordinates())
-		for (const Segment& s : c)
-			deepest = glm::min(deepest, s.depth);
-	if (group->origin() + deepest < group->depth() - 0.0001f)
-		Logger::log("Warning: V carving, the widest places ask for a depth of " + std::to_string(group->origin() + deepest) + ", the operation stops at " + std::to_string(group->depth()) + " (their bottom is not cleared)");
 	carving->compute();
 	group->add(carving);
 	_document->unselect_all();

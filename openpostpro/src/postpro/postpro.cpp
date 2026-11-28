@@ -929,6 +929,11 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 					if (level > 0 && (t->type() == GraphicType::CamDrill || t->type() == GraphicType::CamMoveTo))
 						continue;
 
+					// V carving: a curve which the previous pass has reached everywhere is done
+					if (level > 0 && t->type() == GraphicType::CamVCarve &&
+						std::none_of(c.begin(), c.end(), [&](const Segment& s) { return g->origin() + s.depth < levels[level - 1] - 0.0001f; }))
+						continue;
+
 					if (t != current)
 					{
 						if (current != nullptr)

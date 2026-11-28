@@ -35,6 +35,9 @@ private:
 	float _tip = 0;			// diameter of the flat at its point
 	float _step = 0;		// distance between the points of the contours (precision); 0: from the size of the drawing
 
+	float _max_depth = 0;	// the carving does not go deeper (positive; 0: no limit): the wider places get a flat bottom
+	float _floor = 0;		// distance between the lines which clear the flat bottom (0: only its limit is done)
+
 	// the length of a segment of a contour
 	static void flatten(const Segment& from, glm::vec2 to, float step, std::vector<glm::vec2>& points)
 	{
@@ -72,6 +75,17 @@ public:
 	void tip(float value) { _tip = (std::max)(0.0f, value); compute(); }
 	float step() { return _step; }
 	void step(float value) { _step = (std::max)(0.0f, value); compute(); }
+
+	float max_depth() { return _max_depth; }
+	void max_depth(float value) { _max_depth = (std::max)(0.0f, value); compute(); }
+	float floor_step() { return _floor; }
+	void floor_step(float value) { _floor = (std::max)(0.0f, value); compute(); }
+
+	// the half width of a stroke from which the cutter is at the maximum depth
+	float limit_radius() const
+	{
+		return _tip / 2 + _max_depth * std::tan(_angle * 3.14159265359f / 360);
+	}
 
 	// the depth (negative, from the surface) where the cutter touches both sides of a stroke of half width `radius`
 	float depth_of(float radius) const
@@ -119,8 +133,32 @@ public:
 
 		// the branches are smoothed and lightened, then chained: the tool comes back along a carved line (up to a twentieth of the
 		// drawing) instead of going up
-		const auto branches = medial::refine(medial::axis(contours, step), step * 0.15f, [this](float radius) { return depth_of(radius); });
-		for (const medial::Branch& branch : medial::join(branches, extent / 20))
+		auto height = [this](float radius) { return depth_of(radius); };
+		auto branches = medial::refine(medial::axis(contours, step), step * 0.15f, height);
+		std::vector<medial::Branch> bottom;
+		if (_max_depth > 0)
+		{
+			// where a stroke is too wide for the depth: the axis stops, the cutter follows the lines at the distance which gives the
+			// maximum depth (the walls), then lines further inside clear the flat bottom
+			const float limit = limit_radius();
+			branches = medial::below(branches, limit);
+			const medial::Field field(contours, (std::max)(step, extent / 1500));
+			bottom = field.lines(limit);
+			if (_floor > 0)
+				for (int k = 1; k < 2000 && limit + k * _floor < field.biggest(); k++)
+				{
+					const auto ring = field.lines(limit + k * _floor);
+					bottom.insert(bottom.end(), ring.begin(), ring.end());
+				}
+			// all of them at the maximum depth
+			for (medial::Branch& line : bottom)
+				for (medial::Point& p : line)
+					p.radius = limit;
+			bottom = medial::refine(bottom, step * 0.15f, height);
+		}
+		std::vector<medial::Branch> paths = medial::join(branches, extent / 20);
+		paths.insert(paths.end(), bottom.begin(), bottom.end());
+		for (const medial::Branch& branch : paths)
 		{
 			Curve c;
 			for (const medial::Point& p : branch)
@@ -158,6 +196,15 @@ public:
 		float t = _tip;
 		if (property_float(Lang::l("TOOL_TIP_DIAMETER"), "##VC_TIP", t))
 			modify([&] { tip(t); });
+		float d = _max_depth;
+		if (property_float(Lang::l("VCARVE_MAX_DEPTH"), "##VC_DEPTH", d))
+			modify([&] { max_depth(d); });
+		if (_max_depth > 0)
+		{
+			float f = _floor;
+			if (property_float(Lang::l("VCARVE_FLOOR"), "##VC_FLOOR", f))
+				modify([&] { floor_step(f); });
+		}
 		float s = _step;
 		if (property_float(Lang::l("VCARVE_PRECISION"), "##VC_STEP", s))
 			modify([&] { step(s); });
@@ -174,7 +221,9 @@ public:
 			WB(_cw) +
 			WF(_angle) +
 			WF(_tip) +
-			WF(_step);
+			WF(_step) +
+			WF(_max_depth) +
+			WF(_floor);
 
 		auto ref = references();
 		result += WS(std::string("[#REF_IDS#]"));
@@ -208,6 +257,13 @@ public:
 		RF(_angle, 6);
 		RF(_tip, 7);
 		RF(_step, 8);
+		// the files of the first version have no maximum depth
+		_max_depth = _floor = 0;
+		if (data.size() > 10 && data[9] != "[#REF_IDS#]")
+		{
+			RF(_max_depth, 9);
+			RF(_floor, 10);
+		}
 
 		for (size_t i = 0; i < data.size(); i++)
 		{

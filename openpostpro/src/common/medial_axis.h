@@ -294,6 +294,187 @@ namespace medial
 		return branches;
 	}
 
+	// The distance to the contours on a grid inside of the region (negative outside), to draw the lines which are at a given distance
+	// of the contours: the limit of the flat bottom of a carving and the lines which clear it.
+	class Field
+	{
+	private:
+		int _nx = 0, _ny = 0;
+		float _cell = 0;
+		glm::vec2 _low = glm::vec2(0);
+		std::vector<float> _value;
+		float _biggest = 0;
+
+	public:
+		float biggest() const { return _biggest; }	// the radius of the biggest circle inside of the region (on the grid)
+
+		Field(const std::vector<std::vector<glm::vec2>>& contours, float cell)
+		{
+			glm::vec2 low(1e30f), high(-1e30f);
+			std::vector<std::pair<glm::vec2, glm::vec2>> segments;
+			for (const auto& c : contours)
+				for (size_t i = 0; i < c.size(); i++)
+				{
+					low = glm::min(low, c[i]);
+					high = glm::max(high, c[i]);
+					segments.push_back({ c[i], c[(i + 1) % c.size()] });
+				}
+			if (segments.empty() || cell <= 0)
+				return;
+			_cell = cell;
+			_low = low - glm::vec2(cell * 1.37f);	// the grid does not go exactly along the sides of the drawing
+			_nx = (int)((high.x - _low.x) / cell) + 3;
+			_ny = (int)((high.y - _low.y) / cell) + 3;
+			_value.assign((size_t)_nx * _ny, -1.0f);
+
+			// the segments by square buckets of 8 cells
+			const float size = cell * 8;
+			const int bx = (int)(_nx * cell / size) + 1, by = (int)(_ny * cell / size) + 1;
+			std::vector<std::vector<int>> buckets((size_t)bx * by);
+			auto bucket = [&](float v, float origin, int count) { return (std::min)(count - 1, (std::max)(0, (int)((v - origin) / size))); };
+			for (int s = 0; s < (int)segments.size(); s++)
+			{
+				const glm::vec2 a = glm::min(segments[s].first, segments[s].second), b = glm::max(segments[s].first, segments[s].second);
+				for (int y = bucket(a.y, _low.y, by); y <= bucket(b.y, _low.y, by); y++)
+					for (int x = bucket(a.x, _low.x, bx); x <= bucket(b.x, _low.x, bx); x++)
+						buckets[(size_t)y * bx + x].push_back(s);
+			}
+
+			for (int j = 0; j < _ny; j++)
+			{
+				const float y = _low.y + j * cell;
+				// the places where the line of the grid crosses the contours: inside between the first and the second one, etc.
+				std::vector<float> crossings;
+				for (const auto& s : segments)
+					if ((s.first.y > y) != (s.second.y > y))
+						crossings.push_back(s.first.x + (y - s.first.y) * (s.second.x - s.first.x) / (s.second.y - s.first.y));
+				std::sort(crossings.begin(), crossings.end());
+				size_t passed = 0;
+				for (int i = 0; i < _nx; i++)
+				{
+					const glm::vec2 p(_low.x + i * cell, y);
+					while (passed < crossings.size() && crossings[passed] < p.x)
+						passed++;
+					if (passed % 2 == 0)
+						continue;
+					// the closest segment: the buckets around, ring after ring, until none can be closer
+					const int cx = bucket(p.x, _low.x, bx), cy = bucket(p.y, _low.y, by);
+					float best = 1e30f;
+					for (int ring = 0; ring <= (std::max)(bx, by); ring++)
+					{
+						if (best <= (ring - 1) * size)
+							break;
+						for (int v = cy - ring; v <= cy + ring; v++)
+							for (int u = cx - ring; u <= cx + ring; u += (v == cy - ring || v == cy + ring) ? 1 : (std::max)(1, 2 * ring))
+							{
+								if (u < 0 || v < 0 || u >= bx || v >= by)
+									continue;
+								for (int s : buckets[(size_t)v * bx + u])
+								{
+									const glm::vec2 a = segments[s].first, e = segments[s].second - a;
+									const float l = glm::dot(e, e), t = l > 0 ? glm::clamp(glm::dot(p - a, e) / l, 0.0f, 1.0f) : 0.0f;
+									best = (std::min)(best, glm::distance(p, a + e * t));
+								}
+							}
+					}
+					_value[(size_t)j * _nx + i] = best;
+					_biggest = (std::max)(_biggest, best);
+				}
+			}
+		}
+
+		// the closed lines which are at `distance` of the contours, inside of the region (squares of the grid cut by interpolation)
+		std::vector<Branch> lines(float distance) const
+		{
+			std::vector<Branch> result;
+			if (_value.empty() || distance <= 0 || distance >= _biggest)
+				return result;
+			auto above = [&](int i, int j) { return _value[(size_t)j * _nx + i] >= distance; };
+			// an edge of the grid: its first node and its direction (0: along x, 1: along y)
+			auto edge = [&](int i, int j, int along) { return ((long long)j * _nx + i) * 2 + along; };
+			auto place = [&](long long e)
+			{
+				const int along = (int)(e % 2), i = (int)((e / 2) % _nx), j = (int)((e / 2) / _nx);
+				const float a = _value[(size_t)j * _nx + i], b = _value[(size_t)(j + along) * _nx + i + 1 - along];
+				const float t = glm::clamp((distance - a) / (b - a), 0.0f, 1.0f);
+				return _low + glm::vec2(i + (along ? 0.0f : t), j + (along ? t : 0.0f)) * _cell;
+			};
+			std::map<long long, std::vector<long long>> links;
+			for (int j = 0; j + 1 < _ny; j++)
+				for (int i = 0; i + 1 < _nx; i++)
+				{
+					const bool a = above(i, j), b = above(i + 1, j), c = above(i + 1, j + 1), d = above(i, j + 1);
+					std::vector<long long> cut;
+					if (a != b) cut.push_back(edge(i, j, 0));
+					if (b != c) cut.push_back(edge(i + 1, j, 1));
+					if (c != d) cut.push_back(edge(i, j + 1, 0));
+					if (d != a) cut.push_back(edge(i, j, 1));
+					// four cuts (two opposite corners above): joined two by two around the corners a and c
+					if (cut.size() == 4 && a)
+						std::rotate(cut.begin(), cut.begin() + 3, cut.end());
+					for (size_t k = 0; k + 1 < cut.size(); k += 2)
+					{
+						links[cut[k]].push_back(cut[k + 1]);
+						links[cut[k + 1]].push_back(cut[k]);
+					}
+				}
+			std::map<long long, bool> done;
+			for (const auto& start : links)
+			{
+				if (done[start.first])
+					continue;
+				Branch line;
+				long long previous = -1, current = start.first;
+				while (!done[current])
+				{
+					done[current] = true;
+					line.push_back({ place(current), distance });
+					const auto& next = links[current];
+					long long to = current;
+					for (long long n : next)
+						if (n != previous && !done[n])
+						{
+							to = n;
+							break;
+						}
+					previous = current;
+					current = to;
+				}
+				if (line.size() > 2)
+				{
+					line.push_back(line.front());
+					result.push_back(line);
+				}
+			}
+			return result;
+		}
+	};
+
+	// the parts of the branches whose radius is at most `limit`, cut where it is crossed
+	inline std::vector<Branch> below(const std::vector<Branch>& branches, float limit)
+	{
+		std::vector<Branch> result;
+		for (const Branch& b : branches)
+		{
+			Branch part;
+			auto close = [&]() { if (part.size() > 1) result.push_back(part); part.clear(); };
+			for (size_t i = 0; i < b.size(); i++)
+			{
+				if (i > 0 && (b[i - 1].radius <= limit) != (b[i].radius <= limit))
+				{
+					const float t = (limit - b[i - 1].radius) / (b[i].radius - b[i - 1].radius);
+					part.push_back({ glm::mix(b[i - 1].position, b[i].position, t), limit });
+					if (b[i].radius > limit)
+						close();
+				}
+				if (b[i].radius <= limit)
+					part.push_back(b[i]);
+			}
+			close();
+		}
+		return result;
+	}
+
 	// The branches which meet are chained into paths, so that the tool stays in the material: at the end of a branch it goes back
 	// along what it has just carved to the last fork which has branches left, if this way is not longer than `longest_return`
 	// (else a new path starts: the tool goes up). Every branch is in one path.

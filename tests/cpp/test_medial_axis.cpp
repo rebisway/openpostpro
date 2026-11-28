@@ -173,6 +173,35 @@ int main(int argc, char** argv)
 		CHECK(chain("ring chained", ring, 100) == 1, "a loop");
 	}
 
+	// the lines at a distance of the contours, and the cut of the branches at this distance
+	{
+		const Shapes rectangle = { { {0, 0}, {40, 0}, {40, 10}, {0, 10} } };
+		const medial::Field field(rectangle, 0.1f);
+		CHECK(std::fabs(field.biggest() - 5) < 0.1f, "the biggest circle of the rectangle");
+		auto lines = field.lines(2);
+		float worst = 0;
+		for (const auto& l : lines)
+			for (const auto& p : l)
+				worst = (std::max)(worst, std::fabs(distance_to(rectangle, p.position) - 2));
+		CHECK(lines.size() == 1 && worst < 0.03f, "one line at 2 of the sides");
+		CHECK(field.lines(6).empty() && field.lines(0).empty(), "nothing further than the biggest circle");
+
+		const Shapes holed = { circle({ 0, 0 }, 10, 180), circle({ 0, 0 }, 4, 90) };
+		auto rings = medial::Field(holed, 0.1f).lines(1);
+		CHECK(rings.size() == 2, "a ring has two lines, around the hole and along the outline");
+		// two squares joined by a narrow neck: further than half of the neck the line is in two parts
+		const Shapes neck = { { {0, 0}, {10, 0}, {10, 4}, {20, 4}, {20, 0}, {30, 0}, {30, 10}, {20, 10}, {20, 6}, {10, 6}, {10, 10}, {0, 10} } };
+		const medial::Field divided(neck, 0.1f);
+		CHECK(divided.lines(0.5f).size() == 1 && divided.lines(2).size() == 2, "a neck divides the bottom");
+
+		auto cut = medial::below(bar, 3);
+		float biggest = 0;
+		for (const auto& b : cut)
+			for (const auto& p : b)
+				biggest = (std::max)(biggest, p.radius);
+		CHECK(cut.size() == 4 && std::fabs(biggest - 3) < 0.001f, "the branches stop at the limit");
+	}
+
 	std::printf("%d checks, %d failed\n", checks, failed);
 	return failed ? 1 : 0;
 }
