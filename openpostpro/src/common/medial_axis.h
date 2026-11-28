@@ -294,6 +294,97 @@ namespace medial
 		return branches;
 	}
 
+	// The branches which meet are chained into paths, so that the tool stays in the material: at the end of a branch it goes back
+	// along what it has just carved to the last fork which has branches left, if this way is not longer than `longest_return`
+	// (else a new path starts: the tool goes up). Every branch is in one path.
+	inline std::vector<Branch> join(const std::vector<Branch>& branches, float longest_return)
+	{
+		typedef std::pair<float, float> Key;
+		auto key = [](const Point& p) { return Key(p.position.x, p.position.y); };
+		std::map<Key, std::vector<size_t>> at;
+		std::vector<float> length(branches.size(), 0);
+		for (size_t i = 0; i < branches.size(); i++)
+		{
+			if (branches[i].size() < 2)
+				continue;
+			at[key(branches[i].front())].push_back(i);
+			if (key(branches[i].back()) != key(branches[i].front()))
+				at[key(branches[i].back())].push_back(i);
+			for (size_t k = 1; k < branches[i].size(); k++)
+				length[i] += glm::distance(branches[i][k - 1].position, branches[i][k].position);
+		}
+		std::vector<char> used(branches.size(), 0);
+		// the shortest branch left at a place: a short one costs little to come back from, the longest is done last
+		auto next_at = [&](Key place)
+		{
+			int best = -1;
+			auto found = at.find(place);
+			if (found != at.end())
+				for (size_t i : found->second)
+					if (!used[i] && (best < 0 || length[i] < length[best]))
+						best = (int)i;
+			return best;
+		};
+
+		std::vector<Branch> result;
+		// the paths start at the ends of the axis, then anywhere (loops)
+		for (int pass = 0; pass < 2; pass++)
+			for (size_t first = 0; first < branches.size(); first++)
+			{
+				if (used[first] || branches[first].size() < 2)
+					continue;
+				Key start = key(branches[first].front());
+				if (pass == 0)
+				{
+					if (at[start].size() != 1)
+						start = key(branches[first].back());
+					if (at[start].size() != 1)
+						continue;
+				}
+				Branch path;
+				std::vector<Branch> way;	// the branches from the start of the path to the place of the tool
+				Key place = start;
+				while (true)
+				{
+					const int i = next_at(place);
+					if (i >= 0)
+					{
+						Branch b = branches[i];
+						if (key(b.front()) != place)
+							std::reverse(b.begin(), b.end());
+						used[i] = 1;
+						path.insert(path.end(), b.begin() + (path.empty() ? 0 : 1), b.end());
+						place = key(b.back());
+						way.push_back(b);
+						continue;
+					}
+					// back to a fork which has something left
+					float back = 0;
+					size_t keep = way.size();
+					bool fork = false;
+					while (keep > 0 && !fork)
+					{
+						keep--;
+						for (size_t k = 1; k < way[keep].size(); k++)
+							back += glm::distance(way[keep][k - 1].position, way[keep][k].position);
+						fork = next_at(key(way[keep].front())) >= 0;
+					}
+					if (!fork || back > longest_return)
+						break;
+					while (way.size() > keep)
+					{
+						const Branch& b = way.back();
+						path.insert(path.end(), b.rbegin() + 1, b.rend());
+						place = key(b.front());
+						way.pop_back();
+					}
+				}
+				if (path.size() > 1)
+					result.push_back(path);
+			}
+		return result;
+	}
+
 	// The branches of the medial axis. contours: closed polygons (the last point may repeat the first one). step: distance between
 	// the points of the contours, it gives the precision. corner: a branch goes into the corners sharper than this angle, in degrees.
 	inline std::vector<Branch> axis(const std::vector<std::vector<glm::vec2>>& contours, float step, float corner = 150.0f)

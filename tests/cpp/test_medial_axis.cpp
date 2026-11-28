@@ -144,6 +144,35 @@ int main(int argc, char** argv)
 	CHECK(broken == 0, "random polygons");
 	run("large", { circle({ 0, 0 }, 200, 2000), circle({ 30, 0 }, 90, 900) }, 0.1f);
 
+	// the chaining: fewer paths, every piece of every branch is done, and a path only moves along branches
+	{
+		auto chain = [](const char* name, const std::vector<medial::Branch>& branches, float longest)
+		{
+			const auto paths = medial::join(branches, longest);
+			typedef std::pair<std::pair<float, float>, std::pair<float, float>> Piece;
+			auto piece = [](const medial::Point& a, const medial::Point& b)
+			{
+				std::pair<float, float> p(a.position.x, a.position.y), q(b.position.x, b.position.y);
+				return p < q ? Piece(p, q) : Piece(q, p);
+			};
+			std::map<Piece, int> wanted, done;
+			for (const auto& b : branches)
+				for (size_t i = 1; i < b.size(); i++)
+					wanted[piece(b[i - 1], b[i])] = 1;
+			for (const auto& path : paths)
+				for (size_t i = 1; i < path.size(); i++)
+					done[piece(path[i - 1], path[i])] = 1;
+			std::printf("  %s: %zu branches in %zu paths\n", name, branches.size(), paths.size());
+			CHECK(done == wanted, "the paths do every piece of the axis, and nothing else");
+			return paths.size();
+		};
+		CHECK(chain("square chained", square, 100) == 1, "a square is one path");
+		CHECK(chain("rectangle chained", bar, 100) == 1, "a rectangle is one path");
+		CHECK(chain("star chained", points, 100) == 1, "a star is one path");
+		CHECK(chain("square, no way back", square, 0) > 1, "without way back the tool goes up");
+		CHECK(chain("ring chained", ring, 100) == 1, "a loop");
+	}
+
 	std::printf("%d checks, %d failed\n", checks, failed);
 	return failed ? 1 : 0;
 }

@@ -117,7 +117,10 @@ public:
 				contours.push_back(points);
 		}
 
-		for (const medial::Branch& branch : medial::refine(medial::axis(contours, step), step * 0.15f, [this](float radius) { return depth_of(radius); }))
+		// the branches are smoothed and lightened, then chained: the tool comes back along a carved line (up to a twentieth of the
+		// drawing) instead of going up
+		const auto branches = medial::refine(medial::axis(contours, step), step * 0.15f, [this](float radius) { return depth_of(radius); });
+		for (const medial::Branch& branch : medial::join(branches, extent / 20))
 		{
 			Curve c;
 			for (const medial::Point& p : branch)
