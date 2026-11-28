@@ -1655,6 +1655,7 @@ void Application::render_menu()
 			config.default_unit = _first_unit;
 			config.write();
 			_document->unit(_first_unit == 1 ? Unit::Inch : Unit::Millimeter);
+			autosave_reset();	// the unit of the first start is not a change to save
 			_display_first_run = false;
 		}
 		ImGui::End();
@@ -1685,6 +1686,7 @@ void Application::render_menu()
 	}
 
 	draw_recovery();
+	draw_close_question();
 	autosave_tick();
 
 	if (_save_requested)
@@ -1778,6 +1780,92 @@ void Application::new_document()
 			Logger::log(std::string("ERROR : ") + e.what());
 		}
 	}
+}
+
+bool Application::document_modified()
+{
+	try
+	{
+		return autosave::content(_document->write(_version)) != _autosave_baseline;
+	}
+	catch (const std::exception& e)
+	{
+		// in doubt the person is asked
+		Logger::log(std::string("ERROR : ") + e.what());
+		return true;
+	}
+}
+
+bool Application::onCloseRequested()
+{
+	if (_close_confirmed || _document == nullptr || !document_modified())
+		return true;
+	_ask_close = true;
+	return false;
+}
+
+void Application::draw_close_question()
+{
+	if (!_ask_close)
+		return;
+	const std::string title = Lang::t("CLOSE_TITLE") + "###CLOSE_QUESTION";
+	if (!ImGui::IsPopupOpen("###CLOSE_QUESTION"))
+		ImGui::OpenPopup(title.c_str());
+	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+	if (!ImGui::BeginPopupModal(title.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+		return;
+	// the question names the file, without its folder
+	std::string name = Lang::t("CLOSE_UNTITLED");
+	if (!_document->path().empty())
+		name = _document->path().substr(_document->path().find_last_of("/\\") + 1);
+	ImGui::TextUnformatted(stringex::replace(Lang::t("CLOSE_TEXT"), "{file}", name).c_str());
+	ImGui::NewLine();
+	// the three buttons, of the same width, in the middle of the window
+	const ImGuiStyle& style = ImGui::GetStyle();
+	float width = 0;
+	for (const char* key : { "CLOSE_SAVE", "CLOSE_DISCARD", "CANCEL" })
+		width = (std::max)(width, ImGui::CalcTextSize(Lang::l(key)).x + 2 * style.FramePadding.x);
+	const ImVec2 button(width, 0);
+	ImGui::SetCursorPosX((std::max)(style.WindowPadding.x, (ImGui::GetWindowWidth() - 3 * width - 2 * style.ItemSpacing.x) / 2));
+	const bool save = ImGui::Button(Lang::l("CLOSE_SAVE"), button);
+	ImGui::SameLine();
+	const bool discard = ImGui::Button(Lang::l("CLOSE_DISCARD"), button);
+	ImGui::SameLine();
+	const bool cancel = ImGui::Button(Lang::l("CANCEL"), button) || ImGui::IsKeyPressed(ImGuiKey_Escape);
+	if (save || discard || cancel)
+	{
+		ImGui::CloseCurrentPopup();
+		_ask_close = false;
+	}
+	ImGui::EndPopup();
+
+	if (save)
+	{
+		std::string path = _document->path();
+		if (path.empty() || !std::filesystem::exists(path))
+		{
+			path = "";
+			if (!dialog::save_file_dialog("", path, "OpenPostPro", "*.opp"))
+				return;
+			if (!stringex::end_with(path, ".opp"))
+				path += ".opp";
+		}
+		save_file(path);
+		// the application stays open when the file could not be written
+		if (document_modified())
+			return;
+	}
+	else if (discard)
+	{
+		// the changes are given up: their automatic copy too
+		std::error_code error;
+		std::filesystem::remove(autosave::copy_path(_document->path(), environment::application_data_path()), error);
+	}
+	else
+		return;
+
+	_close_confirmed = true;
+	close();
 }
 
 // the document as it is now is the one of the disk
@@ -1942,6 +2030,9 @@ void Application::save_file(std::string path)
 			_document->path(path);
 			auto data = _document->write(_version);
 			file::write_all_text(path, data);
+			// the writing does not tell its failures (read only file, full disk): the file is read again before anything is dropped
+			if (!std::filesystem::exists(path) || autosave::content(file::read_all_text(path)) != autosave::content(data))
+				throw std::runtime_error("the file can not be written: " + path);
 
 			// saved: the copies have no use any more
 			std::error_code error;

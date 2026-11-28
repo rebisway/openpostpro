@@ -36,7 +36,8 @@ namespace autosave
 		return (std::filesystem::path(data_folder) / "untitled.opp.autosave").string();
 	}
 
-	// the text of a document without what only says how it is looked at: moving the view is not a change to save
+	// the text of a document without what is not the work of the person: how it is looked at (moving the view is not a change to
+	// save) and the path of the last program written
 	inline std::string content(const std::string& text)
 	{
 		std::string result;
@@ -49,7 +50,7 @@ namespace autosave
 			from = to + 1;
 			if (!line.empty() && line.back() == '\r')
 				line.pop_back();
-			if (line.rfind("0;camera;", 0) != 0)
+			if (line.rfind("0;camera;", 0) != 0 && line.rfind("0;output;", 0) != 0)
 				result += line + '\n';
 		}
 		return result;

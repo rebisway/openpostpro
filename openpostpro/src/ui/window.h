@@ -139,6 +139,11 @@ protected:
 		if (RenderGUI) RenderGUI(this);
 	}
 
+	// the window is asked to close: false keeps it open
+	virtual bool onCloseRequested() {
+		return true;
+	}
+
 	virtual void onClosing() {
 		if (Closing) Closing(this);
 	}

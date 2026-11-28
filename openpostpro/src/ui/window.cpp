@@ -273,8 +273,15 @@ void Window::simulate_char(unsigned int codepoint)
 #pragma region rendering loop
 void Window::run()
 {
-	while (!glfwWindowShouldClose(_window))
+	while (true)
 	{
+		if (glfwWindowShouldClose(_window))
+		{
+			if (onCloseRequested())
+				break;
+			glfwSetWindowShouldClose(_window, GLFW_FALSE);
+		}
+
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 		glClearColor(0.3f, 0.3f, 0.32f, 1.0f);
 

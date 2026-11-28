@@ -87,6 +87,12 @@ private:
 	void autosave_tick();
 	void check_recovery(const std::string& document);
 	void draw_recovery();
+	// closing with changes which are not saved: the person is asked
+	bool _ask_close = false;
+	bool _close_confirmed = false;
+	bool document_modified();
+	void draw_close_question();
+	bool onCloseRequested() override;
 	bool _open_requested = false;		// CTRL+O pressed
 	bool _show_shortcuts = false;		// the window of the keyboard shortcuts is displayed
 	CadScript* _current_script = nullptr;	// script whose properties dialog box is displayed
