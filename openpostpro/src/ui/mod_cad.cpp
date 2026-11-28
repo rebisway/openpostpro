@@ -177,6 +177,12 @@ void ModCad::select(Graphic* g)
 
 	if (g->type() == GraphicType::Group)
 		_document->current_group((Group*)g);
+
+	// choosing a toolpath makes its operation the current one
+	if (g->toolpath())
+		for (Group* group : _document->groups())
+			if (group->name() == ((Toolpath*)g)->parent())
+				_document->current_group(group);
 }
 
 void ModCad::select(std::vector<Graphic*> graphics)
@@ -918,6 +924,14 @@ void ModCad::left_button_down() {
 		else if (_cad_creation == GraphicType::CamDrill)
 			cam_drill();
 	}
+	else if (_double_click && _cad_creation == GraphicType::None && _shape_hovered != nullptr && _shape_hovered->anchor(_magnet_point) == nullptr)
+	{
+		// a double click on a shape takes its whole contour (added to the selection with Ctrl)
+		_document->select(_shape_hovered);
+		select_contour();
+		_shape_hovered->modification(nullptr);
+		_last_click_time = 0;
+	}
 	else
 	{
 		// the anchor under the mouse is found before the unselection: some anchors are only taken on a selected shape
@@ -1430,6 +1444,10 @@ void ModCad::key_pressed(int key, int scancode, int action, int mods)
 		else if (k != nullptr && *k == 'c' && _ctrl)
 		{
 			copy();
+		}
+		else if (k != nullptr && *k == 'e' && _ctrl)
+		{
+			select_contour();
 		}
 		else if (k != nullptr && *k == 'v' && _ctrl)
 		{
@@ -3292,6 +3310,8 @@ void ModCad::delete_layer()
 void ModCad::add_group()
 {
 	auto group = _document->group();
+	// the new operation is the current one: the next toolpaths go into it
+	_document->current_group(group);
 	_document->selected().clear();
 	_document->selected().push_back(group);
 	group->selected(true);
