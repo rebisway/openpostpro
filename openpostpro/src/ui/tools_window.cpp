@@ -142,6 +142,57 @@ void ToolsWindow::draw()
 
 		ImGui::TextUnformatted(tool->torch() ? Lang::l("TOOL_KERF") : Lang::l("TOOL_DIAMETER"));
 		changed |= ImGui::InputFloat("##T_DIAMETER", &tool->diameter, 0, 0, "%.3f");
+		// the end of a mill, with the sizes which its shape needs
+		if (!tool->torch())
+		{
+			ImGui::TextUnformatted(Lang::l("TOOL_SHANK_DIAMETER"));
+			if (ImGui::InputFloat("##T_SHANK", &tool->shank_diameter, 0, 0, "%.3f"))
+			{
+				tool->shank_diameter = (std::max)(0.0f, tool->shank_diameter);
+				changed = true;
+			}
+			const char* tips[]{ Lang::l("SIM_SHAPE_FLAT"), Lang::l("SIM_SHAPE_BALL"), Lang::l("SIM_SHAPE_TORUS"), Lang::l("SIM_SHAPE_CONE") };
+			int tip = (int)tool->tip;
+			ImGui::TextUnformatted(Lang::l("TOOL_TIP"));
+			if (ImGui::Combo("##T_TIP", &tip, tips, IM_ARRAYSIZE(tips)))
+			{
+				tool->tip = (TipShape)tip;
+				changed = true;
+			}
+			if (tool->tip == TipShape::Torus)
+			{
+				ImGui::TextUnformatted(Lang::l("SIM_CORNER_RADIUS"));
+				if (ImGui::InputFloat("##T_CORNER", &tool->corner_radius, 0, 0, "%.3f"))
+				{
+					tool->corner_radius = std::clamp(tool->corner_radius, 0.0f, (std::max)(0.0f, tool->diameter / 2));
+					changed = true;
+				}
+			}
+			if (tool->tip == TipShape::Cone)
+			{
+				ImGui::TextUnformatted(Lang::l("SIM_ANGLE"));
+				if (ImGui::InputFloat("##T_ANGLE", &tool->angle, 0, 0, "%.1f"))
+				{
+					tool->angle = std::clamp(tool->angle, 1.0f, 179.0f);
+					changed = true;
+				}
+				// the height of the point or the angle: each one gives the other with the diameters
+				float length = tool->tip_length();
+				ImGui::TextUnformatted(Lang::l("TOOL_TIP_LENGTH"));
+				ImGui::InputFloat("##T_TIP_LENGTH", &length, 0, 0, "%.3f");
+				if (ImGui::IsItemDeactivatedAfterEdit())
+				{
+					tool->tip_length(length);
+					changed = true;
+				}
+				ImGui::TextUnformatted(Lang::l("TOOL_TIP_DIAMETER"));
+				if (ImGui::InputFloat("##T_TIP_DIAMETER", &tool->tip_diameter, 0, 0, "%.3f"))
+				{
+					tool->tip_diameter = std::clamp(tool->tip_diameter, 0.0f, (std::max)(0.0f, tool->diameter));
+					changed = true;
+				}
+			}
+		}
 		ImGui::TextUnformatted(Lang::l("TOOL_FEED"));
 		changed |= ImGui::InputFloat("##T_FEED", &tool->feed, 0, 0, "%.0f");
 

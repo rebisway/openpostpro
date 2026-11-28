@@ -57,7 +57,8 @@ private:
 	float _repeat_x_offset = 10;
 	int _repeat_y = 0;
 	float _repeat_y_offset = 10;
-	float _ramp_out = 0;		// at the end of an open line of a follow, the tool goes up to the surface over this length (0: no)
+	float _ramp_out = 0;		// at both ends of an open line of a follow, the tool comes in from the surface and leaves it over this length (0: no)
+	float _ramp_fillet = -1;	// negative: adapted to the ramp
 
 public:
 	std::vector<Toolpath*>& toolpaths() { return _toolpaths; }
@@ -139,6 +140,16 @@ public:
 
 	float ramp_out() { return _ramp_out; }
 	void ramp_out(float value) { _ramp_out = value > 0 ? value : 0; }
+
+	// length over which the junction of the ramps with the flat part is rounded
+	// By default it is adapted to the ramp and to the depth (for the whole depth here; each pass adapts it to its own depth).
+	float ramp_fillet() { return _ramp_fillet < 0 ? adapted_ramp_fillet(_ramp_out, _origin - _depth) : _ramp_fillet; }
+	// what the path is computed with: negative when it is adapted
+	float ramp_fillet_setting() { return _ramp_fillet; }
+	void ramp_fillet(float value) { _ramp_fillet = value > 0 ? value : 0; }
+	bool ramp_fillet_auto() { return _ramp_fillet < 0; }
+	// leaving the automatic value keeps it as the starting point
+	void ramp_fillet_auto(bool value) { _ramp_fillet = value ? -1.0f : ramp_fillet(); }
 
 	Group(Renderer* r);
 	~Group();

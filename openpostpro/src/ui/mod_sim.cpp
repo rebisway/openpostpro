@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#include <tool.h>
 #include "mod_sim.h"
 #include "renderer_opengl.h"
 #include "group.h"
@@ -168,7 +169,7 @@ void ModSim::apply_tool()
 {
 	_tool.shape = (SimToolShape)_tool_shape;
 	_tool.radius = std::max(0.05, (double)_tool_diameter / 2.0);
-	_tool.small_radius = _tool_shape == (int)SimToolShape::Torus ? _tool_corner : (_tool_shape == (int)SimToolShape::Cone ? 0.0 : 0.0);
+	_tool.small_radius = _tool_shape == (int)SimToolShape::Torus ? _tool_corner : (_tool_shape == (int)SimToolShape::Cone ? _tool_tip / 2.0 : 0.0);
 	_tool.angle = _tool_angle;
 	_tool.length = std::max(15.0, _tool.radius * 6.0);
 }
@@ -241,6 +242,15 @@ void ModSim::load_text(const std::string& text, const std::string& name, bool fr
 			_tool_shape = (int)SimToolShape::Plasma;
 		else if (_tool_shape == (int)SimToolShape::Plasma)
 			_tool_shape = (int)SimToolShape::Flat;
+		// the end of the mill comes from the table of the tools, if the tool of the group is in it
+		const Tool* tool = tool_table().find(_document->groups()[0]->tool_number());
+		if (!_document->groups()[0]->is_torch() && tool != nullptr && !tool->torch())
+		{
+			_tool_shape = (int)tool->tip;	// the shapes of the mills are in the same order
+			_tool_corner = tool->corner_radius;
+			_tool_angle = tool->angle;
+			_tool_tip = tool->tip_diameter;
+		}
 		apply_tool();
 	}
 
@@ -642,7 +652,12 @@ void ModSim::draw_controls()
 		const char* shapes[] = { Lang::l("SIM_SHAPE_FLAT"), Lang::l("SIM_SHAPE_BALL"), Lang::l("SIM_SHAPE_TORUS"), Lang::l("SIM_SHAPE_CONE"), Lang::l("SIM_SHAPE_PLASMA") };
 		bool changed = false;
 		ImGui::SetNextItemWidth(140);
-		changed |= ImGui::Combo(Lang::l("SIM_TOOL_SHAPE"), &_tool_shape, shapes, 5);
+		if (ImGui::Combo(Lang::l("SIM_TOOL_SHAPE"), &_tool_shape, shapes, 5))
+		{
+			// the choice of the person is kept when the program is loaded again
+			_tool_from_group = false;
+			changed = true;
+		}
 		ImGui::SameLine();
 		ImGui::SetNextItemWidth(90);
 		if (ImGui::InputFloat(Lang::l("SIM_DIAMETER"), &_tool_diameter, 0.5f, 1.0f, "%.2f"))
@@ -654,13 +669,21 @@ void ModSim::draw_controls()
 		{
 			ImGui::SameLine();
 			ImGui::SetNextItemWidth(90);
-			changed |= ImGui::InputFloat(Lang::l("SIM_CORNER_RADIUS"), &_tool_corner, 0.1f, 0.5f, "%.2f");
+			if (ImGui::InputFloat(Lang::l("SIM_CORNER_RADIUS"), &_tool_corner, 0.1f, 0.5f, "%.2f"))
+			{
+				_tool_from_group = false;
+				changed = true;
+			}
 		}
 		if (_tool_shape == (int)SimToolShape::Cone)
 		{
 			ImGui::SameLine();
 			ImGui::SetNextItemWidth(90);
-			changed |= ImGui::InputFloat(Lang::l("SIM_ANGLE"), &_tool_angle, 5.0f, 15.0f, "%.0f");
+			if (ImGui::InputFloat(Lang::l("SIM_ANGLE"), &_tool_angle, 5.0f, 15.0f, "%.0f"))
+			{
+				_tool_from_group = false;
+				changed = true;
+			}
 		}
 		ImGui::SetNextItemWidth(90);
 		changed |= ImGui::InputFloat(Lang::l("SIM_STOCK_TOP"), &_stock_top, 0.5f, 1.0f, "%.2f");

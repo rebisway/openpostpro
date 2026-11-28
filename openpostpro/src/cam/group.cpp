@@ -626,7 +626,7 @@ void Group::ui()
 			}
 		}
 
-		// the tool goes up progressively at the end of the open lines (single line texts)
+		// the tool goes down and up progressively at the ends of the open lines (single line texts)
 		ImGui::TableNextRow();
 		ImGui::TableSetColumnIndex(0);
 		ImGui::Spacing();
@@ -635,6 +635,26 @@ void Group::ui()
 		float ramp = _ramp_out;
 		if (ImGui::InputFloat("##GROUP_RAMP_OUT", &ramp, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
 			ramp_out(ramp);
+
+		if (_ramp_out > 0)
+		{
+			ImGui::TableNextRow();
+			ImGui::TableSetColumnIndex(0);
+			ImGui::Spacing();
+			ImGui::Text(Lang::l("GROUP_RAMP_FILLET"));
+			ImGui::TableSetColumnIndex(1);
+			float fillet = ramp_fillet();
+			bool automatic = ramp_fillet_auto();
+			// the field leaves the place of the box "Auto"
+			ImGui::SetNextItemWidth(-(ImGui::GetFrameHeight() + ImGui::CalcTextSize("Auto").x + 2 * ImGui::GetStyle().ItemSpacing.x));
+			ImGui::BeginDisabled(automatic);
+			if (ImGui::InputFloat("##GROUP_RAMP_FILLET", &fillet, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
+				ramp_fillet(fillet);
+			ImGui::EndDisabled();
+			ImGui::SameLine();
+			if (ImGui::Checkbox("Auto##GROUP_RAMP_FILLET_AUTO", &automatic))
+				ramp_fillet_auto(automatic);
+		}
 	}
 
 	// PRE COMMAND
@@ -746,7 +766,8 @@ std::string Group::write()
 		WF(_spindle_speed) +
 		WN((int)_spindle_cw) +
 		WN((int)_cooling) +
-		WF(_ramp_out);
+		WF(_ramp_out) +
+		WF(_ramp_fillet);
 
 	return result;
 }
@@ -787,5 +808,7 @@ void Group::read(std::string value, float version)
 		if (24 < data.size()) _cooling = (CoolingType)std::stoi(data[24]);
 		_ramp_out = 0;
 		RF(_ramp_out, 25);
+		_ramp_fillet = -1;
+		RF(_ramp_fillet, 26);
 	}
 }

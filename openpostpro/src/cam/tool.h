@@ -36,6 +36,15 @@ enum class ToolType
 
 inline bool is_torch(ToolType type) { return type != ToolType::Mill; }
 
+// The end of a mill (in the order of the shapes of the simulator): flat, hemispherical, flat with a rounded corner, V cutter.
+enum class TipShape
+{
+	Flat,
+	Ball,
+	Torus,
+	Cone
+};
+
 // A tool of the tool table. The number is the Tn of the program, and the key of the table.
 struct Tool
 {
@@ -50,6 +59,16 @@ struct Tool
 	float spindle_speed = 0;
 	bool spindle_cw = true;
 	CoolingType cooling = CoolingType::None;
+	TipShape tip = TipShape::Flat;	// a mill only
+	float corner_radius = 1;	// Torus: radius of the corner
+	float angle = 90;			// Cone: included angle, in degrees
+	float tip_diameter = 0;		// Cone: width of the flat at the point (0: sharp)
+	float shank_diameter = 6;	// a mill: diameter of the part held by the spindle
+
+	// Cone: the height of the point, from its end to the full diameter. It follows from the angle and the diameters.
+	float tip_length() const;
+	// Cone: sets the angle from the height of the point (ignored without a cone: no height or no difference of diameters)
+	void tip_length(float length);
 
 	bool torch() const { return is_torch(type); }
 };

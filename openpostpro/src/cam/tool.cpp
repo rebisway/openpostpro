@@ -15,12 +15,27 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#include <cmath>
 #include "tool.h"
 #include <algorithm>
 #include <filesystem>
 #include "stringex.h"
 #include <file.h>
 #include <environment.h>
+
+float Tool::tip_length() const
+{
+	const float width = (std::max)(0.0f, diameter - tip_diameter) / 2;
+	const float half = angle * 3.14159265358979f / 360;
+	return half > 0 && half < 1.5707963f ? width / std::tan(half) : 0.0f;
+}
+
+void Tool::tip_length(float length)
+{
+	const float width = (diameter - tip_diameter) / 2;
+	if (length > 0 && width > 0)
+		angle = std::clamp(std::atan(width / length) * 360 / 3.14159265358979f, 1.0f, 179.0f);
+}
 
 Tool* ToolTable::find(int number)
 {
@@ -66,7 +81,7 @@ bool ToolTable::renumber(int old_number, int new_number)
 	return true;
 }
 
-// number;name;type;diameter;feed;plunge;pass;spindle;cw;cooling;flutes
+// number;name;type;diameter;feed;plunge;pass;spindle;cw;cooling;flutes;tip;corner radius;angle;tip diameter;shank diameter
 std::string ToolTable::write() const
 {
 	std::string text;
@@ -75,7 +90,8 @@ std::string ToolTable::write() const
 		text += std::to_string(t.number) + ';' + stringex::replace(t.name, ";", "U003B") + ';' + std::to_string((int)t.type) + ';' +
 			stringex::to_string(t.diameter) + ';' + stringex::to_string(t.feed) + ';' + stringex::to_string(t.plunge_feed) + ';' +
 			stringex::to_string(t.pass) + ';' + stringex::to_string(t.spindle_speed) + ';' + std::to_string((int)t.spindle_cw) + ';' +
-			std::to_string((int)t.cooling) + ';' + std::to_string(t.flutes) + '\n';
+			std::to_string((int)t.cooling) + ';' + std::to_string(t.flutes) + ';' + std::to_string((int)t.tip) + ';' +
+			stringex::to_string(t.corner_radius) + ';' + stringex::to_string(t.angle) + ';' + stringex::to_string(t.tip_diameter) + ';' + stringex::to_string(t.shank_diameter) + '\n';
 	}
 	return text;
 }
@@ -107,6 +123,12 @@ void ToolTable::read(const std::string& text)
 			if (8 < d.size()) t.spindle_cw = std::stoi(d[8]) != 0;
 			if (10 < d.size()) t.flutes = std::max(1, std::stoi(d[10]));
 			if (9 < d.size()) { int v = std::stoi(d[9]); t.cooling = v >= 0 && v <= (int)CoolingType::Mist ? (CoolingType)v : CoolingType::None; }
+			if (11 < d.size()) { int v = std::stoi(d[11]); t.tip = v >= 0 && v <= (int)TipShape::Cone ? (TipShape)v : TipShape::Flat; }
+			if (12 < d.size()) t.corner_radius = std::stof(d[12]);
+			if (13 < d.size()) t.angle = std::stof(d[13]);
+			if (14 < d.size()) t.tip_diameter = std::stof(d[14]);
+			// an older line has no shank: as wide as the tool
+			t.shank_diameter = 15 < d.size() ? std::stof(d[15]) : t.diameter;
 			_tools.push_back(t);
 		}
 		catch (const std::exception&)

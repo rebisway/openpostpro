@@ -64,6 +64,7 @@ private:
 	float _stock_top = 0.0f;
 	float _stock_thickness = 0.0f;				// 0: from the depth of the program
 	float _precision = 15.0f;
+	float _tool_tip = 0.0f;		// V cutter: width of the flat at the point
 	double _real_time = 0;						// seconds of the computer spent to play the program (what is written in the log at its end)
 	double _machined = 0;						// the length (mm) of the moves at a feed rate which were played
 	double _cut_time = 0;						// ... of which in the model of the material

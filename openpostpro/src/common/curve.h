@@ -100,6 +100,13 @@ enum class Position
 	outline
 };
 
+// The rounding of the junction of a ramp of a toolpath, adapted to the length of the ramp and to the depth it climbs:
+// 2 x square root (ramp x depth), so a steep ramp is rounded on a bigger part of its length, never more than twice the ramp.
+inline float adapted_ramp_fillet(float ramp, float depth)
+{
+	return ramp > 0 && depth > 0 ? (std::min)(2 * ramp, 2 * std::sqrt(ramp * depth)) : 0.0f;
+}
+
 /// <summary>
 /// A curve is composed with segments and arcs
 /// If arc, then arc start coordinates are current arc segment ref_point, end coordinates are next segment ref_point

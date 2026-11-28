@@ -37,9 +37,12 @@ struct CutPathParams
 	float tab_z = 0;			// height of the tabs
 	// the first segment of the curve is an entry (offset start): the tool goes down along it instead of vertically
 	bool oblique = false;
-	// over this length before its end, an open curve goes up from the depth of the pass to ramp_top (0: no ramp)
-	float ramp_out = 0;
+	// over this length an open curve goes down from ramp_top to the depth of the pass after its start, and goes up again before
+	// its end (0: no ramp). A curve shorter than the two ramps gives half of its length to each
+	float ramp = 0;
 	float ramp_top = 0;			// the surface of the material
+	// length over which the junction of a ramp with the flat part is rounded, so that the tool does not turn abruptly (0: sharp)
+	float ramp_fillet = 0;
 };
 
 // the length of the segment which goes from `from` to `to`
@@ -101,32 +104,63 @@ std::string cut_path(Post& post, const Curve& c, const CutPathParams& p)
 {
 	std::string output;
 
-	const bool ramped = plunge(post, output, c, p);
+	// the ramps: only an open curve has ends where the tool can come into the material and leave it progressively
+	float total = 0, ramp = 0, blend = 0;	// blend: half of the rounded length
+	if (p.ramp > 0 && p.ramp_top > p.z && c.size() > 1 && glm::distance(c.front().point, c.back().point) > 0.001f)
+	{
+		for (size_t i = 1; i < c.size(); i++)
+		{
+			auto before = c.begin() + (i - 1);
+			total += cut_length(*before, (*(c.begin() + i)).point);
+		}
+		// a short curve: the rounded part keeps at most a quarter of it, the ramps take what remains of their half
+		// negative: adapted to the ramp and to the depth of this pass
+		const float fillet = p.ramp_fillet < 0 ? adapted_ramp_fillet(p.ramp, p.ramp_top - p.z) : p.ramp_fillet;
+		blend = (std::max)(0.0f, (std::min)({ fillet / 2, p.ramp, total / 4 }));
+		ramp = (std::min)(p.ramp, total / 2 - blend);
+		blend = (std::min)(blend, ramp);
+	}
+
+	// the lengths where the segments are cut: the ends of the ramps, or several places along the rounded junctions
+	std::vector<float> cuts;
+	if (ramp > 0)
+	{
+		const int pieces = blend > 0.0001f ? 8 : 0;
+		for (int side = 0; side < 2; side++)
+			for (int i = 0; i <= pieces; i++)
+			{
+				const float d = pieces == 0 ? ramp : ramp - blend + 2 * blend * i / pieces;
+				cuts.push_back(side == 0 ? d : total - d);
+			}
+		std::sort(cuts.begin(), cuts.end());
+	}
+
+	// with a ramp the plunge stops at the surface, the path goes down
+	CutPathParams entry = p;
+	if (ramp > 0)
+	{
+		entry.z = p.ramp_top;
+		entry.oblique = false;
+	}
+	const bool ramped = plunge(post, output, c, entry);
 	output += post.feed(p.feed);
 
 	output += post.start_single_path();
 
 	auto from = ramped ? c[1] : c.front();
 	auto next = c.begin() + (ramped ? 2 : 1);
-	float last_z = p.z;
+	float last_z = entry.z;
 
-	// the ramp of the end: only an open curve has an end where the tool can leave the material. `left`: length of the path which
-	// remains, from the start of the current segment
-	float ramp = 0, left = 0;
-	if (p.ramp_out > 0 && p.ramp_top > p.z && c.size() > 1 && glm::distance(c.front().point, c.back().point) > 0.001f)
+	// the height at the length `s` of the path, for a segment which is done at the height `height`
+	auto raised = [&](float height, float s)
 	{
-		auto a = from;
-		for (auto b = next; b != c.end(); ++b)
-		{
-			left += cut_length(a, (*b).point);
-			a = (*b);
-		}
-		ramp = (std::min)(p.ramp_out, left);
-	}
-	// the height with `remaining` length to the end
-	auto raised = [&](float height, float remaining)
-	{
-		return remaining >= ramp ? height : (std::max)(height, p.ramp_top + (p.z - p.ramp_top) * (remaining / ramp));
+		const float end = (std::min)(s, total - s);	// the distance to the nearest end
+		if (ramp <= 0 || end >= ramp + blend)
+			return height;
+		const float d = (std::max)(end, 0.0f);
+		// the part of the way back to the surface: a straight ramp, then a parabola which joins the flat part tangentially
+		const float rise = blend > 0.0001f && d > ramp - blend ? (ramp + blend - d) * (ramp + blend - d) / (4 * blend * ramp) : 1 - d / ramp;
+		return (std::max)(height, p.z + (p.ramp_top - p.z) * rise);
 	};
 	auto move = [&](const Segment& s, glm::vec2 to, float z)
 	{
@@ -136,33 +170,32 @@ std::string cut_path(Post& post, const Curve& c, const CutPathParams& p)
 			output += post.circular(glm::vec3(to, z), s.center, s.cw);
 	};
 
+	float done = 0;		// length of the path before the current segment
 	while (next != c.end())
 	{
 		float seg_z = from.tab ? (std::max)(p.z, p.tab_z) : p.z;
 		const float length = ramp > 0 ? cut_length(from, (*next).point) : 0.0f;
-		const float after = left - length;
-		const bool rising = ramp > 0 && after < ramp - 0.0001f;
-		if (seg_z != last_z && !(rising && left < ramp - 0.0001f))
+		// the vertical move of a tab, out of the ramps
+		const bool in_ramp = ramp > 0 && (done < ramp + blend - 0.0001f || total - done < ramp + blend + 0.0001f);
+		if (seg_z != last_z && !in_ramp)
 		{
 			output += post.linear(glm::vec3(from.point, seg_z));
 			last_z = seg_z;
 		}
-		if (!rising)
-			move(from, (*next).point, seg_z);
-		else
-		{
-			// the segment where the ramp starts is cut at this place: flat, then rising
-			Segment part = from;
-			if (left > ramp + 0.0001f)
-			{
-				const glm::vec2 start = cut_point(from, (*next).point, left - ramp);
-				move(from, start, seg_z);
-				part.point = start;
-			}
-			move(part, (*next).point, raised(seg_z, after));
-			last_z = seg_z;
-		}
-		left = after;
+		// the segment is cut where a ramp ends or starts inside of it
+		Segment part = from;
+		if (ramp > 0)
+			for (float at : cuts)
+				if (at > done + 0.0001f && at < done + length - 0.0001f && glm::distance(part.point, cut_point(from, (*next).point, at - done)) > 0.0001f)
+				{
+					const glm::vec2 middle = cut_point(from, (*next).point, at - done);
+					last_z = raised(seg_z, at);
+					move(part, middle, last_z);
+					part.point = middle;
+				}
+		last_z = raised(seg_z, done + length);
+		move(part, (*next).point, last_z);
+		done += length;
 		from = (*next);
 		next = std::next(next);
 	}

@@ -167,6 +167,15 @@ int main()
 		CHECK(r.oblique() && r.is_torch() && r.tool_number() == 2, "oblique, torch and number");
 		CHECK(near(r.pass(), 3) && near(r.spindle_speed(), 5000) && r.cooling() == CoolingType::Mist, "pass, spindle, cooling");
 		CHECK(near(r.tool_radius(), 0.75f) && near(r.feed(), 2500), "radius and feed");
+		CHECK(r.ramp_fillet_auto() && near(r.ramp_fillet(), 0), "the rounding of the ramps is automatic by default");
+		r.ramp_out(5);
+		Group ramps(&renderer);
+		ramps.read(r.write());
+		CHECK(ramps.ramp_fillet_auto() && near(ramps.ramp_fillet(), adapted_ramp_fillet(5, ramps.origin() - ramps.depth())) && ramps.ramp_fillet() > 0, "automatic: from the ramp and the depth");
+		CHECK(near(adapted_ramp_fillet(10, 2.5f), 10) && near(adapted_ramp_fillet(4, 9), 8) && near(adapted_ramp_fillet(4, 0), 0), "2 x root(ramp x depth), at most twice the ramp");
+		r.ramp_fillet(0);
+		ramps.read(r.write());
+		CHECK(!ramps.ramp_fillet_auto() && near(ramps.ramp_fillet(), 0) && near(ramps.ramp_out(), 5), "a sharp corner is kept");
 
 		// a document written before the new fields: the first 19 fields only
 		auto fields = stringex::split(text, ';');
@@ -226,6 +235,29 @@ int main()
 		CHECK(back.find(1) && back.find(1)->flutes == 3, "the number of teeth is saved");
 		back.read("5;old tool;0;6;1000;500;1;0;1;0\n");
 		CHECK(back.find(5) && back.find(5)->flutes == 2, "an old line has the default number of teeth");
+		CHECK(back.find(5) && back.find(5)->tip == TipShape::Flat, "an old line has a flat end");
+		ToolTable shaped;
+		Tool v; v.tip = TipShape::Cone; v.angle = 60; v.tip_diameter = 0.2f; v.corner_radius = 0.5f;
+		shaped.add(v);
+		ToolTable again;
+		again.read(shaped.write());
+		CHECK(again.find(1) && again.find(1)->tip == TipShape::Cone && near(again.find(1)->angle, 60) && near(again.find(1)->tip_diameter, 0.2f) && near(again.find(1)->corner_radius, 0.5f), "the end of the mill is saved");
+		Tool cone;
+		cone.diameter = 6; cone.angle = 90; cone.tip_diameter = 0;
+		CHECK(near(cone.tip_length(), 3), "a sharp cone of 90 degrees is as high as its radius");
+		cone.tip_length(5.196152f);
+		CHECK(near(cone.angle, 60), "the height gives the angle");
+		cone.tip_diameter = 2; cone.angle = 90;
+		CHECK(near(cone.tip_length(), 2), "the flat of the point shortens it");
+		cone.tip_length(0);
+		CHECK(near(cone.angle, 90), "no height: the angle is kept");
+		ToolTable shanks;
+		cone.shank_diameter = 8;
+		shanks.add(cone);
+		again.read(shanks.write());
+		CHECK(again.find(1) && near(again.find(1)->shank_diameter, 8), "the shank is saved");
+		again.read("1;old;0;4\n");
+		CHECK(again.find(1) && near(again.find(1)->shank_diameter, 4), "an old tool has a shank as wide as itself");
 	}
 
 	std::puts("machine: area, axes, arcs, table");
@@ -387,46 +419,71 @@ int main()
 		CHECK(tiny.calls[1].kind == 'L', "a curve without segment: vertical");
 	}
 
-	std::puts("ramp at the end of an open line");
+	std::puts("ramps at the ends of an open line");
 	{
 		Curve open;
 		open.add(glm::vec2(0, 0)); open.add(glm::vec2(10, 0)); open.add(glm::vec2(20, 0));
 		CutPathParams p = params(-2, 0, false);
 		p.ramp_top = 0;
-		p.ramp_out = 4;
+		p.ramp = 4;
 		Recorder post;
 		cut_path(post, open, p);
-		// plunge, first segment flat, the second one cut where the ramp starts, then up to the surface
-		CHECK(post.count('L') == 4, "the segment of the ramp is cut in two");
-		Call a = post.calls[post.calls.size() - 2], b = post.calls.back();
-		CHECK(at(a.to, glm::vec2(16, 0)) && near(a.to.z, -2) && at(b.to, glm::vec2(20, 0)) && near(b.to.z, 0), "flat until 4 before the end, then up");
+		std::vector<Call> m;
+		for (auto& call : post.calls)
+			if (call.kind == 'L' || call.kind == 'C')
+				m.push_back(call);
+		CHECK(m.size() == 5 && at(m[0].to, glm::vec2(0, 0)) && near(m[0].to.z, 0), "the plunge stops at the surface");
+		CHECK(m.size() == 5 && at(m[1].to, glm::vec2(4, 0)) && near(m[1].to.z, -2), "down over the first 4");
+		CHECK(m.size() == 5 && at(m[2].to, glm::vec2(10, 0)) && near(m[2].to.z, -2) && at(m[3].to, glm::vec2(16, 0)) && near(m[3].to.z, -2), "flat in the middle");
+		CHECK(m.size() == 5 && at(m[4].to, glm::vec2(20, 0)) && near(m[4].to.z, 0), "up over the last 4");
 
-		p.ramp_out = 15;
-		Recorder longer;
-		cut_path(longer, open, p);
-		a = longer.calls[longer.calls.size() - 2]; b = longer.calls.back();
-		CHECK(at(a.to, glm::vec2(10, 0)) && near(a.to.z, -2 + 2 * 5.0f / 15) && near(b.to.z, 0), "a ramp over two segments rises regularly");
-
-		p.ramp_out = 100;
+		p.ramp = 100;
 		Recorder whole;
 		cut_path(whole, open, p);
-		CHECK(near(whole.calls.back().to.z, 0) && near(whole.calls[whole.calls.size() - 2].to.z, -1), "a ramp longer than the line takes the whole line");
+		Call middle = whole.calls[whole.calls.size() - 2], last = whole.calls.back();
+		CHECK(at(middle.to, glm::vec2(10, 0)) && near(middle.to.z, -2) && near(last.to.z, 0), "a short line gives half of its length to each ramp");
 
-		// a quarter of circle of radius 10, ramp on its second half
+		// a quarter of circle of radius 10: each ramp takes a quarter of its length
 		Curve arc;
 		arc.add(glm::vec2(10, 0), glm::vec2(0, 0), 10, false);
 		arc.add(glm::vec2(0, 10));
-		p.ramp_out = 10 * 3.14159265f / 4;
+		p.ramp = 10 * 3.14159265f / 8;
 		Recorder turned;
 		cut_path(turned, arc, p);
-		a = turned.calls[turned.calls.size() - 2]; b = turned.calls.back();
-		CHECK(a.kind == 'C' && b.kind == 'C' && at(a.to, glm::vec2(7.0711f, 7.0711f)) && near(a.to.z, -2) && near(b.to.z, 0), "an arc is cut where the ramp starts");
+		int arcs = 0;
+		for (auto& call : turned.calls)
+			arcs += call.kind == 'C';
+		Call b = turned.calls.back(), a = turned.calls[turned.calls.size() - 2];
+		CHECK(arcs == 3 && near(a.to.z, -2) && at(a.to, glm::vec2(3.8268f, 9.2388f)) && near(b.to.z, 0), "an arc is cut where the ramps end and start");
+
+		// rounded junctions: no point where the slope changes abruptly, the ends stay on the surface and the middle at the depth
+		p.ramp = 4;
+		p.ramp_fillet = 4;
+		Recorder round;
+		cut_path(round, open, p);
+		std::vector<Call> r;
+		for (auto& call : round.calls)
+			if (call.kind == 'L')
+				r.push_back(call);
+		float worst = 0, deepest = 0, previous = 0;
+		for (size_t i = 1; i < r.size(); i++)
+		{
+			const float length = r[i].to.x - r[i - 1].to.x;
+			const float slope = (r[i].to.z - r[i - 1].to.z) / length;
+			if (i > 1)
+				worst = (std::max)(worst, std::fabs(slope - previous));
+			previous = slope;
+			deepest = (std::min)(deepest, r[i].to.z);
+		}
+		CHECK(r.size() > 12 && near(r.front().to.z, 0) && near(r.back().to.z, 0) && near(deepest, -2), "the rounded ramps go from the surface to the depth");
+		CHECK(worst < 0.15f, "the slope changes little by little");
+		p.ramp_fillet = 0;
 
 		Recorder closed;
 		cut_path(closed, square(), p);
 		bool flat = true;
-		for (auto& m : closed.calls)
-			flat = flat && (m.kind == 'F' || m.kind == 'S' || near(m.to.z, -2));
+		for (auto& call : closed.calls)
+			flat = flat && (call.kind == 'F' || call.kind == 'S' || near(call.to.z, -2));
 		CHECK(flat, "a closed curve has no ramp");
 	}
 
