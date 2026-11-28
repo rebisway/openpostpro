@@ -2183,7 +2183,10 @@ void ModCad::render_GUI()
 
 	// display bottom line info
 	auto p = _camera->getPosition(_camera->xpos(), _camera->ypos());
-	ImGui::SetNextWindowPos(ImVec2(0, (float)_height + ImGui::GetItemRectSize().y + 4), 0);
+	const float bar_top = (float)_height + ImGui::GetItemRectSize().y + 4;
+	keep_above_bar("###PROJECT", bar_top, _project_height);
+	keep_above_bar("###OBJECT", bar_top, _object_height);
+	ImGui::SetNextWindowPos(ImVec2(0, bar_top), 0);
 	ImGui::SetNextWindowSize(ImVec2((float)_width, ImGui::GetItemRectSize().y));
 	ImGui::Begin("mod_cad_internal", 0, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize);
 	ImGui::Text("(%0.3f;%0.3f), zoom %f", p.x, p.y, _camera->scale());
@@ -2198,6 +2201,34 @@ void ModCad::render_GUI()
 		ImGui::TextColored(ImVec4(color.r, color.g, color.b, 1.0f), "%s", name.c_str());
 	}
 	ImGui::End();
+}
+
+// a panel which goes under the coordinates bar is shortened (and moved up when almost nothing would remain). The height of the
+// user comes back when there is room again
+void ModCad::keep_above_bar(const char* name, float bar_top, PanelHeight& height)
+{
+	ImGuiWindow* window = ImGui::FindWindowByName(name);
+	if (window == nullptr || window->Collapsed)
+		return;
+
+	const float minimum = 60.0f;
+	if (window->Pos.y > bar_top - minimum)
+		ImGui::SetWindowPos(name, ImVec2(window->Pos.x, ImTrunc(bar_top - minimum)));
+
+	const float current = window->SizeFull.y;
+	// resized by the user while it was shortened: this is the new wanted height
+	if (height.wanted > 0 && glm::abs(current - height.given) > 1.0f)
+		height = PanelHeight();
+
+	const float wanted = height.wanted > 0 ? height.wanted : current;
+	const float room = ImTrunc(glm::max(minimum, bar_top - window->Pos.y));
+	const float target = glm::min(wanted, room);
+	if (target != current)
+		ImGui::SetWindowSize(name, ImVec2(window->SizeFull.x, target));
+	if (target < wanted)
+		height = { wanted, target };
+	else
+		height = PanelHeight();
 }
 
 void ModCad::render_menu()

@@ -192,6 +192,10 @@ private:
 	float _rectangle_width = 100.0f;
 	float _rectangle_length = 50.0f;
 	void draw_rectangle();
+	// the floating panels stay above the coordinates bar: height asked by the user and height given while there is not enough room
+	struct PanelHeight { float wanted = 0; float given = 0; };
+	PanelHeight _project_height, _object_height;
+	void keep_above_bar(const char* window, float bar_top, PanelHeight& height);
 	void cad_rectangle(glm::vec2 corner, float width, float length);
 	void remove(std::vector<Shape*> shapes);
 	void add(std::vector<Shape*> shapes);
