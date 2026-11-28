@@ -43,6 +43,8 @@
 #include <offset.h>
 #include <drill.h>
 #include <pocket.h>
+#include <vcarve.h>
+#include <tool.h>
 #include <tool.h>
 #include<chrono>
 #include <functional>
@@ -102,6 +104,7 @@ ModCad::ModCad(Window* window) : Module(window)
 	_textures["CAM_FOLLOW"] = _render->load_texture("follow.png");
 	_textures["CAM_OFFSET"] = _render->load_texture("offset.png");
 	_textures["CAM_POCKET"] = _render->load_texture("pocket.png");
+	_textures["CAM_VCARVE"] = _render->load_texture("vcarve.png");
 	_textures["CAM_TOOLPATHS_VISIBLE"] = _render->load_texture("eye.png");
 	_textures["CAM_TOOLPATHS_HIDDEN"] = _render->load_texture("eye_off.png");
 	_textures["CAM_SHOW_DIRECTION"] = _render->load_texture("direction.png");
@@ -551,7 +554,7 @@ void ModCad::selection_measure()
 			for (Toolpath* t : ((Group*)g)->toolpaths())
 				toolpaths.push_back(t);
 		}
-		else if (g->type() >= GraphicType::CamMoveTo && g->type() <= GraphicType::CamDrill)
+		else if (g->type() >= GraphicType::CamMoveTo && g->type() <= GraphicType::CamVCarve)
 			toolpaths.push_back((Toolpath*)g);
 	}
 	info.low = low;
@@ -2164,6 +2167,11 @@ void ModCad::render_GUI()
 		_btn_pos = ImGui::GetCursorScreenPos();
 		_display_pocket_box = true;
 	}
+	if (set_shortcut("CAM_VCARVE", ImVec2(20, 20), false, mill))
+	{
+		reset_display_boxes();
+		cam_vcarve();
+	}
 	ImGui::End();
 
 
@@ -2721,6 +2729,8 @@ void ModCad::render_menu()
 				cam_pocket(PocketMode::Spiral);
 			ImGui::EndMenu();
 		}
+		if (ImGui::MenuItem(Lang::l("CAM_VCARVE"), nullptr, false, mill))
+			cam_vcarve();
 		ImGui::Separator();
 		if (ImGui::MenuItem(Lang::l("WORKSHOP_COMPENSATION")))
 		{
@@ -3445,6 +3455,7 @@ HistoryAction ModCad::process_action(HistoryAction action)
 			case GraphicType::CamOffset:
 			case GraphicType::CamSpiral:
 			case GraphicType::CamPocket:
+			case GraphicType::CamVCarve:
 			case GraphicType::CamDrill:
 				g = _document->group(data[2])->toolpath(std::stoi(data[1]));
 
@@ -6159,6 +6170,52 @@ void ModCad::cam_offset(bool interior)
 		}
 		Logger::log("cad_offset process time (ms): " + std::to_string(std::chrono::duration_cast<std::chrono::duration<double, std::milli>>(std::chrono::high_resolution_clock::now() - t).count()));
 	}
+}
+
+// one V carving of all the closed contours of the selection
+void ModCad::cam_vcarve()
+{
+	if (get_selection().empty() || _document->selected().empty() || !_document->selected()[0]->shape())
+	{
+		_message_box.display(Lang::t("ERROR") + "###MSG_BOX", Lang::l("ERR_SELECTION"));
+		return;
+	}
+	TreeCurve* tree = cad_tree();
+	if (tree->size() == 0)
+		return;
+
+	VCarve* carving = new VCarve(_render);
+	Group* group = _document->current_group();
+	carving->radius(group->tool_radius());
+	carving->cw(group->cw());
+	// the cutter of the operation, when it is a V cutter of the table of the tools
+	const Tool* tool = tool_table().find(group->tool_number());
+	if (tool != nullptr && tool->tip == TipShape::Cone)
+	{
+		carving->angle(tool->angle);
+		carving->tip(tool->tip_diameter);
+	}
+	else
+		Logger::log("Warning: V carving without a V cutter in the operation, an angle of 90 degrees is taken (see the properties)");
+	carving->tree(tree);
+	carving->calculate();
+	if (carving->coordinates().empty())
+	{
+		delete carving;
+		_message_box.display(Lang::t("ERROR") + "###MSG_BOX", Lang::l("ERR_VCARVE"));
+		return;
+	}
+	float deepest = 0;
+	for (Curve& c : carving->coordinates())
+		for (const Segment& s : c)
+			deepest = glm::min(deepest, s.depth);
+	if (group->origin() + deepest < group->depth() - 0.0001f)
+		Logger::log("Warning: V carving, the widest places ask for a depth of " + std::to_string(group->origin() + deepest) + ", the operation stops at " + std::to_string(group->depth()) + " (their bottom is not cleared)");
+	carving->compute();
+	group->add(carving);
+	_document->unselect_all();
+	_document->select(carving);
+	_tab_flags = ImGuiTabItemFlags_SetSelected;
 }
 
 void ModCad::cam_pocket(PocketMode mode)

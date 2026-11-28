@@ -72,6 +72,7 @@ enum class GraphicType
 	CamSpiral	  = 204,
 	CamPocket     = 205,
 	CamDrill      = 206,
+	CamVCarve     = 207,
 	CadOrigin	  = 301,
 	CadOffset	  = 302,
 	CadSymmetry	  = 303,

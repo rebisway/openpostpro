@@ -802,7 +802,7 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 					continue;
 				}
 
-				const bool independent = t->type() == GraphicType::CamFollow || t->type() == GraphicType::CamOffset || t->type() == GraphicType::CamDrill;
+				const bool independent = t->type() == GraphicType::CamFollow || t->type() == GraphicType::CamOffset || t->type() == GraphicType::CamDrill || t->type() == GraphicType::CamVCarve;
 				if (runs.empty() || !independent || !run_open.back())
 				{
 					runs.push_back(std::vector<Item>());
@@ -995,7 +995,10 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 								params.ramp = t->type() == GraphicType::CamFollow && !g->is_torch() ? g->ramp_out() : 0.0f;
 								params.ramp_top = g->origin();
 								params.ramp_fillet = g->ramp_fillet_setting();
-								output += cut_path(*this, c, params);
+								if (item->toolpath->type() == GraphicType::CamVCarve)
+									output += cut_carving(*this, c, g->origin(), params);
+								else
+									output += cut_path(*this, c, params);
 							}
 							else
 							{

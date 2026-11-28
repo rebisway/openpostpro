@@ -98,6 +98,27 @@ bool plunge(Post& post, std::string& output, const Curve& c, const CutPathParams
 	return true;
 }
 
+// A V carving: the tool follows the curve at the height of each point (Segment::depth, from the surface), not lower than the
+// depth of the pass. From the plunge at the first point to the end.
+template <class Post>
+std::string cut_carving(Post& post, const Curve& c, float surface, const CutPathParams& p)
+{
+	std::string output;
+	if (c.empty())
+		return output;
+	auto height = [&](const Segment& s) { return (std::max)(surface + s.depth, p.z); };
+	output += post.feed(p.plunge_feed);
+	output += post.linear(glm::vec3(c.front().point, height(c.front())));
+	output += post.feed(p.feed);
+	output += post.start_single_path();
+	for (size_t i = 1; i < c.size(); i++)
+	{
+		auto it = c.begin() + i;
+		output += post.linear(glm::vec3((*it).point, height(*it)));
+	}
+	return output;
+}
+
 // The curve at the depth of the pass, from the plunge to its end
 template <class Post>
 std::string cut_path(Post& post, const Curve& c, const CutPathParams& p)

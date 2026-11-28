@@ -399,6 +399,7 @@ public:
 	void cam_organize();
 	void cam_offset(bool interior);
 	void cam_pocket(PocketMode mode);
+	void cam_vcarve();
 	void cam_spiral();
 
 

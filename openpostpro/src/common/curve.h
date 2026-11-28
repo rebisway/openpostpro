@@ -54,6 +54,8 @@ public:
 	int index = -1;
 	// the move starting at this point is a tab (holding bridge): the tool stays above the tab height
 	bool tab = false;
+	// V carving: height of the tool at this point, from the surface (negative: in the material)
+	float depth = 0;
 	// index of the tab this move belongs to (-1 if none)
 	int tab_index = -1;
 

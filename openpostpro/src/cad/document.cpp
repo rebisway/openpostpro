@@ -35,6 +35,7 @@
 #include <moveTo.h>
 #include <follow.h>
 #include <pocket.h>
+#include <vcarve.h>
 #include <spiral.h>
 #include <drill.h>
 #include <parallel.h>
@@ -788,6 +789,11 @@ void Document::read(std::string value)
 				break;
 			case GraphicType::CamPocket:
 				g = new Pocket(_render);
+				g->read(s, version);
+				group(((Toolpath*)g)->parent())->add(((Toolpath*)g));
+				break;
+			case GraphicType::CamVCarve:
+				g = new VCarve(_render);
 				g->read(s, version);
 				group(((Toolpath*)g)->parent())->add(((Toolpath*)g));
 				break;

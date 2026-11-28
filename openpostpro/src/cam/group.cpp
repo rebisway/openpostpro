@@ -133,6 +133,9 @@ void Group::add(Toolpath* value)
 		case GraphicType::CamPocket:
 			n = Lang::t("CAM_POCKET");
 			break;
+			case GraphicType::CamVCarve:
+				n = Lang::t("CAM_VCARVE");
+			break;
 		}
 
 		n += "_" + std::to_string(_toolpaths.size() + 1);

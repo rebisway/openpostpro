@@ -419,6 +419,24 @@ int main()
 		CHECK(tiny.calls[1].kind == 'L', "a curve without segment: vertical");
 	}
 
+	std::puts("V carving: the height of each point, limited by the pass");
+	{
+		Curve c;
+		for (auto p : { glm::vec3(0, 0, 0), glm::vec3(5, 5, -3), glm::vec3(10, 5, -1) })
+		{
+			Segment s(glm::vec2(p.x, p.y));
+			s.depth = p.z;
+			c.push_back(s);
+		}
+		Recorder post;
+		cut_carving(post, c, 1.0f, params(-1, 1, false));
+		std::vector<Call> m;
+		for (auto& call : post.calls)
+			if (call.kind == 'L')
+				m.push_back(call);
+		CHECK(m.size() == 3 && near(m[0].to.z, 1) && near(m[1].to.z, -1) && near(m[2].to.z, 0), "the surface at 1, the pass at -1");
+	}
+
 	std::puts("ramps at the ends of an open line");
 	{
 		Curve open;

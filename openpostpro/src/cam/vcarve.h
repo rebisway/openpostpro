@@ -1,0 +1,259 @@
+// OpenPostPro - www.rebisway.com - contact@rebisway.com
+// Copyright (C) 2024-2026 Thomas Gourgnier
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Affero General Public License as
+// published by the Free Software Foundation, either version 3 of the
+// License, or (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Affero General Public License for more details.
+//
+// You should have received a copy of the GNU Affero General Public License
+// along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+/************************************************************************
+* V carving: a V cutter follows the medial axis of closed contours, as
+* deep as the width of the stroke asks
+*************************************************************************/
+
+#pragma once
+#ifndef _VCARVE_H
+#define _VCARVE_H
+
+#include "toolpath.h"
+#include <lang.h>
+#include <medial_axis.h>
+
+class VCarve : public Toolpath
+{
+private:
+	float _angle = 90;		// included angle of the cutter, in degrees
+	float _tip = 0;			// diameter of the flat at its point
+	float _step = 0;		// distance between the points of the contours (precision); 0: from the size of the drawing
+
+	// the length of a segment of a contour
+	static void flatten(const Segment& from, glm::vec2 to, float step, std::vector<glm::vec2>& points)
+	{
+		points.push_back(from.point);
+		if (from.type == SegmentType::Line)
+			return;
+		const glm::vec2 a = from.point - from.center;
+		const float radius = glm::length(a);
+		float sweep = 6.28318530718f;
+		if (from.type == SegmentType::Arc)
+		{
+			const glm::vec2 b = to - from.center;
+			sweep = std::atan2(a.x * b.y - a.y * b.x, glm::dot(a, b));
+			if (from.cw)
+				sweep = -sweep;
+			if (sweep <= 0.000001f)
+				sweep += 6.28318530718f;
+		}
+		const int pieces = (std::max)(2, (int)std::ceil(radius * sweep / step));
+		for (int i = 1; i < pieces; i++)
+		{
+			const float t = (from.cw ? -sweep : sweep) * i / pieces;
+			points.push_back(from.center + glm::vec2(a.x * std::cos(t) - a.y * std::sin(t), a.x * std::sin(t) + a.y * std::cos(t)));
+		}
+	}
+
+public:
+	GraphicType type() override { return GraphicType::CamVCarve; }
+
+	VCarve(Renderer* r) : Toolpath(r) {}
+
+	float angle() { return _angle; }
+	void angle(float value) { _angle = glm::clamp(value, 1.0f, 179.0f); compute(); }
+	float tip() { return _tip; }
+	void tip(float value) { _tip = (std::max)(0.0f, value); compute(); }
+	float step() { return _step; }
+	void step(float value) { _step = (std::max)(0.0f, value); compute(); }
+
+	// the depth (negative, from the surface) where the cutter touches both sides of a stroke of half width `radius`
+	float depth_of(float radius) const
+	{
+		return -(std::max)(0.0f, radius - _tip / 2) / std::tan(_angle * 3.14159265359f / 360);
+	}
+
+	// the curves of the toolpath: lines whose segments keep the depth of their start (Segment::depth)
+	void calculate()
+	{
+		_computed.clear();
+		if (_tree == nullptr)
+			return;
+		std::vector<Curve> curves = _tree->curves();
+		glm::vec2 low(1e30f), high(-1e30f);
+		for (Curve& c : curves)
+			for (const Segment& s : c)
+			{
+				const glm::vec2 r = s.type == SegmentType::Line ? glm::vec2(0) : glm::vec2(s.type == SegmentType::Circle ? s.radius : glm::distance(s.point, s.center));
+				const glm::vec2 p = s.type == SegmentType::Circle ? s.center : s.point;
+				low = glm::min(low, p - r);
+				high = glm::max(high, p + r);
+			}
+		if (low.x > high.x)
+			return;
+		// by default a 2000th of the biggest side of the drawing: the same precision in millimetres and in inches
+		const float extent = (std::max)(high.x - low.x, high.y - low.y);
+		const float step = _step > 0 ? _step : extent / 2000;
+		if (step <= 0)
+			return;
+
+		std::vector<std::vector<glm::vec2>> contours;
+		for (Curve& c : curves)
+		{
+			const bool circle = c.size() > 0 && c[0].type == SegmentType::Circle;
+			if (!circle && !c.closed())
+				continue;
+			std::vector<glm::vec2> points;
+			for (size_t i = 0; i < c.size(); i++)
+				if (i + 1 < c.size() || c[i].type == SegmentType::Circle)
+					flatten(c[i], c[i + 1 < c.size() ? i + 1 : i].point, step, points);
+			if (points.size() > 2)
+				contours.push_back(points);
+		}
+
+		for (const medial::Branch& branch : medial::refine(medial::axis(contours, step), step * 0.15f, [this](float radius) { return depth_of(radius); }))
+		{
+			Curve c;
+			for (const medial::Point& p : branch)
+			{
+				Segment s(p.position);
+				s.depth = depth_of(p.radius);
+				c.push_back(s);
+			}
+			if (c.size() > 1)
+				_computed.push_back(c);
+		}
+	}
+
+	void update() override
+	{
+		calculate();
+		generate_data(_computed);
+		_deco_indices.clear();
+	}
+
+	// the toolpath is made from all the contours
+	void refresh(TreeCurve* value) override
+	{
+		_tree = value;
+		compute();
+	}
+
+	std::vector<Curve> coordinates() override { return _computed; }
+
+	void properties() override
+	{
+		float a = _angle;
+		if (property_float(Lang::l("SIM_ANGLE"), "##VC_ANGLE", a))
+			modify([&] { angle(a); });
+		float t = _tip;
+		if (property_float(Lang::l("TOOL_TIP_DIAMETER"), "##VC_TIP", t))
+			modify([&] { tip(t); });
+		float s = _step;
+		if (property_float(Lang::l("VCARVE_PRECISION"), "##VC_STEP", s))
+			modify([&] { step(s); });
+	}
+
+	std::string write() override
+	{
+		std::string result =
+			WN((short)type()) +
+			WN(id()) +
+			WS(parent()) +
+			WS(_name) +
+			WN(_radius) +
+			WB(_cw) +
+			WF(_angle) +
+			WF(_tip) +
+			WF(_step);
+
+		auto ref = references();
+		result += WS(std::string("[#REF_IDS#]"));
+		result += WN(ref.size());
+		for (int i = 0; i < ref.size(); i++)
+			result += WN(ref[i]);
+
+		std::vector<Curve> curves;
+		if (_tree != nullptr)
+			curves = _tree->curves();
+		result += WS(std::string("[#COORDINATES#]"));
+		result += WN(curves.size());
+		for (auto& c : curves)
+		{
+			result += WN(c.size());
+			for (int i = 0; i < c.size(); i++)
+				result += WSEGMENT(c[i]);
+		}
+		return result;
+	}
+
+	void read(std::string value, float version = 0) override
+	{
+		_original.clear();
+		auto data = stringex::split(value, ';');
+		RU(_id, 1);
+		RT(2);
+		RS(_name, 3);
+		RF(_radius, 4);
+		RB(_cw, 5);
+		RF(_angle, 6);
+		RF(_tip, 7);
+		RF(_step, 8);
+
+		for (size_t i = 0; i < data.size(); i++)
+		{
+			if (data[i] == "[#REF_IDS#]")
+			{
+				size_t at = i + 1;
+				int count = 0, id = 0;
+				RI(count, at);
+				std::vector<int> ids;
+				for (int k = 0; k < count; k++)
+				{
+					RI(id, at + 1 + k);
+					ids.push_back(id);
+				}
+				references(ids);
+			}
+			if (data[i] == "[#COORDINATES#]")
+			{
+				size_t at = i + 1;
+				int count = 0;
+				RI(count, at);
+				at++;
+				std::vector<Curve> curves;
+				for (int k = 0; k < count; k++)
+				{
+					int size = 0;
+					RI(size, at);
+					at++;
+					Curve c;
+					for (int j = 0; j < size; j++)
+					{
+						Segment s;
+						RSEGMENT(s, at);
+						c.add(s.type, s.point, s.center, s.radius, s.cw);
+						at++;
+					}
+					curves.push_back(c);
+				}
+				if (!curves.empty())
+				{
+					TreeCurve* tree = new TreeCurve(curves);
+					tree->sort();
+					tree->cw_alter();
+					_tree = tree;
+				}
+			}
+		}
+		compute();
+	}
+};
+
+#endif
