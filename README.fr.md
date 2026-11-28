@@ -21,7 +21,7 @@ OpenPostPro contient des outils pour créer et modifier directement la géométr
 - **Prolonger** : prolonge une ligne ou un arc, à partir de l'extrémité la plus proche de la souris, jusqu'à la forme la plus proche, avec un aperçu du résultat sous la souris
 - **Couper** : coupe les lignes, arcs, cercles, polylignes et ellipses au point cliqué (l'aimantation reste active) ou au croisement des formes situées sous le clic
 - **Contour** (Édition → Sélectionner) : à partir de la sélection, sélectionne toutes les formes qui lui sont connectées
-- **Vérifier le dessin** (menu Dessin) : repère les formes de longueur nulle, les formes dessinées deux fois et les extrémités libres (contours ouverts), avec des marqueurs sur le dessin
+- **Vérifier le dessin** (menu Dessin) : repère les formes de longueur nulle, les formes dessinées deux fois, les contours ouverts ou presque fermés, les croisements et les auto-intersections, avec des marqueurs sur le dessin
 - Chanfrein et congé (scripts CAO), coupe aux intersections et opérations booléennes pour combiner, soustraire ou intersecter les formes prises en charge
 - Import DXF des entités de dessin prises en charge : lignes, points, cercles, arcs, ellipses, arcs d'ellipse, polylignes, splines (B-splines et NURBS), textes et blocs (INSERT, imbriqués, avec leur position, leur échelle et leur rotation). Les extrémités de lignes et d'arcs distantes de moins de 0,01 sont jointes en un seul contour
 - Export DXF (AutoCAD R12) : lignes, cercles, arcs, points, polylignes, splines de lignes et d'arcs (conservées exactes avec des renflements), textes, calques et couleurs ; seulement les formes sélectionnées s'il y a une sélection

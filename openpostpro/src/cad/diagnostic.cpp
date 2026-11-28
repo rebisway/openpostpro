@@ -21,6 +21,7 @@
 #include <circle.h>
 #include <polyline.h>
 #include <ellipse.h>
+#include <spline.h>
 #include <geometry.h>
 #include <algorithm>
 
@@ -41,9 +42,101 @@ namespace
 		case GraphicType::Polyline:
 		case GraphicType::Spline:
 			return true;
+		case GraphicType::Ellipse:
+		{
+			auto points = ((Ellipse*)s)->coordinates();
+			return points.size() > 1;
+		}
 		default:
 			return false;
 		}
+	}
+
+	glm::vec2 first_of(Shape* s)
+	{
+		return s->type() == GraphicType::Ellipse ? ((Ellipse*)s)->coordinates().front() : s->first();
+	}
+
+	glm::vec2 last_of(Shape* s)
+	{
+		return s->type() == GraphicType::Ellipse ? ((Ellipse*)s)->coordinates().back() : s->last();
+	}
+
+	// the line which a shape draws, the arcs and circles cut finely enough to stay within half of the tolerance (empty: a text,
+	// a point)
+	std::vector<glm::vec2> outline(Shape* s, float tolerance)
+	{
+		std::vector<glm::vec2> result;
+		auto arc = [&](glm::vec2 center, float radius, float start, float sweep)
+		{
+			const float step = 2 * std::acos((std::max)(-1.0f, 1 - tolerance * 0.5f / radius));
+			const int pieces = (std::max)(8, (std::min)(4000, (int)std::ceil(std::fabs(sweep) / (std::max)(step, 0.0001f))));
+			for (int i = 0; i <= pieces; i++)
+			{
+				const float a = start + sweep * i / pieces;
+				result.push_back(center + radius * glm::vec2(std::cos(a), std::sin(a)));
+			}
+		};
+		switch (s->type())
+		{
+		case GraphicType::Line:
+			result = { ((Line*)s)->p1(), ((Line*)s)->p2() };
+			break;
+		case GraphicType::Arc:
+		{
+			Arc* a = (Arc*)s;
+			const glm::vec2 u = a->first() - a->center(), v = a->last() - a->center();
+			float sweep = std::atan2(u.x * v.y - u.y * v.x, glm::dot(u, v));
+			if (a->cw() && sweep >= 0)
+				sweep -= 6.28318530718f;
+			if (!a->cw() && sweep <= 0)
+				sweep += 6.28318530718f;
+			arc(a->center(), a->radius(), std::atan2(u.y, u.x), sweep);
+			// the ends exactly where the shape says
+			result.front() = a->first();
+			result.back() = a->last();
+			break;
+		}
+		case GraphicType::Circle:
+			arc(((Circle*)s)->center(), ((Circle*)s)->radius(), 0, 6.28318530718f);
+			result.back() = result.front();
+			break;
+		case GraphicType::Polyline:
+			result = ((Polyline*)s)->coordinates();
+			break;
+		case GraphicType::Ellipse:
+			result = ((Ellipse*)s)->coordinates();
+			break;
+		case GraphicType::Spline:
+		{
+			Curve curve = ((Spline*)s)->curve();
+			for (const glm::vec2& q : curve.coordinates())
+				result.push_back(q);
+			break;
+		}
+		default:
+			break;
+		}
+		return result;
+	}
+
+	float segment_distance(glm::vec2 a, glm::vec2 b, glm::vec2 p)
+	{
+		const glm::vec2 e = b - a;
+		const float l = glm::dot(e, e), t = l > 0 ? glm::clamp(glm::dot(p - a, e) / l, 0.0f, 1.0f) : 0.0f;
+		return glm::distance(p, a + e * t);
+	}
+
+	// where the segments a b and c d cross; a point exactly on the other line counts for one side only, so a crossing through a
+	// vertex of a line is found once
+	bool cross_point(glm::dvec2 a, glm::dvec2 b, glm::dvec2 c, glm::dvec2 d, glm::vec2& where)
+	{
+		auto side = [](glm::dvec2 p, glm::dvec2 q, glm::dvec2 r) { return (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); };
+		const double c_side = side(a, b, c), d_side = side(a, b, d), a_side = side(c, d, a), b_side = side(c, d, b);
+		if ((c_side >= 0) == (d_side >= 0) || (a_side >= 0) == (b_side >= 0))
+			return false;
+		where = glm::vec2(a + (b - a) * (a_side / (a_side - b_side)));
+		return true;
 	}
 
 	// the points of a shape, to compare two shapes
@@ -189,27 +282,119 @@ std::vector<cad_diag::Issue> cad_diag::check(std::vector<Layer*>& layers, float 
 		if (is_duplicate[i] || !has_ends(s))
 			continue;
 		// a closed shape (the end is the start) has no free end
-		if (same(s->first(), s->last(), tolerance))
+		if (same(first_of(s), last_of(s), tolerance))
 			continue;
-		ends.push_back({ s, s->first() });
-		ends.push_back({ s, s->last() });
+		ends.push_back({ s, first_of(s) });
+		ends.push_back({ s, last_of(s) });
 	}
 
+	// the segments of all the shapes, sorted by their left side: each one is only compared with the ones which overlap it
+	struct Piece
+	{
+		size_t shape, index;
+		glm::vec2 a, b;
+		float left, right;
+	};
+	std::vector<Piece> pieces;
+	std::vector<std::vector<glm::vec2>> lines(valid.size());
+	for (size_t i = 0; i < valid.size(); i++)
+	{
+		if (is_duplicate[i])
+			continue;
+		lines[i] = outline(valid[i], tolerance);
+		for (size_t k = 1; k < lines[i].size(); k++)
+			pieces.push_back({ i, k - 1, lines[i][k - 1], lines[i][k], (std::min)(lines[i][k - 1].x, lines[i][k].x), (std::max)(lines[i][k - 1].x, lines[i][k].x) });
+	}
+	std::sort(pieces.begin(), pieces.end(), [](const Piece& a, const Piece& b) { return a.left < b.left; });
+
+	auto report = [&](IssueType type, Shape* shape, glm::vec2 point)
+	{
+		Issue issue;
+		issue.type = type;
+		issue.shape = shape;
+		issue.point = point;
+		result.push_back(issue);
+	};
+
+	// the ends which touch no other end: on the middle of a shape, or free
+	std::vector<End> free_ends;
 	for (size_t i = 0; i < ends.size(); i++)
 	{
 		bool touched = false;
 		for (size_t j = 0; j < ends.size() && !touched; j++)
 			touched = ends[j].shape != ends[i].shape && same(ends[i].point, ends[j].point, tolerance);
+		if (touched)
+			continue;
 
-		if (!touched)
-		{
-			Issue issue;
-			issue.type = IssueType::FreeEnd;
-			issue.shape = ends[i].shape;
-			issue.point = ends[i].point;
-			result.push_back(issue);
-		}
+		bool on_shape = false;
+		for (size_t k = 0; k < pieces.size() && !on_shape && pieces[k].left <= ends[i].point.x + tolerance; k++)
+			on_shape = pieces[k].right >= ends[i].point.x - tolerance && valid[pieces[k].shape] != ends[i].shape
+				&& segment_distance(pieces[k].a, pieces[k].b, ends[i].point) <= tolerance;
+		if (on_shape)
+			report(IssueType::EndOnShape, ends[i].shape, ends[i].point);
+		else
+			free_ends.push_back(ends[i]);
 	}
+
+	// two free ends close to each other are one gap, the closest pairs first
+	std::vector<std::pair<float, std::pair<size_t, size_t>>> near_ends;
+	for (size_t i = 0; i < free_ends.size(); i++)
+		for (size_t j = i + 1; j < free_ends.size(); j++)
+		{
+			const float d = glm::distance(free_ends[i].point, free_ends[j].point);
+			if (d <= tolerance * 100)
+				near_ends.push_back({ d, { i, j } });
+		}
+	std::sort(near_ends.begin(), near_ends.end());
+	std::vector<bool> paired(free_ends.size(), false);
+	for (const auto& pair : near_ends)
+	{
+		const size_t i = pair.second.first, j = pair.second.second;
+		if (paired[i] || paired[j])
+			continue;
+		paired[i] = paired[j] = true;
+		report(IssueType::Gap, free_ends[i].shape, (free_ends[i].point + free_ends[j].point) * 0.5f);
+	}
+	for (size_t i = 0; i < free_ends.size(); i++)
+		if (!paired[i])
+			report(IssueType::FreeEnd, free_ends[i].shape, free_ends[i].point);
+
+	// the crossings: not at an end of one of the two open shapes (a junction, or an end on a shape, already said)
+	auto at_an_end = [&](size_t shape, glm::vec2 point)
+	{
+		const std::vector<glm::vec2>& line = lines[shape];
+		return !same(line.front(), line.back(), tolerance) && (same(point, line.front(), tolerance) || same(point, line.back(), tolerance));
+	};
+	std::vector<std::pair<std::pair<size_t, size_t>, glm::vec2>> found;
+	for (size_t i = 0; i < pieces.size(); i++)
+		for (size_t j = i + 1; j < pieces.size() && pieces[j].left <= pieces[i].right; j++)
+		{
+			const Piece &a = pieces[i], &b = pieces[j];
+			if (a.shape == b.shape)
+			{
+				// two segments which follow each other share a point: not a crossing
+				const size_t apart = a.index > b.index ? a.index - b.index : b.index - a.index;
+				const size_t count = lines[a.shape].size() - 1;
+				if (apart <= 1 || (apart == count - 1 && same(lines[a.shape].front(), lines[a.shape].back(), tolerance)))
+					continue;
+			}
+			glm::vec2 where;
+			if (!cross_point(a.a, a.b, b.a, b.b, where))
+				continue;
+			if (a.shape != b.shape && (at_an_end(a.shape, where) || at_an_end(b.shape, where)))
+				continue;
+			const std::pair<size_t, size_t> couple((std::min)(a.shape, b.shape), (std::max)(a.shape, b.shape));
+			bool known = false;
+			for (const auto& f : found)
+				known = known || (f.first == couple && same(f.second, where, tolerance * 4));
+			if (known)
+				continue;
+			found.push_back({ couple, where });
+			report(a.shape == b.shape ? IssueType::SelfIntersection : IssueType::Crossing, valid[couple.second], where);
+			// both shapes of a crossing are worth showing: the first one has its own entry at the same place
+			if (a.shape != b.shape)
+				report(IssueType::Crossing, valid[couple.first], where);
+		}
 
 	return result;
 }
@@ -251,27 +436,19 @@ std::vector<Shape*> cad_diag::contour(const std::vector<Shape*>& selection, std:
 	return result;
 }
 
-std::string cad_diag::summary(const std::vector<Issue>& issues, std::string zero_length, std::string duplicate, std::string free_end)
+std::string cad_diag::summary(const std::vector<Issue>& issues, std::string zero_length, std::string duplicate, std::string free_end,
+	std::string gap, std::string end_on_shape, std::string crossing, std::string self_intersection)
 {
-	int zero = 0, duplicates = 0, free = 0;
+	int counts[7] = {};
 	for (const Issue& i : issues)
-	{
-		if (i.type == IssueType::ZeroLength)
-			zero++;
-		else if (i.type == IssueType::Duplicate)
-			duplicates++;
-		else
-			free++;
-	}
+		counts[(int)i.type]++;
+	// a crossing has an entry for each of its two shapes
+	counts[(int)IssueType::Crossing] /= 2;
 
+	const std::string labels[7] = { zero_length, duplicate, free_end, gap, end_on_shape, crossing, self_intersection };
 	std::string result;
-	auto add = [&](int count, const std::string& label)
-	{
-		if (count > 0)
-			result += (result.empty() ? "" : ", ") + label + ": " + std::to_string(count);
-	};
-	add(zero, zero_length);
-	add(duplicates, duplicate);
-	add(free, free_end);
+	for (int i = 0; i < 7; i++)
+		if (counts[i] > 0)
+			result += (result.empty() ? "" : ", ") + labels[i] + ": " + std::to_string(counts[i]);
 	return result;
 }

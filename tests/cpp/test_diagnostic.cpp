@@ -99,7 +99,7 @@ int main()
 		layer.add(line(&renderer, 10, 10, 0, 10));
 		layer.add(line(&renderer, 0, 10, 0, 0));
 		CHECK(cad_diag::check(layers, 0.01f).empty(), "a gap under the tolerance is not a free end");
-		CHECK(count(cad_diag::check(layers, 0.001f), IssueType::FreeEnd) == 2, "a smaller tolerance finds the gap");
+		CHECK(count(cad_diag::check(layers, 0.001f), IssueType::Gap) == 1, "a smaller tolerance finds the gap");
 	}
 
 	std::puts("duplicates");
@@ -216,6 +216,38 @@ int main()
 		// two selected shapes of different contours: both contours
 		result = cad_diag::contour({ a, apart }, layers);
 		CHECK(result.size() == 7, "two selected contours");
+	}
+
+	std::puts("crossings, ends on a shape, gaps, self intersections");
+	{
+		auto number = [](std::vector<Layer*>& layers, IssueType type) { return count(cad_diag::check(layers), type); };
+		auto shapes = [&](std::vector<Shape*> list, IssueType type, int expected, const char* what)
+		{
+			Layer layer(&renderer);
+			std::vector<Layer*> layers = { &layer };
+			for (Shape* s : list)
+			{
+				s->done(true);
+				s->compute();
+				layer.add(s);
+			}
+			const int n = number(layers, type);
+			if (n != expected)
+				std::printf("  %s: %d instead of %d\n", what, n, expected);
+			CHECK(n == expected, what);
+		};
+		shapes({ line(&renderer, 0, 0, 10, 10), line(&renderer, 0, 10, 10, 0) }, IssueType::Crossing, 2, "two crossing lines, one entry each");
+		shapes({ line(&renderer, 0, 0, 10, 0), line(&renderer, 10, 0, 10, 10) }, IssueType::Crossing, 0, "two lines joined by their ends");
+		shapes({ line(&renderer, 0, 0, 10, 0), line(&renderer, 5, 0, 5, 5) }, IssueType::EndOnShape, 1, "an end on the middle of a line");
+		shapes({ line(&renderer, 0, 0, 10, 0), line(&renderer, 5, 0, 5, 5) }, IssueType::Crossing, 0, "a T is not a crossing");
+		shapes({ circle(&renderer, glm::vec2(0, 0), 10), line(&renderer, -20, 0.3f, 20, 0.3f) }, IssueType::Crossing, 4, "a line across a circle: two crossings");
+		shapes({ circle(&renderer, glm::vec2(0, 0), 10), circle(&renderer, glm::vec2(30, 0), 10) }, IssueType::Crossing, 0, "circles apart");
+		shapes({ line(&renderer, 0, 0, 10, 0), line(&renderer, 10.5f, 0, 20, 0) }, IssueType::Gap, 1, "a gap of 0.5");
+		shapes({ line(&renderer, 0, 0, 10, 0), line(&renderer, 10.5f, 0, 20, 0) }, IssueType::FreeEnd, 2, "and the two other ends free");
+		shapes({ line(&renderer, 0, 0, 10, 0), line(&renderer, 13, 0, 20, 0) }, IssueType::Gap, 0, "too far for a gap");
+		shapes({ polyline(&renderer, { {0, 0}, {10, 10}, {10, 0}, {0, 10}, {0, 0} }) }, IssueType::SelfIntersection, 1, "a bow tie");
+		shapes({ polyline(&renderer, { {0, 0}, {10, 0}, {10, 10}, {0, 10}, {0, 0} }) }, IssueType::SelfIntersection, 0, "a square");
+		shapes({ polyline(&renderer, { {0, 0}, {10, 0}, {10, 10} }), line(&renderer, 5, 5, 15, -5) }, IssueType::Crossing, 2, "a line across a corner of a polyline");
 	}
 
 	std::puts("summary");

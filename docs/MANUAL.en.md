@@ -216,7 +216,7 @@ The shapes of a **hidden** or **locked** layer are selected neither by a selecti
 
 ### Checking the drawing
 
-**Drawing / Check the drawing** looks for problems which get in the way of machining and marks them on the drawing: shapes of **zero length**, **duplicate** shapes and **free ends** (open contours). A "follow the line" or "pocket" machining expects closed contours. The log shows "the drawing is ready for machining" when nothing is found; *Clear the check markers* removes them.
+**Drawing / Check the drawing** looks for problems which get in the way of machining and marks them on the drawing: shapes of **zero length**, **duplicate** shapes, **free ends** (open contours), **gaps** (two free ends close to each other, a contour which is almost closed), **ends on a shape** (a line which stops in the middle of another one), **crossings** and **self intersections**. A "follow the line" or "pocket" machining expects closed contours, and a V carving contours which do not cross each other. The log shows "the drawing is ready for machining" when nothing is found; *Clear the check markers* removes them.
 
 ### Import and export
 

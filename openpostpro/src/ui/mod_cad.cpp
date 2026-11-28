@@ -5971,7 +5971,8 @@ void ModCad::select_contour()
 
 void ModCad::check_drawing()
 {
-	auto issues = cad_diag::check(_document->layers());
+	// the same distances in a drawing in inches
+	auto issues = cad_diag::check(_document->layers(), _document->unit() == Unit::Inch ? 0.01f / 25.4f : 0.01f);
 
 	_diag_points.clear();
 	_document->unselect_all();
@@ -5987,7 +5988,8 @@ void ModCad::check_drawing()
 	if (issues.empty())
 		Logger::log(Lang::t("DRAWING_CHECK_OK"));
 	else
-		Logger::log(Lang::t("DRAWING_CHECK_RESULT") + " " + cad_diag::summary(issues, Lang::t("DRAWING_CHECK_ZERO"), Lang::t("DRAWING_CHECK_DUPLICATE"), Lang::t("DRAWING_CHECK_FREE_END")));
+		Logger::log(Lang::t("DRAWING_CHECK_RESULT") + " " + cad_diag::summary(issues, Lang::t("DRAWING_CHECK_ZERO"), Lang::t("DRAWING_CHECK_DUPLICATE"), Lang::t("DRAWING_CHECK_FREE_END"),
+			Lang::t("DRAWING_CHECK_GAP"), Lang::t("DRAWING_CHECK_ON_SHAPE"), Lang::t("DRAWING_CHECK_CROSSING"), Lang::t("DRAWING_CHECK_SELF")));
 }
 
 // The followed and offset contours get the side which suits them: the tool outside of an outline or an island, inside of a hole.

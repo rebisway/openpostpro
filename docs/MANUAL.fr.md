@@ -216,7 +216,7 @@ Les formes d'un calque **caché** ou **verrouillé** ne sont sélectionnées ni 
 
 ### Vérifier le dessin
 
-**Dessin / Vérifier le dessin** cherche les problèmes qui gênent l'usinage et les marque sur le dessin : formes de **longueur nulle**, formes **en double** et **extrémités libres** (contour ouvert). Un usinage « suivre le trait » ou « poche » attend des contours fermés. Le journal affiche « le dessin est prêt pour l'usinage » quand rien n'est trouvé ; *Effacer les marqueurs* les retire.
+**Dessin / Vérifier le dessin** cherche les problèmes qui gênent l'usinage et les marque sur le dessin : formes de **longueur nulle**, formes **en double**, **extrémités libres** (contour ouvert), **ouvertures** (deux extrémités libres proches, un contour presque fermé), **extrémités sur une forme** (un trait qui s'arrête au milieu d'un autre), **croisements** et **auto-intersections**. Un usinage « suivre le trait » ou « poche » attend des contours fermés, et un V-carving des contours qui ne se croisent pas. Le journal affiche « le dessin est prêt pour l'usinage » quand rien n'est trouvé ; *Effacer les marqueurs* les retire.
 
 ### Import et export
 
