@@ -1127,6 +1127,48 @@ std::vector<Curve> Pocket::coordinates()
 	return _computed;
 }
 
+std::vector<std::vector<glm::vec2>> Pocket::boundaries()
+{
+	std::vector<std::vector<glm::vec2>> result;
+	if (_tree == nullptr)
+		return result;
+	for (Curve& c : _tree->curves())
+	{
+		if (c.size() < 2)
+			continue;
+		// the arcs are cut by angle (not by length), so the precision does not depend on the unit of the document
+		std::vector<glm::vec2> line;
+		const bool circle = c.size() == 2 && c[0].type == SegmentType::Circle;
+		for (size_t i = 0; i + 1 < c.size(); i++)
+		{
+			const Segment& s = c[i];
+			if (s.type == SegmentType::Line)
+			{
+				line.push_back(s.point);
+				continue;
+			}
+			const glm::vec2 a = s.point - s.center, b = c[i + 1].point - s.center;
+			float sweep = std::atan2(a.x * b.y - a.y * b.x, glm::dot(a, b));
+			if (s.cw && sweep >= -0.000001f)
+				sweep -= glm::two_pi<float>();
+			if (!s.cw && sweep <= 0.000001f)
+				sweep += glm::two_pi<float>();
+			if (circle)
+				sweep = glm::two_pi<float>();
+			const float radius = glm::length(a), start = std::atan2(a.y, a.x);
+			const int pieces = (std::max)(2, (int)std::ceil(std::fabs(sweep) / glm::two_pi<float>() * 128));
+			for (int k = 0; k < pieces; k++)
+			{
+				const float angle = start + sweep * k / pieces;
+				line.push_back(s.center + radius * glm::vec2(std::cos(angle), std::sin(angle)));
+			}
+		}
+		line.push_back(c.back().point);
+		result.push_back(line);
+	}
+	return result;
+}
+
 void Pocket::properties()
 {
 	int mode_index = (int)_mode;

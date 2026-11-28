@@ -534,6 +534,7 @@ Quatre attaches de 15 mm de long retiennent la plaque. L'entrée de l'outil se r
 - **Décalage** : la taille de cette entrée (8 mm ici).
 - **Sortie** : la même chose à la fin du contour.
 - **Descente oblique** : l'outil descend en biais le long de l'entrée au lieu de plonger.
+- **Entrée de poche**, pour les fraises qui ne plongent pas : *Verticale*, *Rampe* (la fraise descend en suivant le début du parcours, en aller-retour s'il le faut, ou en faisant des tours sur un petit contour fermé) ou *Hélice* (elle descend en tournant à côté du point de départ). **Angle** règle la pente (5° par défaut), **Rayon d'hélice** vaut par défaut les trois quarts du rayon de l'outil. Là où l'hélice ne tient pas dans la poche, la descente se fait en rampe. La descente utilise l'avance de plongée.
 
 ![Les réglages de l'opération Découpe](img/ex-sign-group.fr.png)
 

@@ -57,6 +57,9 @@ private:
 	float _repeat_x_offset = 10;
 	int _repeat_y = 0;
 	float _repeat_y_offset = 10;
+	int _pocket_entry = 0;		// how the tool goes down into the pockets: EntryMode (vertical, ramp, helix)
+	float _entry_angle = 5;		// slope of this entry, in degrees
+	float _helix_radius = 0;	// radius of the helix (0: three quarters of the radius of the tool)
 	float _ramp_out = 0;		// at both ends of an open line of a follow, the tool comes in from the surface and leaves it over this length (0: no)
 	float _ramp_fillet = -1;	// negative: adapted to the ramp
 
@@ -137,6 +140,13 @@ public:
 
 	bool lead_out() { return _lead_out; }
 	void lead_out(bool value);
+
+	int pocket_entry() { return _pocket_entry; }
+	void pocket_entry(int value) { _pocket_entry = value >= 0 && value <= 2 ? value : 0; }
+	float entry_angle() { return _entry_angle; }
+	void entry_angle(float value) { _entry_angle = value < 0.5f ? 0.5f : value > 45 ? 45.0f : value; }
+	float helix_radius() { return _helix_radius > 0 ? _helix_radius : _tool_radius * 0.75f; }
+	void helix_radius(float value) { _helix_radius = value > 0 ? value : 0; }
 
 	float ramp_out() { return _ramp_out; }
 	void ramp_out(float value) { _ramp_out = value > 0 ? value : 0; }

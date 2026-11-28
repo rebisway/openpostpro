@@ -650,6 +650,41 @@ void Group::ui()
 			}
 		}
 
+		// how the tool goes down into the pockets, for the mills which can not plunge
+		ImGui::TableNextRow();
+		ImGui::TableSetColumnIndex(0);
+		ImGui::Spacing();
+		ImGui::Text(Lang::l("GROUP_ENTRY"));
+		ImGui::TableSetColumnIndex(1);
+		ImGui::PushItemWidth(-FLT_MIN);
+		const char* entry_items[]{ Lang::l("GROUP_ENTRY_VERTICAL"), Lang::l("GROUP_ENTRY_RAMP"), Lang::l("GROUP_ENTRY_HELIX") };
+		int entry_item = _pocket_entry;
+		if (ImGui::Combo("##GROUP_ENTRY", &entry_item, entry_items, IM_ARRAYSIZE(entry_items)))
+			pocket_entry(entry_item);
+
+		if (_pocket_entry != 0)
+		{
+			ImGui::TableNextRow();
+			ImGui::TableSetColumnIndex(0);
+			ImGui::Spacing();
+			ImGui::Text(Lang::l("GROUP_ENTRY_ANGLE"));
+			ImGui::TableSetColumnIndex(1);
+			float slope = _entry_angle;
+			if (ImGui::InputFloat("##GROUP_ENTRY_ANGLE", &slope, 0, 0, "%.1f", ImGuiInputTextFlags_EnterReturnsTrue))
+				entry_angle(slope);
+		}
+		if (_pocket_entry == 2)
+		{
+			ImGui::TableNextRow();
+			ImGui::TableSetColumnIndex(0);
+			ImGui::Spacing();
+			ImGui::Text(Lang::l("GROUP_HELIX_RADIUS"));
+			ImGui::TableSetColumnIndex(1);
+			float turn = helix_radius();
+			if (ImGui::InputFloat("##GROUP_HELIX_RADIUS", &turn, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
+				helix_radius(turn);
+		}
+
 		// the tool goes down and up progressively at the ends of the open lines (single line texts)
 		ImGui::TableNextRow();
 		ImGui::TableSetColumnIndex(0);
@@ -793,7 +828,10 @@ std::string Group::write()
 		WN((int)_spindle_cw) +
 		WN((int)_cooling) +
 		WF(_ramp_out) +
-		WF(_ramp_fillet);
+		WF(_ramp_fillet) +
+		WN(_pocket_entry) +
+		WF(_entry_angle) +
+		WF(_helix_radius);
 
 	return result;
 }
@@ -836,5 +874,11 @@ void Group::read(std::string value, float version)
 		RF(_ramp_out, 25);
 		_ramp_fillet = -1;
 		RF(_ramp_fillet, 26);
+		_pocket_entry = 0;
+		if (27 < data.size()) pocket_entry(std::stoi(data[27]));
+		_entry_angle = 5;
+		RF(_entry_angle, 28);
+		_helix_radius = 0;
+		RF(_helix_radius, 29);
 	}
 }

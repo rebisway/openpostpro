@@ -534,6 +534,7 @@ Four tabs 15 mm long hold the plate. The entry of the tool is set in the **opera
 - **Offset**: the size of this entry (8 mm here).
 - **Exit**: the same at the end of the contour.
 - **Oblique plunge**: the tool goes down at an angle along the entry instead of plunging.
+- **Pocket entry**, for the mills which can not plunge: *Vertical*, *Ramp* (the mill goes down along the beginning of the path, forth and back if needed, or in turns on a small closed contour) or *Helix* (it goes down turning next to the start point). **Angle** sets the slope (5° by default), **Helix radius** is three quarters of the radius of the tool by default. Where the helix does not fit in the pocket, the tool goes down as a ramp. The way down uses the plunge feed.
 
 ![The settings of the operation Cut out](img/ex-sign-group.en.png)
 

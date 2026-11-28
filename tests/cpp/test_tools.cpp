@@ -573,6 +573,83 @@ int main()
 		CHECK(flat, "a closed curve has no ramp");
 	}
 
+	std::puts("pocket entry: ramp and helix");
+	{
+		auto run = [](const Curve& c, CutPathParams p)
+		{
+			Recorder post;
+			cut_path(post, c, p);
+			return post;
+		};
+		// no move goes down more steeply than the angle, the depth is reached, and the path starts again from its first point
+		auto sound = [](Recorder& post, const Curve& c, const CutPathParams& p)
+		{
+			glm::vec3 here(c[0].point, p.z_top);
+			bool gentle = true, never_below = true;
+			float lowest = p.z_top;
+			for (const Call& call : post.calls)
+			{
+				if (call.kind != 'L' && call.kind != 'C')
+					continue;
+				const float fall = here.z - call.to.z;
+				// the chord is shorter than the arc: an arc is at most as steep
+				const float way = call.kind == 'C' ? glm::distance(glm::vec2(here), call.center) * 6.2832f : glm::distance(glm::vec2(here), glm::vec2(call.to));
+				gentle = gentle && fall <= way * std::tan(glm::radians(p.entry_angle)) + 0.001f;
+				never_below = never_below && call.to.z >= p.z - 0.001f;
+				lowest = (std::min)(lowest, call.to.z);
+				here = call.to;
+			}
+			return gentle && never_below && near(lowest, p.z) && at(here, c.back().point) && near(here.z, p.z);
+		};
+
+		CutPathParams p = params(-2, 0, false);
+		p.entry = EntryMode::Ramp;
+		p.entry_angle = 5;
+		Recorder closed = run(square(), p);
+		CHECK(sound(closed, square(), p), "ramp on a closed contour");
+		CHECK(closed.calls[1].kind == 'R' && near(closed.calls[1].to.z, 0), "from the surface");
+
+		Curve open;
+		open.add(glm::vec2(0, 0)); open.add(glm::vec2(8, 0)); open.add(glm::vec2(8, 3));
+		Recorder forth = run(open, p);
+		CHECK(sound(forth, open, p), "ramp forth and back on a short open line");
+
+		Curve ring;
+		ring.add(glm::vec2(5, 0), glm::vec2(0, 0), 5.0f, false);
+		ring.add(glm::vec2(-5, 0), glm::vec2(0, 0), 5.0f, false);
+		ring.add(glm::vec2(5, 0));
+		Recorder round = run(ring, p);
+		CHECK(sound(round, ring, p), "ramp on arcs");
+
+		std::vector<std::vector<glm::vec2>> room = { { {-3, -3}, {23, -3}, {23, 23}, {-3, 23} } };
+		glm::vec2 center, other;
+		CHECK(find_helix_center(room, glm::vec2(0, 0), 3, 2, center), "a helix fits in the corner of the pocket");
+		CHECK(center.x >= 1.99f && center.y >= 1.99f && glm::distance(center, glm::vec2(0, 0)) < 8, "inside of it");
+		CHECK(find_helix_center(room, glm::vec2(10, 0), 3, 2, other) && near(glm::distance(other, glm::vec2(10, 0)), 2), "touching the start along a side");
+		std::vector<std::vector<glm::vec2>> narrow = { { {-3, -3}, {23, -3}, {23, 3}, {-3, 3} } };
+		CHECK(!find_helix_center(narrow, glm::vec2(0, 0), 3, 2, other), "no room in a slot of the width of the tool");
+		std::vector<std::vector<glm::vec2>> island = room;
+		island.push_back({ {-0.5f, -0.5f}, {20.5f, -0.5f}, {20.5f, 20.5f}, {-0.5f, 20.5f} });
+		CHECK(!find_helix_center(island, glm::vec2(-1, -1), 3, 2, other), "not in an island");
+
+		CutPathParams h = p;
+		h.entry = EntryMode::Helix;
+		h.helix_radius = 2;
+		h.helix_center = center;
+		Recorder spiral = run(square(), h);
+		CHECK(sound(spiral, square(), h), "helix down to the depth");
+		CHECK(spiral.count('C') >= 4 && spiral.count('C') % 2 == 0, "half circles");
+		h.helix_radius = 0;
+		Recorder fallback = run(square(), h);
+		CHECK(fallback.count('C') == 0 && sound(fallback, square(), h), "a ramp when the helix does not fit");
+
+		Group saved(&renderer);
+		saved.pocket_entry(2); saved.entry_angle(3); saved.helix_radius(1.5f);
+		Group read(&renderer);
+		read.read(saved.write());
+		CHECK(read.pocket_entry() == 2 && near(read.entry_angle(), 3) && near(read.helix_radius(), 1.5f), "saved with the operation");
+	}
+
 	std::printf("%d checks, %d failed\n", g_run, g_fail);
 	std::filesystem::remove_all(profile);
 	return g_fail == 0 ? 0 : 1;

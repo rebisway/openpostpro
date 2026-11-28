@@ -32,6 +32,7 @@
 #include <file.h>
 #include <logger.h>
 #include <drill.h>
+#include <pocket.h>
 #include "travel_sort.h"
 #include "cut_path.h"
 #include <moveTo.h>
@@ -1000,6 +1001,18 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 								params.ramp = t->type() == GraphicType::CamFollow && !g->is_torch() ? g->ramp_out() : 0.0f;
 								params.ramp_top = g->origin();
 								params.ramp_fillet = g->ramp_fillet_setting();
+								// a pocket starts in the material: the entry of the group, for the mills which can not plunge
+								if (t->type() == GraphicType::CamPocket && !g->is_torch())
+								{
+									params.entry = (EntryMode)g->pocket_entry();
+									params.entry_angle = g->entry_angle();
+									Pocket* pocket = (Pocket*)t;
+									if (params.entry == EntryMode::Helix && find_helix_center(pocket->boundaries(), c[0].point, t->radius(), g->helix_radius(), params.helix_center))
+									{
+										params.helix_radius = g->helix_radius();
+										params.helix_cw = !pocket->climb();
+									}
+								}
 								if (item->toolpath->type() == GraphicType::CamVCarve)
 									output += cut_carving(*this, c, g->origin(), params);
 								else

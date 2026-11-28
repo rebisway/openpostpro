@@ -93,6 +93,8 @@ public:
 	void refresh(TreeCurve* value) override;
 	void scaled() override;
 	std::vector<Curve> coordinates() override;
+	// the contours of the shapes of the pocket (outlines and islands), as lines
+	std::vector<std::vector<glm::vec2>> boundaries();
 	size_t final_count() override { return _final_count; }
 
 	void properties() override;
