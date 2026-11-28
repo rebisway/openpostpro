@@ -186,6 +186,13 @@ private:
 	void cad_array(int columns, int rows, float dx, float dy);
 	void draw_array();
 	void construct_shape();
+	// rectangle tool: a click gives the lower left corner, a window asks the width and the length, the rectangle is a block of 4 lines
+	bool _display_rectangle = false;
+	glm::vec2 _rectangle_corner = glm::vec2(0, 0);
+	float _rectangle_width = 100.0f;
+	float _rectangle_length = 50.0f;
+	void draw_rectangle();
+	void cad_rectangle(glm::vec2 corner, float width, float length);
 	void remove(std::vector<Shape*> shapes);
 	void add(std::vector<Shape*> shapes);
 	bool are_shapes_connected(Shape* s1, Shape* s2, float precision, bool reverse=false);

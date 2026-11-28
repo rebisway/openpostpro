@@ -87,6 +87,7 @@ ModCad::ModCad(Window* window) : Module(window)
 	_textures["CAD_ARC"] = _render->load_texture("arc.png");
 	_textures["CAD_ELLIPSE"] = _render->load_texture("ellipse.png");
 	_textures["CAD_POLYLINE"] = _render->load_texture("polyline.png");
+	_textures["CAD_RECTANGLE"] = _render->load_texture("rectangle.png");
 	_textures["CAD_TEXT"] = _render->load_texture("text.png");
 	_textures["CAD_ORIGIN"] = _render->load_texture("origin.png");
 	_textures["CAD_OFFSET"] = _render->load_texture("cad-offset.png");
@@ -645,6 +646,12 @@ void ModCad::left_button_down() {
 	else if (_cad_creation == GraphicType::CadCut)
 	{
 		cad_cut(_last_mouse_pos, _magnet_point);
+	}
+	else if (_cad_creation == GraphicType::CadRectangle)
+	{
+		// the point is taken, the sizes are asked: another click while the window is open moves the corner
+		_rectangle_corner = _magnet_point;
+		_display_rectangle = true;
 	}
 	else if (_cad_creation != GraphicType::None && _cad_creation != GraphicType::CadSymmetry && _cad_creation != GraphicType::CadRotation)
 	{
@@ -1781,6 +1788,14 @@ void ModCad::render_GUI()
 		_display_poly_box = true;
 		_btn_pos = ImGui::GetCursorScreenPos();
 	}
+	if (set_shortcut("CAD_RECTANGLE", ImVec2(20, 20)))
+	{
+		reset_display_boxes();
+		unselect();
+		if (_construction_shape != nullptr) delete _construction_shape;
+		_construction_shape = nullptr;	// the rectangle is created by its window
+		_cad_creation = GraphicType::CadRectangle;
+	}
 	if (set_shortcut("CAD_TEXT", ImVec2(20, 20)))
 	{
 		reset_display_boxes();
@@ -2038,6 +2053,7 @@ void ModCad::render_GUI()
 	_machines_window.draw(_document);
 	draw_nesting();
 	draw_array();
+	draw_rectangle();
 	draw_machine();
 	draw_link_hint();
 
@@ -2173,6 +2189,14 @@ void ModCad::render_GUI()
 	ImGui::Text("(%0.3f;%0.3f), zoom %f", p.x, p.y, _camera->scale());
 	ImGui::SameLine();
 	if (!Logger::trace().empty()) ImGui::Text("Trace: %s", Logger::trace().c_str()); // display trace content
+	// the current layer, at the right of the bar and written with its colour
+	if (Layer* layer = _document->current_layer())
+	{
+		const std::string name = layer->name();
+		const glm::vec4 color = layer->color();
+		ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::CalcTextSize(name.c_str()).x - ImGui::GetStyle().WindowPadding.x);
+		ImGui::TextColored(ImVec4(color.r, color.g, color.b, 1.0f), "%s", name.c_str());
+	}
 	ImGui::End();
 }
 
@@ -5268,6 +5292,65 @@ void ModCad::draw_array()
 	if (cancel)
 		_display_array = false;
 	ImGui::End();
+}
+
+void ModCad::draw_rectangle()
+{
+	// the window goes with the tool: a right click or another tool closes it
+	if (_cad_creation != GraphicType::CadRectangle)
+		_display_rectangle = false;
+	if (!_display_rectangle)
+		return;
+	ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+	if (!ImGui::Begin((Lang::t("CAD_RECTANGLE") + "###RECTANGLE_WINDOW").c_str(), &_display_rectangle, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse))
+	{
+		ImGui::End();
+		return;
+	}
+	ImGui::Text("X %.3f   Y %.3f", _rectangle_corner.x, _rectangle_corner.y);
+	if (ImGui::IsWindowAppearing())
+		ImGui::SetKeyboardFocusHere();
+	ImGui::InputFloat(Lang::l("RECTANGLE_WIDTH"), &_rectangle_width, 0, 0, "%.3f");
+	ImGui::InputFloat(Lang::l("RECTANGLE_LENGTH"), &_rectangle_length, 0, 0, "%.3f");
+	bool run, cancel;
+	nest_buttons(Lang::l("BTN_OK"), Lang::l("BTN_CANCEL"), run, cancel);
+	// a flat rectangle is not created
+	if (run && glm::abs(_rectangle_width) >= 0.0001f && glm::abs(_rectangle_length) >= 0.0001f)
+	{
+		cad_rectangle(_rectangle_corner, _rectangle_width, _rectangle_length);
+		_display_rectangle = false;
+	}
+	if (cancel)
+		_display_rectangle = false;
+	ImGui::End();
+}
+
+// four lines from the corner (a negative size goes to the left or downwards), gathered in a block
+void ModCad::cad_rectangle(glm::vec2 corner, float width, float length)
+{
+	const glm::vec2 points[4] = { corner, corner + glm::vec2(width, 0), corner + glm::vec2(width, length), corner + glm::vec2(0, length) };
+
+	auto names = _document->blocks();
+	std::string name;
+	for (int i = 1; name.empty() || std::find(names.begin(), names.end(), name) != names.end(); i++)
+		name = Lang::t("CAD_RECTANGLE") + "_" + std::to_string(i);
+
+	std::vector<Graphic*> created;
+	History::begin_undo_record();
+	for (int i = 0; i < 4; i++)
+	{
+		Line* line = new Line(_render);
+		line->set(points[i], points[(i + 1) % 4]);
+		line->done(true);
+		line->compute();
+		_document->current_layer()->add(line);
+		_document->block_set(line, name);
+		History::undo(HistoryActionType::Add, line->write());
+		created.push_back(line);
+	}
+	History::end_undo_record();
+	_document->unselect_all();
+	_document->select(created);
 }
 
 // the parts and the options of the window, as the calculation wants them

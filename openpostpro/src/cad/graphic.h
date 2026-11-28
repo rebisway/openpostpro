@@ -81,6 +81,7 @@ enum class GraphicType
 	CadRChamfer   = 307,
 	CadExtend     = 308,
 	CadCut        = 309,
+	CadRectangle  = 310,
 	CamStartpoint = 401,
 	CamTab		  = 402
 };
