@@ -22,6 +22,8 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <memory>
+#include "shape_font.h"
 #include <geometry.h>
 #include <ft2build.h>
 #include FT_FREETYPE_H
@@ -67,6 +69,8 @@ public:
 	void move(glm::vec2 point);
 
 	void extract(FT_Face& face, unsigned int character, float height);
+	// a character of a shape font: only its sizes are kept in the glyph
+	void sizes(int height, int advance) { _height = height; _horiAdvance = advance; }
 
 	static int move_to(const FT_Vector* to, void* user);
 	static int line_to(const FT_Vector* to, void* user);
@@ -88,6 +92,12 @@ private:
 	int _error = 0;
 
 	float _height;
+
+	// a shape font (.shp, .shx): single line characters, FreeType is not used
+	std::unique_ptr<ShapeFont> _shape;
+	mutable float _shape_scale = 1.0f;	// of the last text which was asked
+	float shape_advance(unsigned int character, float scale) const;
+	std::vector<std::vector<glm::vec2>> shape_text(const std::string& text, std::vector<int>* indices, std::vector<geometry::rectangle>* bounds, float height, float inter_char) const;
 
 public:
 	std::string family() { return _family; }

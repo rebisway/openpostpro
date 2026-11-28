@@ -42,6 +42,15 @@ Font::Font(std::string family, std::string path, bool bold, bool italic, int ind
 	_bold = bold;
 	_italic = italic;
 
+	if (ShapeFont::is_shape_file(path))
+	{
+		_shape = std::make_unique<ShapeFont>();
+		if (!_shape->load(path))
+			throw "not a shape font";
+		_height = 0;
+		return;
+	}
+
 	if (_library == nullptr)
 	{
 		_library = new FT_Library();
@@ -62,7 +71,8 @@ Font::Font(std::string family, std::string path, bool bold, bool italic, int ind
 
 Font::~Font()
 {
-	FT_Done_Face(*_face);
+	if (_face != nullptr)
+		FT_Done_Face(*_face);
 	delete _face;
 
 	//FT_Done_FreeType(*_library),
@@ -77,6 +87,11 @@ Font::~Font()
 std::vector<unsigned int> Font::list_codes(const std::string& path, int index)
 {
 	std::vector<unsigned int> result;
+	if (ShapeFont::is_shape_file(path))
+	{
+		ShapeFont shape;
+		return shape.load(path) ? shape.codes() : result;
+	}
 	if (_library == nullptr)
 	{
 		_library = new FT_Library();
@@ -102,6 +117,37 @@ bool Font::render_cells(const std::string& path, int index, const std::vector<un
 {
 	width = height = 16 * cell;
 	rgba.assign((size_t)width * height * 4, 0);
+	if (ShapeFont::is_shape_file(path))
+	{
+		// the strokes are drawn as dots close enough to make a line, on the same base line as the other fonts
+		ShapeFont shape;
+		if (!shape.load(path))
+			return false;
+		const float scale = cell * 0.6f / (shape.above() + shape.below());
+		for (int i = 0; i < 256 && i < (int)cells.size(); i++)
+		{
+			if (cells[i] == 0xFFFFFFFFu || !shape.has(cells[i]))
+				continue;
+			const ShapeFont::Character c = shape.character(cells[i]);
+			const int cell_x = (i % 16) * cell, cell_y = (i / 16) * cell;
+			const float origin_x = cell_x + (cell - c.advance.x * scale) / 2, origin_y = cell_y + cell * 0.75f;
+			for (const auto& stroke : c.strokes)
+				for (size_t k = 1; k < stroke.size(); k++)
+				{
+					const int steps = 1 + (int)(glm::distance(stroke[k - 1], stroke[k]) * scale * 2);
+					for (int s = 0; s <= steps; s++)
+					{
+						const glm::vec2 q = glm::mix(stroke[k - 1], stroke[k], (float)s / steps);
+						const int x = (int)(origin_x + q.x * scale), y = (int)(origin_y - q.y * scale);
+						if (x < cell_x || x >= cell_x + cell || y < cell_y || y >= cell_y + cell)
+							continue;
+						unsigned char* pixel = &rgba[((size_t)y * width + x) * 4];
+						pixel[0] = pixel[1] = pixel[2] = pixel[3] = 255;
+					}
+				}
+		}
+		return true;
+	}
 	if (_library == nullptr)
 	{
 		_library = new FT_Library();
@@ -154,6 +200,19 @@ Glyph* Font::get_glyph(unsigned int character)
 	if (index == _glyphs.end()) {
 		Glyph* g = new Glyph();
 		_glyphs[character] = g;
+		// the height of a letter is asked to place a text on a curve: for a shape font it is in the units of the height 'above + below'
+		if (_shape != nullptr)
+		{
+			float low = 0, high = 0;
+			const ShapeFont::Character c = _shape->character(character);
+			for (const auto& stroke : c.strokes)
+				for (glm::vec2 q : stroke)
+				{
+					low = glm::min(low, q.y);
+					high = glm::max(high, q.y);
+				}
+			g->sizes((int)((high - low) * _shape_scale), (int)(c.advance.x * _shape_scale));
+		}
 		return g;
 	}
 	else {
@@ -169,8 +228,61 @@ std::vector<std::vector<glm::vec2>> Font::get_glyph_coordinates(unsigned int cha
 	return g->contours();
 }
 
+float Font::shape_advance(unsigned int character, float scale) const
+{
+	// a character which the font does not have leaves the place of a space
+	const unsigned int code = _shape->has(character) ? character : 32;
+	const float advance = _shape->has(code) ? _shape->character(code).advance.x : _shape->above() * 0.6f;
+	return advance * scale;
+}
+
+// the text of a shape font: the strokes, and as for the other fonts, the last stroke of each character (-1: none) or its box
+std::vector<std::vector<glm::vec2>> Font::shape_text(const std::string& text, std::vector<int>* indices, std::vector<geometry::rectangle>* bounds, float height, float inter_char) const
+{
+	std::u32string wc = stringex::to_utf32(text);
+	if (wc.empty())
+		wc.push_back(0);
+	const float scale = height / (_shape->above() + _shape->below());
+	_shape_scale = scale;
+
+	std::vector<std::vector<glm::vec2>> result;
+	float advance = 0, line = 0;
+	for (char32_t c : wc)
+	{
+		const float from = advance;
+		const size_t count = result.size();
+		if (c > 31)
+		{
+			if (indices != nullptr)
+				for (const auto& stroke : _shape->character(c).strokes)
+				{
+					result.push_back(stroke);
+					for (glm::vec2& q : result.back())
+						q = q * scale + glm::vec2(advance, line);
+				}
+			advance += shape_advance(c, scale) + inter_char;
+		}
+		if (indices != nullptr)
+			indices->push_back(result.size() > count ? (int)result.size() - 1 : -1);
+		if (bounds != nullptr)
+			bounds->push_back(geometry::rectangle(from, height, advance, 0));
+		if (c == '\n')
+		{
+			advance = 0;
+			line -= height * 1.4f;
+		}
+	}
+	return result;
+}
+
 std::vector<std::vector<glm::vec2>> Font::get_text_coordinates(std::string text, std::vector<int>& indices, float height, float inter_char)
 {
+	if (_shape != nullptr)
+	{
+		indices.clear();
+		return shape_text(text, &indices, nullptr, height, inter_char);
+	}
+
 	std::u32string wc = stringex::to_utf32(text);
 	if (wc.empty())
 		wc.push_back(0);
@@ -235,6 +347,11 @@ std::vector<std::vector<glm::vec2>> Font::get_text_coordinates(std::string text,
 std::vector<geometry::rectangle> Font::get_text_bounds(std::string text, float height, float inter_char)
 {
 	std::vector<geometry::rectangle> result;
+	if (_shape != nullptr)
+	{
+		shape_text(text, nullptr, &result, height, inter_char);
+		return result;
+	}
 
 	// one rectangle for each character (a code point), not for each byte of its UTF-8 form
 	std::u32string wc = stringex::to_utf32(text);
@@ -285,6 +402,9 @@ std::vector<geometry::rectangle> Font::get_text_bounds(std::string text, float h
 
 glm::vec2 Font::get_face_size(float height)
 {
+	if (_shape != nullptr)
+		return glm::vec2(height, height);
+
 	auto scale = height / (float)((*_face)->bbox.yMax - (*_face)->bbox.yMin);
 	auto width = scale * (float)((*_face)->bbox.xMax - (*_face)->bbox.xMin);
 
@@ -555,6 +675,23 @@ namespace environment
 #endif
 		}
 
+		// the family of a shape font has the name of its file, with the extension: it is not mistaken for a font of the system
+		void scan_shapes(const std::string& folder, FontList& list)
+		{
+			std::error_code error;
+			for (const auto& entry : std::filesystem::directory_iterator(folder, error))
+			{
+				const std::string path = entry.path().string();
+				ShapeFont shape;
+				if (!entry.is_regular_file(error) || !ShapeFont::is_shape_file(path) || !shape.load(path))
+					continue;
+				const std::string name = entry.path().filename().string();
+				FontFamily& family = list.families[name];
+				family.name = name;
+				family.regular_path = path;
+			}
+		}
+
 		const FontList& font_list()
 		{
 			static FontList list;
@@ -566,6 +703,7 @@ namespace environment
 				for (const std::string& folder : font_folders())
 					scan(library, folder, list);
 				FT_Done_FreeType(library);
+				scan_shapes(combine_path(application_path(), "fonts"), list);
 			});
 			return list;
 		}

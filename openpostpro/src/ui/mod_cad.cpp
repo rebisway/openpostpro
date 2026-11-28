@@ -4077,12 +4077,14 @@ TreeCurve* ModCad::cad_tree()
 		{
 			shapes[0]->tag(tag);
 			auto coordinates = ((Text*)shapes[0])->coordinates();
-			if (coordinates.size() > 2)
+			if (!coordinates.empty())
 			{
 				for (std::vector<glm::vec2> points : coordinates)
 				{
 					Curve c = cad::to_curve(points);
-					c.close();
+					// the strokes of a shape font are open: only a contour which comes back to its start is closed
+					if (points.size() > 2 && glm::distance(points.front(), points.back()) < 0.001f)
+						c.close();
 					c.tag(tag);
 					c.reference(shapes.front()->id());
 					if (c.size() > 1)
