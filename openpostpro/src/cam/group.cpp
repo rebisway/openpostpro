@@ -645,15 +645,17 @@ void Group::ui()
 			ImGui::TableSetColumnIndex(1);
 			float fillet = ramp_fillet();
 			bool automatic = ramp_fillet_auto();
-			// the field leaves the place of the box "Auto"
-			ImGui::SetNextItemWidth(-(ImGui::GetFrameHeight() + ImGui::CalcTextSize("Auto").x + 2 * ImGui::GetStyle().ItemSpacing.x));
+			// the box of the automatic value comes first, without text (the column is narrow): its name is in the tooltip
+			if (ImGui::Checkbox("##GROUP_RAMP_FILLET_AUTO", &automatic))
+				ramp_fillet_auto(automatic);
+			if (ImGui::IsItemHovered())
+				ImGui::SetTooltip("Auto");
+			ImGui::SameLine();
+			ImGui::SetNextItemWidth(-FLT_MIN);
 			ImGui::BeginDisabled(automatic);
 			if (ImGui::InputFloat("##GROUP_RAMP_FILLET", &fillet, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
 				ramp_fillet(fillet);
 			ImGui::EndDisabled();
-			ImGui::SameLine();
-			if (ImGui::Checkbox("Auto##GROUP_RAMP_FILLET_AUTO", &automatic))
-				ramp_fillet_auto(automatic);
 		}
 	}
 
