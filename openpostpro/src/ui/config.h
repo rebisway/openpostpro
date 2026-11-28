@@ -51,6 +51,7 @@ public:
 	bool use_grid = false;
 	float inc_grid = 10;
 	bool show_decoration = false;
+	bool show_measures = false;	// the floating window of the measures of the selection
 	bool show_point_as_cross = false;
 	bool show_cam_arrow = true;
 	bool show_cam_start = true;

@@ -50,6 +50,7 @@ void Config::read()
 	use_grid = _ini.get_bool(_section, "UseGrid", false);
 	inc_grid = _ini.get_float(_section, "IncGrid", 10);
 	show_decoration = _ini.get_bool(_section, "ShowDecoration", false);
+	show_measures = _ini.get_bool(_section, "ShowMeasures", false);
 	show_point_as_cross = _ini.get_bool(_section, "ShowPointAsCross", false);
 	show_cam_arrow = _ini.get_bool(_section, "ShowCamArrow", true);
 	show_cam_start = _ini.get_bool(_section, "ShowCamStart", true);
@@ -100,6 +101,7 @@ void Config::write()
 	_ini.set(_section, "UseGrid", use_grid);
 	_ini.set(_section, "IncGrid", inc_grid);
 	_ini.set(_section, "ShowDecoration", show_decoration);
+	_ini.set(_section, "ShowMeasures", show_measures);
 	_ini.set(_section, "ShowPointAsCross", show_point_as_cross);
 	_ini.set(_section, "ShowCamArrow", show_cam_arrow);
 	_ini.set(_section, "ShowCamStart", show_cam_start);

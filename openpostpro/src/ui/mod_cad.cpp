@@ -606,9 +606,9 @@ void ModCad::selection_measure()
 
 void ModCad::draw_selection_info()
 {
-	const std::vector<Graphic*>& selected = _document->selected();
-	if (selected.empty())
+	if (!config.show_measures)
 		return;
+	const std::vector<Graphic*>& selected = _document->selected();
 
 	// a big selection is only measured when it is asked: reading all its segments again and again would slow the display
 	size_t weight = 0;
@@ -617,9 +617,11 @@ void ModCad::draw_selection_info()
 	const bool changed = _selection_measured != selected;
 	const bool heavy = weight > 3000;
 
-	const std::string title = selected.size() > 1 ? Lang::t("SEL_INFO") + " (" + std::to_string(selected.size()) + ")###OBJECT" : std::string("###OBJECT");
-	ImGui::Begin(title.c_str());
-	if (ImGui::CollapsingHeader(Lang::l("SEL_INFO"), selected.size() > 1 ? ImGuiTreeNodeFlags_DefaultOpen : 0))
+	// the place of the first display: at the right of the drawing, then where the user left it
+	ImGui::SetNextWindowPos(ImVec2(_width - 360.0f, 110.0f), ImGuiCond_FirstUseEver);
+	// a minimum size: the title stays readable when there is nothing to measure
+	ImGui::SetNextWindowSizeConstraints(ImVec2(260.0f, 70.0f), ImVec2(FLT_MAX, FLT_MAX));
+	if (ImGui::Begin((Lang::t("SEL_INFO") + "###MEASURES").c_str(), &config.show_measures, ImGuiWindowFlags_AlwaysAutoResize))
 	{
 		if (changed && heavy)
 		{
@@ -639,7 +641,11 @@ void ModCad::draw_selection_info()
 		}
 
 		const SelectionInfo& info = _selection_info;
-		if (_selection_measured == selected && ImGui::BeginTable("##SELECTION_INFO", 2, ImGuiTableFlags_SizingFixedFit))
+		// nothing selected, or only things without measure (a layer, an empty operation)
+		const bool measured = !selected.empty() && _selection_measured == selected;
+		if (selected.empty() || (measured && info.shapes == 0 && info.toolpaths == 0))
+			ImGui::TextUnformatted(Lang::l("SEL_NONE"));
+		else if (measured && ImGui::BeginTable("##SELECTION_INFO", 2, ImGuiTableFlags_SizingFixedFit))
 		{
 			auto row = [](const char* key, const char* format, auto... values)
 			{
@@ -2381,10 +2387,6 @@ void ModCad::render_GUI()
 			_display_delete_group = false;
 	}
 
-	// the measures of several elements come first, those of a single one after its properties
-	if (_document->selected().size() > 1)
-		draw_selection_info();
-
 	// display the properties of selected element
 	for (Graphic* graphic : _document->selected())
 	{
@@ -2397,8 +2399,7 @@ void ModCad::render_GUI()
 			ImGui::EndDisabled();
 	}
 
-	if (_document->selected().size() == 1)
-		draw_selection_info();
+	draw_selection_info();
 
 	_window->pop_font();
 
@@ -2756,6 +2757,8 @@ void ModCad::render_display_menu()
 		config.use_grid = !config.use_grid;
 		updateGrid();
 	}
+	if (ImGui::MenuItem(Lang::l("DISPLAY_MEASURES"), NULL, config.show_measures))
+		config.show_measures = !config.show_measures;
 	ImGui::Separator();
 	if (ImGui::MenuItem(Lang::l("DISPLAY_TOOLPATHS"), NULL, _document->show_toolpaths()))
 		_document->show_toolpaths(!_document->show_toolpaths());

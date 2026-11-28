@@ -193,7 +193,7 @@ private:
 	float _rectangle_length = 50.0f;
 	void draw_rectangle();
 
-	// measures of the selection, shown in the properties window
+	// measures of the selection, shown in a floating window (menu Display)
 	struct SelectionInfo
 	{
 		int shapes = 0;
