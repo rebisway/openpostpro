@@ -22,6 +22,7 @@
 #include <feeds.h>
 #include <machine.h>
 #include <cut_path.h>
+#include <vcarve.h>
 #include <stringex.h>
 #include <environment.h>
 #include <filesystem>
@@ -435,6 +436,73 @@ int main()
 			if (call.kind == 'L')
 				m.push_back(call);
 		CHECK(m.size() == 3 && near(m[0].to.z, 1) && near(m[1].to.z, -1) && near(m[2].to.z, 0), "the surface at 1, the pass at -1");
+	}
+
+	std::puts("V carving: the three modes on a rectangle of 60 x 20, 90 degrees, 3 deep");
+	{
+		Curve outline;
+		for (auto p : { glm::vec2(0, 0), glm::vec2(60, 0), glm::vec2(60, 20), glm::vec2(0, 20), glm::vec2(0, 0) })
+			outline.add(p);
+		std::vector<Curve> curves = { outline };
+		TreeCurve* tree = new TreeCurve(curves);
+		tree->sort();
+		tree->cw_alter();
+		VCarve v(&renderer);
+		v.tree(tree);
+		v.max_depth(3);
+		v.floor_step(1);
+		v.radius(2);
+		// the smallest distance to the sides and the heights of the toolpath
+		auto measure = [&](float& nearest, float& deepest, float& highest, int& lines)
+		{
+			nearest = 1000; deepest = 0; highest = -1000; lines = 0;
+			for (Curve& c : v.coordinates())
+			{
+				lines++;
+				for (const Segment& s : c)
+				{
+					const float d = (std::min)({ s.point.x, 60 - s.point.x, s.point.y, 20 - s.point.y });
+					if (s.depth < -2.999f)
+						nearest = (std::min)(nearest, d);
+					deepest = (std::min)(deepest, s.depth);
+					highest = (std::max)(highest, s.depth);
+				}
+			}
+		};
+		float nearest, deepest, highest;
+		int complete, contours, bottom;
+		v.mode(VCarveMode::Complete);
+		v.calculate();
+		measure(nearest, deepest, highest, complete);
+		CHECK(near(deepest, -3) && highest > -0.2f && std::fabs(nearest - 3) < 0.1f, "full: from the corners to the maximum depth, the walls at 3 of the sides");
+		v.mode(VCarveMode::Contours);
+		v.calculate();
+		measure(nearest, deepest, highest, contours);
+		CHECK(near(deepest, -3) && highest > -0.2f && contours < complete && std::fabs(nearest - 3) < 0.1f, "contours: the walls without the lines of the bottom");
+		v.mode(VCarveMode::FlatBottom);
+		v.calculate();
+		measure(nearest, deepest, highest, bottom);
+		CHECK(bottom > 0 && near(deepest, -3) && near(highest, -3) && std::fabs(nearest - 5) < 0.1f, "flat bottom: flat, the center of the mill at its radius of the foot of the walls");
+		VCarve again(&renderer);
+		again.read(v.write());
+		CHECK(again.mode() == VCarveMode::FlatBottom && near(again.max_depth(), 3) && near(again.floor_step(), 1), "the mode is saved");
+		// the V cutter and the depth of the operation are followed
+		Group operation(&renderer);
+		operation.depth(-3);
+		VCarve* linked = new VCarve(&renderer);
+		linked->radius(2);
+		operation.add(linked);
+		Tool cutter;
+		cutter.tip = TipShape::Cone; cutter.angle = 45; cutter.tip_diameter = 0.5f; cutter.diameter = 12;
+		operation.apply_tool(cutter);
+		operation.depth(-6);
+		CHECK(near(linked->angle(), 45) && near(linked->tip(), 0.5f) && near(linked->max_depth(), 6), "the V carving takes the cutter and the depth of its operation");
+		Tool straight;
+		operation.apply_tool(straight);
+		CHECK(near(linked->angle(), 45), "a straight mill does not change the angle");
+		v.radius(20);
+		v.calculate();
+		CHECK(v.coordinates().empty(), "a mill too wide has nothing to do");
 	}
 
 	std::puts("ramps at the ends of an open line");

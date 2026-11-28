@@ -25,12 +25,24 @@
 #define _VCARVE_H
 
 #include "toolpath.h"
+#include "tool.h"
 #include <lang.h>
+#include "stringex.h"
 #include <medial_axis.h>
+
+// What the toolpath does: everything with the V cutter; the V cutter on the strokes and the walls only, the flat bottom being left
+// to another toolpath; the flat bottom with a straight mill (its radius is the one of the operation).
+enum class VCarveMode
+{
+	Complete,
+	Contours,
+	FlatBottom
+};
 
 class VCarve : public Toolpath
 {
 private:
+	VCarveMode _mode = VCarveMode::Complete;
 	float _angle = 90;		// included angle of the cutter, in degrees
 	float _tip = 0;			// diameter of the flat at its point
 	float _step = 0;		// distance between the points of the contours (precision); 0: from the size of the drawing
@@ -76,15 +88,44 @@ public:
 	float step() { return _step; }
 	void step(float value) { _step = (std::max)(0.0f, value); compute(); }
 
+	VCarveMode mode() { return _mode; }
+	void mode(VCarveMode value) { _mode = value; compute(); }
+
 	float max_depth() { return _max_depth; }
 	void max_depth(float value) { _max_depth = (std::max)(0.0f, value); compute(); }
 	float floor_step() { return _floor; }
 	void floor_step(float value) { _floor = (std::max)(0.0f, value); compute(); }
 
+	// the V cutter chosen in the operation gives its shape (the angle of a flat bottom is the one of the walls: a straight mill
+	// does not change it)
+	void tool_changed(const Tool& tool) override
+	{
+		if (_mode == VCarveMode::FlatBottom || tool.tip != TipShape::Cone)
+			return;
+		_angle = glm::clamp(tool.angle, 1.0f, 179.0f);
+		_tip = (std::max)(0.0f, tool.tip_diameter);
+		if (_mode == VCarveMode::Complete)
+			_floor = _tip * 0.8f;
+		compute();
+	}
+
+	// the carving goes down to the depth of the operation
+	void depth_changed(float depth) override
+	{
+		_max_depth = (std::max)(0.0f, depth);
+		compute();
+	}
+
 	// the half width of a stroke from which the cutter is at the maximum depth
 	float limit_radius() const
 	{
-		return _tip / 2 + _max_depth * std::tan(_angle * 3.14159265359f / 360);
+		return _tip / 2 + wall_width();
+	}
+
+	// the width of the sloped wall seen from above: the flat bottom starts at this distance of the contours
+	float wall_width() const
+	{
+		return _max_depth * std::tan(_angle * 3.14159265359f / 360);
 	}
 
 	// the depth (negative, from the surface) where the cutter touches both sides of a stroke of half width `radius`
@@ -133,6 +174,36 @@ public:
 
 		// the branches are smoothed and lightened, then chained: the tool comes back along a carved line (up to a twentieth of the
 		// drawing) instead of going up
+		if (_mode == VCarveMode::FlatBottom)
+		{
+			// the straight mill clears what is further from the contours than the walls: its center stays at its radius of them,
+			// lines every `floor step` (its radius by default) up to the middle of the widest places
+			if (_max_depth <= 0 || _radius <= 0)
+				return;
+			const medial::Field field(contours, (std::max)(step, extent / 1500));
+			const float first = wall_width() + _radius;
+			const float apart = _floor > 0 ? (std::min)(_floor, _radius * 1.8f) : _radius;
+			std::vector<medial::Branch> lines;
+			for (int k = 0; k < 2000 && first + k * apart < field.biggest(); k++)
+			{
+				const auto ring = field.lines(first + k * apart);
+				lines.insert(lines.end(), ring.begin(), ring.end());
+			}
+			for (const medial::Branch& line : medial::refine(lines, step * 0.15f, [](float) { return 0.0f; }))
+			{
+				Curve c;
+				for (const medial::Point& p : line)
+				{
+					Segment s(p.position);
+					s.depth = -_max_depth;
+					c.push_back(s);
+				}
+				if (c.size() > 1)
+					_computed.push_back(c);
+			}
+			return;
+		}
+
 		auto height = [this](float radius) { return depth_of(radius); };
 		auto branches = medial::refine(medial::axis(contours, step), step * 0.15f, height);
 		std::vector<medial::Branch> bottom;
@@ -144,7 +215,7 @@ public:
 			branches = medial::below(branches, limit);
 			const medial::Field field(contours, (std::max)(step, extent / 1500));
 			bottom = field.lines(limit);
-			if (_floor > 0)
+			if (_mode == VCarveMode::Complete && _floor > 0)
 				for (int k = 1; k < 2000 && limit + k * _floor < field.biggest(); k++)
 				{
 					const auto ring = field.lines(limit + k * _floor);
@@ -190,16 +261,22 @@ public:
 
 	void properties() override
 	{
+		int index = (int)_mode;
+		if (property_combo(Lang::l("MODE"), "##VC_MODE", index, { Lang::t("VCARVE_COMPLETE"), Lang::t("VCARVE_CONTOURS"), Lang::t("VCARVE_BOTTOM") }))
+			modify([&] { mode((VCarveMode)index); });
 		float a = _angle;
 		if (property_float(Lang::l("SIM_ANGLE"), "##VC_ANGLE", a))
 			modify([&] { angle(a); });
-		float t = _tip;
-		if (property_float(Lang::l("TOOL_TIP_DIAMETER"), "##VC_TIP", t))
-			modify([&] { tip(t); });
+		if (_mode != VCarveMode::FlatBottom)
+		{
+			float t = _tip;
+			if (property_float(Lang::l("TOOL_TIP_DIAMETER"), "##VC_TIP", t))
+				modify([&] { tip(t); });
+		}
 		float d = _max_depth;
 		if (property_float(Lang::l("VCARVE_MAX_DEPTH"), "##VC_DEPTH", d))
 			modify([&] { max_depth(d); });
-		if (_max_depth > 0)
+		if (_mode == VCarveMode::FlatBottom || (_mode == VCarveMode::Complete && _max_depth > 0))
 		{
 			float f = _floor;
 			if (property_float(Lang::l("VCARVE_FLOOR"), "##VC_FLOOR", f))
@@ -223,7 +300,8 @@ public:
 			WF(_tip) +
 			WF(_step) +
 			WF(_max_depth) +
-			WF(_floor);
+			WF(_floor) +
+			WN((int)_mode);
 
 		auto ref = references();
 		result += WS(std::string("[#REF_IDS#]"));
@@ -263,6 +341,13 @@ public:
 		{
 			RF(_max_depth, 9);
 			RF(_floor, 10);
+		}
+		_mode = VCarveMode::Complete;
+		if (data.size() > 11 && data[9] != "[#REF_IDS#]" && data[11] != "[#REF_IDS#]")
+		{
+			const int m = std::stoi(data[11]);
+			if (m >= 0 && m <= (int)VCarveMode::FlatBottom)
+				_mode = (VCarveMode)m;
 		}
 
 		for (size_t i = 0; i < data.size(); i++)

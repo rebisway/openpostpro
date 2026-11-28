@@ -114,10 +114,10 @@ public:
 	void pass(float value) { _pass = value; }
 	
 	float origin() { return _origin; }
-	void origin(float value) { _origin = value; }
+	void origin(float value);
 
 	float depth() { return _depth; }
-	void depth(float value) { _depth = value; }
+	void depth(float value);
 
 	std::string pre_command() { return _pre_command; }
 	void pre_command(std::string value) { _pre_command = value; }

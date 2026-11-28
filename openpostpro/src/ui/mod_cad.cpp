@@ -2170,7 +2170,8 @@ void ModCad::render_GUI()
 	if (set_shortcut("CAM_VCARVE", ImVec2(20, 20), false, mill))
 	{
 		reset_display_boxes();
-		cam_vcarve();
+		_btn_pos = ImGui::GetCursorScreenPos();
+		_display_vcarve_box = true;
 	}
 	ImGui::End();
 
@@ -2297,6 +2298,24 @@ void ModCad::render_GUI()
 		{
 			cam_pocket((PocketMode)selected_item);
 			_display_pocket_box = false;
+			_display_vcarve_box = false;
+		}
+		ImGui::End();
+	}
+
+	if (_display_vcarve_box)
+	{
+		ImGui::SetNextWindowPos(ImVec2(_btn_pos.x - _last_size.x - 5.0f, _btn_pos.y));
+		ImGui::Begin("##VCARVE_BOX_SELECTION", 0, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize);
+		_last_size = ImGui::GetWindowSize();
+
+		const char* items[]{ Lang::l("VCARVE_COMPLETE"), Lang::l("VCARVE_CONTOURS"), Lang::l("VCARVE_BOTTOM") };
+		int selected_item = -1;
+		ImGui::SetNextItemWidth(220.0f);
+		if (ImGui::ListBox("##VCARVE_LIST", &selected_item, items, IM_ARRAYSIZE(items)))
+		{
+			cam_vcarve((VCarveMode)selected_item);
+			_display_vcarve_box = false;
 		}
 		ImGui::End();
 	}
@@ -2729,8 +2748,16 @@ void ModCad::render_menu()
 				cam_pocket(PocketMode::Spiral);
 			ImGui::EndMenu();
 		}
-		if (ImGui::MenuItem(Lang::l("CAM_VCARVE"), nullptr, false, mill))
-			cam_vcarve();
+		if (ImGui::BeginMenu(Lang::l("CAM_VCARVE"), mill))
+		{
+			if (ImGui::MenuItem(Lang::l("VCARVE_COMPLETE")))
+				cam_vcarve(VCarveMode::Complete);
+			if (ImGui::MenuItem(Lang::l("VCARVE_CONTOURS")))
+				cam_vcarve(VCarveMode::Contours);
+			if (ImGui::MenuItem(Lang::l("VCARVE_BOTTOM")))
+				cam_vcarve(VCarveMode::FlatBottom);
+			ImGui::EndMenu();
+		}
 		ImGui::Separator();
 		if (ImGui::MenuItem(Lang::l("WORKSHOP_COMPENSATION")))
 		{
@@ -6173,7 +6200,7 @@ void ModCad::cam_offset(bool interior)
 }
 
 // one V carving of all the closed contours of the selection
-void ModCad::cam_vcarve()
+void ModCad::cam_vcarve(VCarveMode mode)
 {
 	if (get_selection().empty() || _document->selected().empty() || !_document->selected()[0]->shape())
 	{
@@ -6188,25 +6215,44 @@ void ModCad::cam_vcarve()
 	Group* group = _document->current_group();
 	carving->radius(group->tool_radius());
 	carving->cw(group->cw());
-	// the cutter of the operation, when it is a V cutter of the table of the tools
-	const Tool* tool = tool_table().find(group->tool_number());
-	if (tool != nullptr && tool->tip == TipShape::Cone)
-	{
-		carving->angle(tool->angle);
-		carving->tip(tool->tip_diameter);
-	}
-	else
-		Logger::log("Warning: V carving without a V cutter in the operation, an angle of 90 degrees is taken (see the properties)");
-	// the depth of the operation is the maximum of the carving; a cutter with a flat point can clear the flat bottom
+	// the depth of the operation is the maximum of the carving
 	if (group->origin() > group->depth())
 		carving->max_depth(group->origin() - group->depth());
-	carving->floor_step(carving->tip() * 0.8f);
+	if (mode == VCarveMode::FlatBottom)
+	{
+		// the straight mill is the one of the operation; the angle and the depth are the ones of the carving whose bottom it
+		// clears: the last V carving made in the document
+		for (Group* g : _document->groups())
+			for (Toolpath* t : g->toolpaths())
+				if (t->type() == GraphicType::CamVCarve && ((VCarve*)t)->mode() != VCarveMode::FlatBottom)
+				{
+					carving->angle(((VCarve*)t)->angle());
+					if (((VCarve*)t)->max_depth() > 0)
+						carving->max_depth(((VCarve*)t)->max_depth());
+				}
+	}
+	else
+	{
+		// the cutter of the operation, when it is a V cutter of the table of the tools
+		const Tool* tool = tool_table().find(group->tool_number());
+		if (tool != nullptr && tool->tip == TipShape::Cone)
+		{
+			carving->angle(tool->angle);
+			carving->tip(tool->tip_diameter);
+		}
+		else
+			Logger::log("Warning: V carving without a V cutter in the operation, an angle of 90 degrees is taken (see the properties)");
+		// a cutter with a flat point can clear the flat bottom itself
+		if (mode == VCarveMode::Complete)
+			carving->floor_step(carving->tip() * 0.8f);
+	}
+	carving->mode(mode);
 	carving->tree(tree);
 	carving->calculate();
 	if (carving->coordinates().empty())
 	{
 		delete carving;
-		_message_box.display(Lang::t("ERROR") + "###MSG_BOX", Lang::l("ERR_VCARVE"));
+		_message_box.display(Lang::t("ERROR") + "###MSG_BOX", Lang::l(mode == VCarveMode::FlatBottom ? "ERR_VCARVE_BOTTOM" : "ERR_VCARVE"));
 		return;
 	}
 	carving->compute();

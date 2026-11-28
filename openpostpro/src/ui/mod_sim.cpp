@@ -340,7 +340,8 @@ void ModSim::build_block()
 	block.top = top;
 	block.bottom = bottom;
 	block.tool_radius = _tool.radius;
-	block.precision = _precision;
+	// a V cutter draws strokes much narrower than itself: a finer grid than for the other mills of the same diameter
+	block.precision = _tool.shape == SimToolShape::Cone ? (std::max)(3.0f, _precision / 3) : _precision;
 	block.max_cells = (int)(_max_cells * 1e6f);
 	block.through = _tool.shape == SimToolShape::Plasma;
 	block.plateaus = _tool.shape == SimToolShape::Flat || _tool.shape == SimToolShape::Plasma;

@@ -39,6 +39,8 @@
 
 class Text;
 
+enum class VCarveMode;
+
 class ModCad : public Module
 {
 private:
@@ -123,6 +125,7 @@ private:
 	bool _display_chamfer_box = false;
 	bool _display_offset_box = false;
 	bool _display_pocket_box = false;
+	bool _display_vcarve_box = false;
 	// nesting: the parts found in the selection and the settings of the window (not saved in the document)
 	struct NestPartInfo
 	{
@@ -399,7 +402,7 @@ public:
 	void cam_organize();
 	void cam_offset(bool interior);
 	void cam_pocket(PocketMode mode);
-	void cam_vcarve();
+	void cam_vcarve(VCarveMode mode);
 	void cam_spiral();
 
 

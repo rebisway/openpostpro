@@ -47,6 +47,27 @@ void Group::apply_tool(const Tool& tool)
 	_cooling = tool.cooling;
 	if (tool.diameter > 0)
 		tool_radius(tool.diameter / 2);
+	for (Toolpath* t : _toolpaths)
+		t->tool_changed(tool);
+}
+
+// the depth under the surface follows in the toolpaths when the origin or the depth is changed
+void Group::origin(float value)
+{
+	if (value == _origin)
+		return;
+	_origin = value;
+	for (Toolpath* t : _toolpaths)
+		t->depth_changed(_origin - _depth);
+}
+
+void Group::depth(float value)
+{
+	if (value == _depth)
+		return;
+	_depth = value;
+	for (Toolpath* t : _toolpaths)
+		t->depth_changed(_origin - _depth);
 }
 
 void Group::cw(bool value)

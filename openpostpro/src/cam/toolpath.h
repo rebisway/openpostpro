@@ -30,6 +30,8 @@ enum class StartPointType {
 	arc
 };
 
+struct Tool;
+
 class Toolpath : public Graphic
 {
 private:
@@ -171,6 +173,10 @@ public:
 
 	// number of curves at the end of coordinates() which have to be machined after all the others (the finishing pass of a pocket)
 	virtual size_t final_count() { return 0; }
+
+	// the operation took another tool of the table, or another depth: for the toolpaths whose shape depends on them
+	virtual void tool_changed(const Tool& tool) {}
+	virtual void depth_changed(float depth) {}
 };
 
 #endif
