@@ -211,7 +211,7 @@ void Application::initialize()
 	_modules.push_back(script_module);
 	_current_module = _modules[0];
 
-#ifdef _DEBUG
+#if defined(_DEBUG) || defined(OPP_TEST_BRIDGE)
 	// the commands of the test bridge which belong to the application (see bridge.h)
 	bridge::application = [this](const std::vector<std::string>& c) -> bool
 	{
@@ -250,6 +250,14 @@ void Application::initialize()
 				return machine != nullptr;
 			}
 			((ModCad*)_modules[0])->show_machines();
+			return true;
+		}
+		if (c[0] == "select")
+		{
+			// "select": all the shapes of the drawing
+			for (Layer* layer : _document->layers())
+				for (Shape* shape : layer->shapes())
+					_document->select(shape);
 			return true;
 		}
 		if (c[0] == "open" && c.size() > 1)
@@ -347,9 +355,9 @@ void Application::initialize()
 	// set the imgui ini file in same application data path
 	_imgui_ini = environment::application_data_path() + "imgui.ini";
 	io.IniFilename = _imgui_ini.c_str();
-	if (config.first)
+	if (config.first || !std::filesystem::exists(_imgui_ini))
 	{
-		// if first run_python, create a default imgui ini file and force loading
+		// at the first start, or when the file of the layout is lost: a default one, otherwise the panels are tiny
 		IniFile im(_imgui_ini);
 		im.set("Window][###PROJECT", "Pos", "11,62");
 		im.set("Window][###PROJECT", "Size", "215,238");

@@ -1,168 +1,42 @@
 # OpenPostPro
 
-**An open-source CAD/CAM tool for drawing, preparing toolpaths, and generating machine code.**
+**Open-source CAD/CAM: draw, prepare the toolpaths, generate the machine code, simulate and send it.**
 
-OpenPostPro brings together a lightweight 2D drawing environment, CAM operations, and configurable Python post-processors. Import a DXF drawing or create geometry directly in the application, prepare machining or cutting operations, then generate output adapted to your machine through a post-processor.
+Version **1.3** · Windows and Linux · [Download](https://github.com/rebisway/openpostpro/releases/latest) · [User manual](docs/MANUAL.en.md) · [Version française](README.fr.md)
 
-The current version is **1.1**.
-User manual: [MANUAL.en.md](docs/MANUAL.en.md) · [Manuel d'utilisation](docs/MANUAL.fr.md)
+| | |
+|:-:|:-:|
+| <img src="docs/img/readme-vcarve.en.png" width="400" alt="V carving simulated in 3D"><br>V carving, simulated in 3D | <img src="docs/img/readme-pocket.en.png" width="400" alt="Pocket with islands"><br>Pockets with islands |
+| <img src="docs/img/readme-text.en.png" width="400" alt="Warped text"><br>Text warping | <img src="docs/img/readme-machine.en.png" width="400" alt="Machine control"><br>Machine control |
 
-Version française : [README.fr.md](README.fr.md)
+## What it does
 
-![OpenPostPro](https://github.com/user-attachments/assets/fc224d77-bbef-4d37-98aa-c54a5e4b89e1)
+- **Draw**: 2D geometry, text (on a curve or warped), groups, layers, drawing check; DXF, SVG, Gerber and Excellon import
+- **Machine**: follow with radius compensation, pockets (ramp or helix entry, rest machining), V carving, drilling, tabs; mills, plasma, water jet, wire EDM
+- **Nest** parts on a sheet
+- **Post-process**: Mill and Plasma, Mach3, Num 1060, Burny, HPGL
+- **Simulate** in 3D on a block of material
+- **Control** a GRBL or serial machine (a virtual one is included; still to be validated on real hardware)
+- **Extend** with Python: post-processors, CAD scripts, simulator translators, machine drivers
 
-## Draw and prepare geometry
+8 languages.
 
-OpenPostPro includes tools to create and edit 2D geometry directly:
+## Install
 
-- Points, lines, circles, arcs, ellipses, polylines, rectangles, splines, and text
-- **Text along a curve**: a text can follow a line, an arc, a circle or any chain of connected shapes (select the text, then **Drawing → Link the text to a curve** or the button of its properties, and click the curve). The letters keep their size, the start of the text is set with a slider, the text can go round a closed curve, and it goes on in a straight line past the end of an open one. The text follows its curve when the curve is moved with the mouse or when the origin or the unit is changed; the icons at the top of its properties (link, update, unlink) and the refresh button of the toolpaths read the curve again in the other cases
-- Geometric transformations such as offset, mirror, scale, rotation, and moving the origin
-- **Extend**: prolongs a line or an arc, from the end nearest to the mouse, up to the nearest other entity, with a preview of the result under the mouse
-- **Cut**: splits lines, arcs, circles, polylines, and ellipses at the clicked point (the magnet stays active) or at the crossing of the shapes under the click
-- **Contour** (Edit → Select): from the selection, selects every shape connected to it
-- **Check the drawing** (Drawing menu): finds the shapes of length zero, the shapes drawn twice, the open or almost closed contours, the crossings and the self intersections, with markers on the drawing
-- Chamfer and fillet (CAD scripts), cut at intersections, and boolean operations to combine, subtract, or intersect supported shapes
-- DXF import for supported drawing entities, including lines, points, circles, arcs, ellipses, elliptical arcs, polylines, splines (B-splines and NURBS), texts, and blocks (INSERT, nested, with their position, scale and rotation). The ends of lines and arcs which are less than 0.01 apart are joined into one contour
-- DXF export (AutoCAD R12): lines, circles, arcs, points, polylines, splines of lines and arcs (kept exact with bulges), texts, layers and colors; only the selected shapes if there is a selection
-- SVG import and export, Gerber (RS-274X) and Excellon import: CAD scripts of the **Import** and **Export** menus
-- Document unit (millimetres or inches), with the conversion of an imported DXF or of the whole drawing
-- Layers (a layer can be locked: its shapes can not be moved, edited, deleted, cut or extended, but the magnet still snaps to them), undo and redo, and a magnet to snap to the points of the drawing
-- **Groups**: shapes gathered under a name, selected, hovered, moved, turned and mirrored as one (the **Group** / **Ungroup** icon and the Drawing menu); the shapes of a hidden or locked layer are not picked by the mouse or by *Select all*
+Windows: run the installer or unzip the archive. **Python 3.12 or later** is needed, installed with "Add Python to PATH".
 
-![Text following a contour (medal)](docs/img/ex-medal-view.en.png)
+Linux: see [BUILD-LINUX.md](docs/BUILD-LINUX.md). macOS has not been tested.
 
-## Python scripting for CAD
-OpenPostPro also supports Python scripts at the CAD level. Scripts can create or modify geometry directly inside the application, making it possible to automate repetitive work or generate complex shapes parametrically instead of drawing every element by hand. They receive the current selection, the position of the mouse and the unit of the document, can show a properties dialog, and each run is undone in a single step.
+## Documentation
 
-The application ships with a library of scripts, grouped by category in the **Scripts** menu:
+[User manual](docs/MANUAL.en.md) · [Tools and machines](docs/TOOLS-MACHINES.en.md) · [Simulator](docs/SIMULATOR.en.md) · [Post-processors](docs/POSTPROCESSOR.en.md) · [CAD scripts](docs/CAD-SCRIPTS.en.md)
 
-- **Generation**: rectangle, hexagon, star, oblong hole, wheel spokes, exterior involute gear, airfoil from a coordinate file, grid of holes
-- **Geometry and modification**: linear and polar arrays, fillet, chamfer, center of gravity, scale of circles
-- **Import** and **Export**: SVG import and export, Gerber and Excellon import (pads, tracks, regions, holes), bitmap tracing with the external program Potrace
-- **Examples**: small scripts to start from (middle of lines, rectangle...)
+## Build
 
-The delivered scripts are read-only: use **Clone** to make your own editable copy, with a built-in editor that checks the syntax and shows the Python traceback in the log. Scripts are separate from post-processors: CAD scripts generate drawing geometry, while post-processors translate CAM operations into machine-specific output.
-
-Guide: [Writing a CAD script](docs/CAD-SCRIPTS.en.md) · [Écrire un script CAO](docs/CAD-SCRIPTS.fr.md)
-
-## CAM operations
-
-Create toolpaths from your drawing, organized in **operations** (a tool with its depth, pass depth and feeds, and the toolpaths machined with it):
-
-- **Follow**: follow selected geometry, with an optional entry and exit (a line or a quarter of circle) and the **radius compensation** of the tool, or the kerf of a plasma torch (G41 / G42): the tool is centered on the line, outside or inside of the shape, and the side is deduced from the direction of the path
-- **Offset**: create interior or exterior offsets
-- **Automatic radius compensation** and **Organize the operations** (Machining menu): the tool outside of the outlines and inside of the holes of a part, at any depth, and the inner contours machined before the outer ones. The post-processor never cuts a contour before the contours it contains
-- **Pocket**: generate pocketing toolpaths, with three strategies: zigzag (scan lines at any angle, adjustable stepover, with or without the contour), concentric offsets, and spiral (inward or outward). Finishing passes are machined last, and islands are respected
-- **Drilling**: configure drilling cycles, including peck drilling, tapping, and boring options
-- **Spiral**: create spiral toolpaths
-- **Move to**: add a positioning move
-- **Tabs** (holding bridges) on closed follow and offset paths, with independent positions that can be moved with a slider, and a choice of the start point of the path
-
-A button of the Operations tab computes the toolpaths again from their shapes (the selected ones, or all of them) after the drawing has been modified.
-
-**Tools and machines.** A **table of tools** (cutters and torches: plasma, water jet, wire EDM) gives an operation its diameter, feeds, pass depth, spindle and cooling, and a **table of cutting data** by material computes them from the diameter and the number of teeth. An operation which uses a torch hides the settings it does not have, and the pocket and drilling buttons are disabled. The tool can **go down obliquely** along the entry of a path instead of plunging. A **machine** gives the area of the table, the zero and the direction of the axes (X counting from the right to the left, for instance): the area is drawn under the drawing, and the post-processor and the simulator follow the axes.
-
-Guide: [Tools, torches and machines](docs/TOOLS-MACHINES.en.md) · [Outils, torches et machines](docs/TOOLS-MACHINES.fr.md)
-
-CAM operations have configurable parameters.
-## Automatic nesting
-
-Place copies of parts on a sheet (**Drawing → Nesting...**): each part is a group, with its holes, and a part can go in the hole of another one. Three algorithms can be chosen: **fast** (a few seconds), **search** (many orders of the parts) and **overlap minimization** (the sheet is made shorter, then the parts which overlap are moved and turned until nothing overlaps; a layout is kept only if an exact test confirms it). The last two use all the cores of the processor for the time given and run in the background, with a window which shows the progress and a button to stop and keep the best layout. Rotations every 90, 15, 5 or 1 degree, distance between parts, margin, quantities per part. The result is put in new layers, with the sheet in a locked layer.
-
-![Automatic nesting of dozens of parts of several types on a sheet](docs/img/nesting-result.en.png)
-
-Guide: chapter 12 of the [user manual](docs/MANUAL.en.md) · [Manuel d'utilisation](docs/MANUAL.fr.md)
-
-## Simulation
-
-The **Simulation** tab plays a G-code program on a block of material, in 3D, before it is sent to a machine. It loads the output of the current post-processor (or any G-code file, which can also be dropped on the window), shows the toolpaths (feed and rapid moves), the tool and the material taken away by it (flat, ball, bull nose, V cutter or plasma torch), and measures the time of the machining from the feed rates.
-
-- Play, pause, step by command or by line, go back, go to a line (a click in the text of the program), go to the final result, speeds from x1 to x500 and full speed. The stops (M0, optional M1) and the dwells of the program are executed as a machine does, and skipped when the simulator goes fast.
-- The program is translated by a **Python translator** (`simulator/gcode.py` for generic G-code: moves, arcs, helices, canned cycles, units, planes, spindle, coolant, tools) into a few simple commands which the simulator plays. A translator for another controller or format only needs the three methods `start`, `next` and `close` (see the guide below).
-- It is a check of the program, not a model of the machine: the cutter radius compensation (G41 / G42) is not applied, and the axes A, B, C are ignored.
-
-![Simulation of a plasma-cut plate](docs/img/sim-result.en.png)
-
-Guide: [Simulator and translators](docs/SIMULATOR.en.md) · [Simulateur et traducteurs](docs/SIMULATOR.fr.md)
-
-## Python post-processors
-
-Post-processors are written in Python, making machine-output customization accessible without changing the C++ application. They can be cloned and edited from the application.
-
-Guide: [Writing a post-processor](docs/POSTPROCESSOR.en.md) · [Écrire un post-processeur](docs/POSTPROCESSOR.fr.md)
-
-The repository includes generic post-processors for:
-
-- **Milling / router**
-- **Plasma cutting**
-
-and the variants of some controllers, each for milling and for plasma cutting: **Mach3** (`.tap` file, absolute arc centers with `G90.1`), **Num 1060** (spaces between the words, no `G64`, dwell with `F`) and **Burny 2.5** (every arc gives `X Y I J`, dwell with `F`). **HPGL** is a post-processor for plotters and vinyl cutters (arcs cut into short segments, the tool number is the pen). A variant is a short file which derives from the generic one and writes only what differs: a good model for your own controller.
-
-Post-processor settings include output file extension, decimal precision, line numbering, comments, header and footer, coordinate units, and relative or absolute arc-centre coordinates. The plasma post-processor also exposes settings for torch commands, start delay, reference setup, and Z-axis handling.
-
-These are generic starting points: clone one and adapt it to your machine and controller.
-
-## Interface and technology
-
-The interface language is managed through key/value files in `openpostpro/lang`. English (UK and US), French, Spanish, German, Italian, Dutch, and Brazilian Portuguese are included, and the language and unit are chosen at the first start. The log can be docked at the bottom of the window, and **Help → About** shows the version and the build date.
-
-OpenPostPro is written in **C++20** and uses:
-
-- **OpenGL 3** for rendering
-- **Dear ImGui** for the user interface
-- **GLFW** for window and input handling
-- **GLM** for mathematics
-- **FreeType** for font rendering
-- **Python 3.12 or later** embedded for post-processors and scripts
-
-## Running on Windows
-
-The current project files and bundled runtime libraries target Windows. A ready-to-use archive (`OpenPostPro-v<version>-win64.zip`) is published in the **Releases** section of the repository: unzip it anywhere and run `openpostpro.exe`.
-
-You need:
-- **Python 3.12 or later**: installed with **"Add Python to PATH"** checked. OpenPostPro does not ship Python: `python3.dll` is found through the PATH, and without it Windows reports "python3.dll was not found" at startup. The same installation provides the standard library and tkinter (used by some CAD scripts).
-- The **Microsoft Visual C++ x64 Redistributable**
-
-You can also build the application yourself. The project includes a Visual Studio solution at `openpostpro/openpostpro.sln`.
-
-## Building from source
-
-1. Install Visual Studio with C++ desktop development tools, and Python 3.12 or later (with "Add Python to PATH"). The Python headers and `python3.lib` are taken from the repository (`src/third/python`, `lib/python`).
-2. Open `openpostpro/openpostpro.sln`.
-3. Build the solution for the appropriate x64 configuration (Debug adds a **Debug** menu with development functions; Release does not).
-4. The `copy_libs_output.bat` script, run by the solution after the build, copies the required runtime resources beside the executable: fonts, language files, post-processors, scripts, textures, shaders, and `freetype.dll`.
-
-The Linux build is described in [docs/BUILD-LINUX.md](docs/BUILD-LINUX.md) (CMake). macOS has **not been tested yet**.
-
-## Tests
-
-The tests cover the most delicate parts: the geometry of the offsets, the pockets and the cut and extend tools, and the CAD scripts.
-
-- **Python** (CAD scripts and their geometry library): `python tests/run_tests.py`
-- **C++** (geometry, pockets, extend and cut, nesting), built with Visual Studio's compiler and run without any window: see the header of each file in `tests/cpp` for what it checks, build it with the matching `build_*.bat`, then run the `.exe`. The exit code is 0 when everything passes.
-
-Run the tests after any change to the geometry code.
-
-## Linux and macOS
-
-OpenPostPro builds and runs on **Linux** with CMake and GCC (tested on Zorin OS and Linux Mint 22.3, both Ubuntu 24.04 based): see [docs/BUILD-LINUX.md](docs/BUILD-LINUX.md). The file dialogs need `zenity` or `kdialog`. macOS should also be a possible target, but has not yet been tested; contributions to validate it are welcome.
-
-## Project status
-
-OpenPostPro is an independent open-source project, at version 1.1. The priority for what comes next is the robustness of the geometry and outline calculations (offsets and pockets on difficult shapes).
-Bug reports, feedback, and contributions are welcome.
+C++20, Dear ImGui, OpenGL, embedded Python. Windows: open `openpostpro/openpostpro.sln` in Visual Studio and build x64. Tests: `python tests/run_tests.py` and the `build_*.bat` files of `tests/cpp`.
 
 ## License
 
-OpenPostPro is released under the **GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)**. See [`LICENSE`](LICENSE) for the full license text.
+[AGPL-3.0-or-later](LICENSE) · [Third-party licenses](THIRD_PARTY_LICENSES.md)
 
-Third-party components keep their own licenses, all compatible with the AGPL; see [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md).
-
-## Links
-
-- **Web site:** https://openpostpro.rebisway.com
-- **Repository:** https://github.com/rebisway/openpostpro
-- **Contact:** contact@rebisway.com
-
-I had great fun building OpenPostPro. I hope you enjoy exploring it, using it, and helping it improve.
+[openpostpro.rebisway.com](https://openpostpro.rebisway.com) · contact@rebisway.com · Bug reports and contributions are welcome.

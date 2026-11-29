@@ -1,7 +1,7 @@
-# Builds the Windows release: the Release build, the zip and the installer (MSI) of the version of src\common\version.h.
-# The files are written in the folder which contains the repository (OpenPostPro-v<version>-win64.zip and .msi).
-# Usage: tools\build-release.ps1 [-NoBuild] [-NoMsi]
-param([switch]$NoBuild, [switch]$NoMsi)
+# Builds the Windows release: the Release build, the zip and the installer (Inno Setup 6) of the version of src\common\version.h.
+# The files are written in the folder which contains the repository (OpenPostPro-v<version>-win64.zip and -setup.exe).
+# Usage: tools\build-release.ps1 [-NoBuild] [-NoSetup]
+param([switch]$NoBuild, [switch]$NoSetup)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $proj = Join-Path $repo 'openpostpro'
@@ -39,6 +39,8 @@ foreach ($source in $resources.Keys) {
     Get-ChildItem (Join-Path $proj $source) -File | Where-Object { $_.Extension -ne '.pyc' } | Copy-Item -Destination $target
 }
 Copy-Item -Recurse (Join-Path $repo 'docs') (Join-Path $stage 'docs')
+# the folders which an editor keeps beside the documents (.src ...) are not part of them
+Get-ChildItem (Join-Path $stage 'docs') -Recurse -Directory -Force | Where-Object { $_.Name.StartsWith('.') } | Remove-Item -Recurse -Force
 Copy-Item (Join-Path $repo 'LICENSE'), (Join-Path $repo 'THIRD_PARTY_LICENSES.md'), (Join-Path $repo 'README.md'), (Join-Path $repo 'README.fr.md') $stage
 
 $zip = Join-Path $out "$name.zip"
@@ -46,15 +48,12 @@ if (Test-Path $zip) { Remove-Item $zip }
 Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
 "{0} ({1:N1} MB)" -f $zip, ((Get-Item $zip).Length / 1MB)
 
-if (-not $NoMsi) {
-    # WiX 5 (free) is installed once, in a folder of its own
-    $wixDir = Join-Path $env:LOCALAPPDATA 'OpenPostProBuild\wix'
-    if (-not (Test-Path (Join-Path $wixDir 'wix.exe'))) {
-        $shared = Join-Path $env:LOCALAPPDATA 'FreeSpeechBuild\wix'
-        if (Test-Path (Join-Path $shared 'wix.exe')) { $wixDir = $shared } else { dotnet tool install --tool-path $wixDir wix --version 5.0.2 }
-    }
-    $msi = Join-Path $out "$name.msi"
-    & (Join-Path $wixDir 'wix.exe') build (Join-Path $PSScriptRoot 'installer\Package.wxs') -arch x64 -d "Version=$version" -d "StageDir=$stage" -d "IconFile=$(Join-Path $proj 'textures\openpostpro.ico')" -o $msi
-    if ($LASTEXITCODE -ne 0) { throw 'wix build failed' }
-    "{0} ({1:N1} MB)" -f $msi, ((Get-Item $msi).Length / 1MB)
+if (-not $NoSetup) {
+    $iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") |
+        Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $iscc) { throw 'Inno Setup 6 is not installed (https://jrsoftware.org/isinfo.php)' }
+    & $iscc /Qp "/DVersion=$version" "/DStageDir=$stage" "/DOutputDir=$out" "/DRepoDir=$repo" (Join-Path $PSScriptRoot 'installer\OpenPostPro.iss')
+    if ($LASTEXITCODE -ne 0) { throw 'the installer could not be built' }
+    $setup = Join-Path $out "$name-setup.exe"
+    "{0} ({1:N1} MB)" -f $setup, ((Get-Item $setup).Length / 1MB)
 }

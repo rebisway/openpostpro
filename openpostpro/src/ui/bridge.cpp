@@ -22,7 +22,9 @@ namespace bridge
 	std::function<bool(const std::vector<std::string>&)> application;
 }
 
-#ifndef _DEBUG
+// compiled in the Debug build, or in a build which asks for it (the screenshots of the documentation: a Release without the
+// development menu, with OPP_TEST_BRIDGE defined)
+#if !defined(_DEBUG) && !defined(OPP_TEST_BRIDGE)
 
 // Release build: no bridge
 void bridge::log(const std::string&) {}

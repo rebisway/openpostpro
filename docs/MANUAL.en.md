@@ -84,6 +84,7 @@ The screen is made of:
 - **The drawing area**, in the middle. Left button: select and draw; right button: move the view; wheel: zoom. The yellow rectangle is the table of the chosen machine, and the mark at the bottom left is the zero of the machine.
 - **The icon bars**: at the top center (display) and on the right (drawing, modification, machining), see below.
 - **The status bar**, at the bottom: position of the mouse in the drawing (in the unit of the document) and zoom level.
+- At the right of the status bar: the **current layer**, written in its colour, then the **machine** of the document when it has one.
 
 ### The Project window
 
@@ -119,11 +120,15 @@ A greyed-out icon is not available: for example, the current operation uses a to
 
 **New**, **Open** and **Save** (`.opp` documents); **Open recent** lists the last ten documents; **Examples** opens the example projects of the manual, as a copy to save under another name. **Import** opens a DXF file; **Export** writes, in DXF format, the shapes (only the selection, if there is one). SVG, Gerber and Excellon import and export are scripts (chapter 9). **Quit**: Ctrl+Q.
 
+When a modified drawing is closed, the application asks whether to save it (**Yes**, **No**, **Cancel**). The **automatic save**, off at first, is set in the preferences with its interval in minutes: a copy of the drawing is written beside it, and offered when the drawing is opened again if it is newer than the file. It is removed when the drawing is saved.
+
 ### Edit
 
 ![Edit menu](img/menu-edit.en.png)
 
 **Undo / Redo** (Ctrl+Z, Ctrl+Y), **Cut / Copy / Paste / Delete**. **Duplicate** copies the selection a little further; **Array copy...** makes a grid of copies (columns, rows and spacings). The **Select** submenu has: *All* (Ctrl+A), *The objects of the current layer*, *The layer* (picks a layer by its name), *Contour* (selects all the shapes connected to the selection) and *Invert selection*. **Preferences** opens the preferences (language, unit, look).
+
+**Ctrl+E**, or a **double click** on a shape, selects its whole contour (with Ctrl, it is added to the selection).
 
 ### Drawing
 
@@ -155,6 +160,8 @@ The delivered scripts are sorted by category: *Import*, *Modify*, *Generation*, 
 
 **Display** fits the drawing (Home), shows or hides the grid, the machinings, their direction and their start, chooses the style of the interface (classic, dark, light) and shows or hides the Output and Log windows. **Help** opens the online manual, the list of keyboard shortcuts, the OpenPostPro web site and the project site (GitHub), and gives the version and the build date in **About**.
 
+**Display / Selection measures** opens a floating window: length and bounding box of the selected shapes; for machinings, cut length per pass, number of passes, total cut, travel and cutting time.
+
 ![The preferences](img/win-preferences.en.png)
 
 In the preferences: open the last file at start, check for updates, small axes, grid, construction lines, crosses instead of points, display of the machining direction and start, language and default unit; the **Colour** tab sets the colours of the drawing, the toolpaths and the simulation.
@@ -179,6 +186,12 @@ Click an icon of the right column, then click in the drawing. A **magnet** snaps
 | T | **Text** | one click, then the text and the font in the properties |
 
 A text has a font, a height, bold and italic, a position relative to the line (above, aligned, below), a spacing between letters and a mirror. It can **follow a curve** (line, arc, circle or a chain of connected shapes): select the text then **Drawing / Link the text to the object** and click the curve; the start of the text is set with a slider.
+
+A text can be **warped** between a bottom line and a top line: check *Warp* in its properties, choose the number of **anchors** and drag them with the mouse; the button beside it makes the lines flat again. A text linked to a curve can not be warped.
+
+![Text warped between two lines](img/readme-text.en.png)
+
+The **single line** fonts of AutoCAD (`.shp` and `.shx`) placed in the `fonts` folder of the application appear in the list of fonts. Their strokes stay open: they suit engraving with *follow the line*.
 
 ### The properties of a shape
 
@@ -236,6 +249,8 @@ The shapes of a **hidden** or **locked** layer are selected neither by a selecti
 
 **Apply** assigns the machine to the document; **No machine** removes it.
 
+The same window sets the **serial link** of the machine, used by the machine control (chapter 10): *Controller* (GRBL, Num 1060, Burny, HPGL or custom), port, speed, data bits, parity, stop bits, flow control and *Sending* (GRBL or file). Choosing a controller fills the other fields; these values are a starting point, to check in the manual of the machine.
+
 ### The tools
 
 ![The table of tools](img/win-tools.en.png)
@@ -248,6 +263,10 @@ The shapes of a **hidden** or **locked** layer are selected neither by a selecti
 | Name | free text |
 | Type | end mill, plasma torch, water jet, wire EDM |
 | Diameter | diameter of the cutter, or **kerf width** of a torch |
+| Shank diameter | diameter of the part held by the spindle (display in the simulator) |
+| End shape | flat, ball nose, bull nose or V bit |
+| Corner radius | bull nose |
+| Angle, Tip length, Tip diameter | V bit: the angle or the length of the point (each one gives the other), and the flat at its end |
 | Feed, Plunge | cutting feed and plunge feed (mm/min) |
 | Pass depth | depth removed at each pass |
 | Speed, Clockwise, Cooling | spindle and coolant (cutter only) |
@@ -276,6 +295,9 @@ An **operation** gathers the settings of one tool and the machining which uses i
 | Origin | Z height of the surface of the material |
 | Depth | final depth (negative, under the origin) |
 | Pass depth | depth removed at each pass: the depth is reached in several passes |
+| End shape | the shape of the end of the cutter, taken from the tool; with the angle and the tip diameter (V bit) or the corner radius (bull nose). The V carving and the simulator follow it |
+| Ramps | length over which the tool goes down at the start and up at the end of the open lines of a *follow the line* (0: none); *Rounding* smooths the junction, automatic by default |
+| Pocket entry | *Vertical*, *Ramp* or *Helix* for the mills which can not plunge, with the angle of the descent and the radius of the helix |
 | Pre-command, Post-command | free text written before and after the operation (for example M8 / M9) |
 | Start | where the closed paths begin: normal, or shifted |
 
@@ -347,6 +369,10 @@ Clears the inside of a closed shape, **islands** respected (the central disc of 
 *Finishing* adds a last finishing pass along the contour, machined last. A pocket uses the settings of the operation (radius, depth, pass depth): a 3 mm deep pocket with a 1.5 mm pass depth is made in two passes. The icon is greyed out when the operation uses a torch.
 
 **Rest machining**: in a second pocket made with a smaller mill, *Rest after Ø* is the diameter of the mill of the first pocket. Only what the large mill could not reach is then machined (the corners, the narrow passages). The second pocket is made on the same shapes, in an operation which uses the small mill. With 0 the whole pocket is cleared.
+
+### V carving
+
+A **V** cutter follows the middle of the selected closed contours, as deep as the width of each stroke asks. Choose the *V bit* end in the operation, then the **V carving** icon or **Machining / V carving**, and one of the three modes: *Full V*, *V contours* or *Flat bottom (end mill)*. The depth of the operation is the maximum depth. The modes and their settings are described with example D (chapter 11).
 
 ### Drilling
 
@@ -467,6 +493,18 @@ The icons of the bar above show or hide the **material**, the **feed** and **rap
 The last group of icons opens the **settings**: the shape of the tool (flat end mill, ball nose, bull nose, V bit, plasma torch), its diameter, the corner radius of a bull nose or the angle of a V bit, the top of the material (Z), the thickness (0 = automatic), the precision as a percent of the radius of the tool, and the optional stop `M1`. Changing a setting makes the block again and plays the program again.
 
 The simulator plays the programmed path as the controller will follow it, reports the errors and warnings of the program and computes the machining time from the feed rates. It is not a complete model of the machine: the cutter radius compensation (G41 / G42) is not applied, and the axes A, B, C are ignored. The translator (Python) which reads the program is chosen from the extension of the file, or forced in the list; see [SIMULATOR.en.md](SIMULATOR.en.md) to write your own.
+
+### Controlling a machine
+
+**Simulation / Machine control** sends the program which is shown to a machine, and the simulator removes the material as the machine goes.
+
+![Machine control with the virtual machine](img/readme-machine.en.png)
+
+1. Choose the **virtual GRBL machine**, or a machine which has a serial port (chapter 5), then **Connect**.
+2. **Send** starts the program; **Pause**, **Resume** and **Stop the machine** act on the machine.
+3. At a tool change (`M6`) GRBL waits: change the tool, then resume. A refused line stops the sending and is marked in the program.
+
+The link with a real machine still has to be validated: make the first trial without a tool, with a hand on the emergency stop. The details are in [SIMULATOR.en.md](SIMULATOR.en.md).
 
 ## 11. Step-by-step examples
 

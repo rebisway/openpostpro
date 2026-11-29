@@ -84,6 +84,7 @@ L'écran est composé de :
 - **La zone de dessin**, au centre. Bouton gauche : sélectionner et dessiner ; bouton droit : déplacer la vue ; molette : zoom. Le rectangle jaune est la table de la machine choisie, le repère en bas à gauche est le zéro de la machine.
 - **Les barres d'icônes** : en haut au centre (affichage) et à droite (dessin, modification, usinage), voir ci-dessous.
 - **La barre d'état**, en bas : position de la souris dans le dessin (dans l'unité du document) et niveau de zoom.
+- À droite de la barre d'état : le **calque courant**, écrit dans sa couleur, puis la **machine** du document quand il en a une.
 
 ### La fenêtre Projet
 
@@ -119,11 +120,15 @@ Une icône grisée n'est pas disponible : par exemple, l'opération courante uti
 
 **Nouveau**, **Ouvrir** et **Enregistrer** (documents `.opp`) ; **Ouvrir un récent** liste les dix derniers documents ; **Exemples** ouvre les projets d'exemple du manuel, comme une copie à enregistrer sous un autre nom. **Importer** ouvre un fichier DXF ; **Exporter** écrit au format DXF les formes (seulement la sélection, s'il y en a une). L'import et l'export SVG, Gerber et Excellon sont des scripts (chapitre 9). **Quitter** : Ctrl+Q.
 
+En fermant un dessin modifié, le logiciel demande s'il faut l'enregistrer (**Oui**, **Non**, **Annuler**). La **sauvegarde automatique**, décochée au départ, se règle dans les préférences avec son intervalle en minutes : une copie du dessin est écrite à côté de lui, et proposée à la réouverture quand elle est plus récente que le fichier. Elle disparaît quand le dessin est enregistré.
+
 ### Édition
 
 ![Menu Édition](img/menu-edit.fr.png)
 
 **Annuler / Refaire** (Ctrl+Z, Ctrl+Y), **Couper / Copier / Coller / Supprimer**. **Dupliquer** copie la sélection un peu plus loin ; **Copie en réseau...** en fait une grille de copies (colonnes, lignes et écarts). Le sous-menu **Sélection** contient : *Tout* (Ctrl+A), *Les objets du calque courant*, *Le calque* (choisit un calque par son nom), *Contour* (sélectionne toutes les formes reliées à la sélection) et *Inverser la sélection*. **Préférences** ouvre les préférences (langue, unité, aspect).
+
+**Ctrl+E**, ou un **double clic** sur une forme, sélectionne tout son contour (avec Ctrl, il s'ajoute à la sélection).
 
 ### Dessin
 
@@ -155,6 +160,8 @@ Les scripts livrés sont rangés par catégorie : *Import*, *Modification*, *Gé
 
 **Affichage** cadre le dessin (Début), montre ou cache la grille, les usinages, leur sens et leur départ, choisit le style de l'interface (classique, sombre, clair) et montre ou cache les fenêtres Sortie et Journal. **Aide** ouvre le manuel en ligne, la liste des raccourcis clavier, le site d'OpenPostPro et le site du projet (GitHub), et donne la version et la date de compilation dans **À propos**.
 
+**Affichage / Mesures de la sélection** ouvre une fenêtre flottante : longueur et encombrement des formes sélectionnées ; pour des usinages, longueur de coupe par passe, nombre de passes, coupe totale, déplacements et temps de coupe.
+
 ![Les préférences](img/win-preferences.fr.png)
 
 Dans les préférences : ouvrir le dernier fichier au démarrage, vérifier les mises à jour, axe réduit, grille, traits de construction, croix à la place des points, affichage du sens et du départ des usinages, langue et unité par défaut ; l'onglet **Couleur** règle les couleurs du dessin, des usinages et de la simulation.
@@ -179,6 +186,12 @@ Cliquez une icône de la colonne de droite, puis cliquez dans le dessin. Un **ai
 | T | **Texte** | un clic, puis le texte et la police dans les propriétés |
 
 Un texte a une police, une hauteur, gras et italique, une position par rapport à la ligne (au-dessus, aligné, en dessous), un espacement entre les lettres et un miroir. Il peut **suivre une courbe** (ligne, arc, cercle ou suite de formes reliées) : sélectionnez le texte puis **Dessin / Lier le texte à l'objet** et cliquez la courbe ; le début du texte se règle avec un curseur.
+
+Un texte peut être **déformé** entre une ligne basse et une ligne haute : cochez *Déformer* dans ses propriétés, choisissez le nombre d'**ancres** et déplacez-les à la souris ; le bouton à côté remet les lignes à plat. Un texte lié à une courbe ne se déforme pas.
+
+![Texte déformé entre deux lignes](img/readme-text.fr.png)
+
+Les polices **monolignes** d'AutoCAD (`.shp` et `.shx`) placées dans le dossier `fonts` de l'application apparaissent dans la liste des polices. Leurs traits restent ouverts : ils conviennent à la gravure avec *suivre le trait*.
 
 ### Les propriétés d'une forme
 
@@ -236,6 +249,8 @@ Les formes d'un calque **caché** ou **verrouillé** ne sont sélectionnées ni 
 
 **Appliquer** associe la machine au document ; **Aucune machine** retire la machine du document.
 
+La même fenêtre règle la **liaison série** de la machine, utilisée par le pilotage (chapitre 10) : *Contrôleur* (GRBL, Num 1060, Burny, HPGL ou personnalisé), port, vitesse, bits de données, parité, bits de stop, contrôle de flux et *Envoi* (GRBL ou fichier). Choisir un contrôleur remplit les autres champs ; ces valeurs sont un point de départ, à vérifier dans la notice de la machine.
+
 ### Les outils
 
 ![La table des outils](img/win-tools.fr.png)
@@ -248,6 +263,10 @@ Les formes d'un calque **caché** ou **verrouillé** ne sont sélectionnées ni 
 | Nom | texte libre |
 | Type | fraise, torche plasma, jet d'eau, électro-érosion |
 | Diamètre | diamètre de la fraise, ou **largeur de coupe** d'une torche |
+| Diamètre de queue | diamètre de la partie tenue par la broche (affichage dans le simulateur) |
+| Embout | fraise plate, hémisphérique, torique ou conique (V) |
+| Rayon du coin | fraise torique |
+| Angle, Longueur de pointe, Diamètre de pointe | fraise conique : l'angle ou la longueur de la pointe (l'un donne l'autre), et le plat au bout |
 | Avance, Descente | avance de coupe et avance de plongée (mm/min) |
 | Hauteur de passe | profondeur retirée à chaque passe |
 | Rotation, Sens horaire, Refroidissement | broche et arrosage (fraise seulement) |
@@ -276,6 +295,9 @@ Une **opération** rassemble les réglages d'un outil et les usinages qui l'util
 | Origine | hauteur Z de la surface de la matière |
 | Profondeur | profondeur finale (négative, sous l'origine) |
 | Hauteur de passe | profondeur retirée à chaque passe : la profondeur est atteinte en plusieurs passes |
+| Embout | la forme du bout de la fraise, reprise de l'outil ; avec l'angle et le diamètre de pointe (conique) ou le rayon du coin (torique). Le V-carving et le simulateur la suivent |
+| Rampes | longueur sur laquelle l'outil descend au début et remonte à la fin des traits ouverts d'un *suivre le trait* (0 : aucune) ; *Congé* arrondit le raccord, automatique par défaut |
+| Entrée de poche | *Verticale*, *Rampe* ou *Hélice* pour les fraises qui ne plongent pas, avec l'angle de descente et le rayon de l'hélice |
 | Pré-commande, Post-commande | texte libre écrit avant et après l'opération (par exemple un M8 / M9) |
 | Départ | où commencent les parcours fermés : normal, ou décalé |
 
@@ -347,6 +369,10 @@ Vide l'intérieur d'une forme fermée, **îlots** respectés (le disque central 
 *Finition* ajoute une dernière passe de finition le long du contour, usinée en dernier. Un usinage de poche utilise les réglages de l'opération (rayon, profondeur, hauteur de passe) : une poche de 3 mm de profondeur avec 1,5 mm de hauteur de passe est faite en deux passes. L'icône est grisée quand l'opération utilise une torche.
 
 **Reprise de matière** : dans une seconde poche faite avec une fraise plus petite, *Reprise après Ø* indique le diamètre de la fraise de la première poche. Seul ce que la grosse fraise n'a pas pu atteindre est alors usiné (les angles, les passages étroits). La seconde poche porte sur les mêmes formes, dans une opération qui utilise la petite fraise. La valeur 0 vide toute la poche.
+
+### V-carving
+
+Une fraise en **V** suit le milieu des contours fermés sélectionnés, à la profondeur que demande la largeur de chaque trait. Choisissez l'embout *Conique (V)* dans l'opération, puis l'icône **V-carving** ou **Usinage / V-carving**, et un des trois modes : *V entier*, *V contours* ou *Fond plat (fraise droite)*. La profondeur de l'opération est la profondeur maximale. Les modes et leurs réglages sont détaillés avec l'exemple D (chapitre 11).
 
 ### Perçage
 
@@ -467,6 +493,18 @@ Les icônes de la barre du dessus montrent ou cachent la **matière**, les dépl
 Le dernier groupe d'icônes ouvre les **réglages** : la forme de l'outil (fraise plate, hémisphérique, torique, conique, torche plasma), son diamètre, le rayon du coin d'une fraise torique ou l'angle d'une fraise conique, le dessus de la matière (Z), l'épaisseur (0 = automatique), la précision en pourcentage du rayon de l'outil, et l'arrêt facultatif `M1`. Changer un réglage refait le bloc et rejoue le programme.
 
 Ce que le simulateur vérifie et ne vérifie pas : il joue le trajet programmé, tel que la commande le suivra, signale les erreurs et les avertissements du programme et calcule la durée d'usinage à partir des avances. Ce n'est pas un modèle complet de la machine : la compensation de rayon (G41 / G42) n'est pas appliquée, et les axes A, B, C sont ignorés. Le traducteur (Python) qui lit le programme est choisi d'après l'extension du fichier, ou forcé dans la liste ; voir [SIMULATOR.fr.md](SIMULATOR.fr.md) pour écrire le vôtre.
+
+### Piloter une machine
+
+**Simulation / Pilotage machine** envoie le programme affiché à une machine, et le simulateur enlève la matière à mesure qu'elle avance.
+
+![Le pilotage avec la machine virtuelle](img/readme-machine.fr.png)
+
+1. Choisissez la **machine GRBL virtuelle**, ou une machine qui a un port série (chapitre 5), puis **Connecter**.
+2. **Envoyer** démarre le programme ; **Pause**, **Reprendre** et **Arrêter** agissent sur la machine.
+3. À un changement d'outil (`M6`), GRBL attend : changez l'outil puis reprenez. Une ligne refusée arrête l'envoi et est marquée dans le programme.
+
+La liaison avec une vraie machine reste à valider : faites le premier essai sans outil, la main sur l'arrêt d'urgence. Les détails sont dans [SIMULATOR.fr.md](SIMULATOR.fr.md).
 
 ## 11. Exemples pas à pas
 
