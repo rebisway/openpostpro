@@ -28,30 +28,30 @@
 #include <text.h>
 
 
-bool compare_vec2_x_smaller(glm::vec2 v1, glm::vec2 v2)
+bool compare_vec2_x_smaller(glm::dvec2 v1, glm::dvec2 v2)
 {
 	return (v1.x < v2.x);
 }
 
-bool compare_vec2_x_greater(glm::vec2 v1, glm::vec2 v2)
+bool compare_vec2_x_greater(glm::dvec2 v1, glm::dvec2 v2)
 {
 	return (v1.x > v2.x);
 }
 
-bool compare_vec2_y_smaller(glm::vec2 v1, glm::vec2 v2)
+bool compare_vec2_y_smaller(glm::dvec2 v1, glm::dvec2 v2)
 {
 	return (v1.y < v2.y);
 }
 
-bool compare_vec2_y_greater(glm::vec2 v1, glm::vec2 v2)
+bool compare_vec2_y_greater(glm::dvec2 v1, glm::dvec2 v2)
 {
 	return (v1.y > v2.y);
 }
 
 struct segment
 {
-	glm::vec2 vec1;
-	glm::vec2 vec2;
+	glm::dvec2 vec1;
+	glm::dvec2 vec2;
 	int index;
 
 	segment() {
@@ -59,7 +59,7 @@ struct segment
 		index = -1;
 	}
 
-	segment(glm::vec2 &v1, glm::vec2 &v2, int i)
+	segment(glm::dvec2 &v1, glm::dvec2 &v2, int i)
 	{
 		vec1 = v1;
 		vec2 = v2;
@@ -82,7 +82,7 @@ bool compare_vector_x_smaller(segment v1, segment v2)
 /// </summary>
 /// <param name="list"></param>
 /// <returns></returns>
-std::vector<segment> sort_vec2_x_smaller(std::vector<glm::vec2> list)
+std::vector<segment> sort_vec2_x_smaller(std::vector<glm::dvec2> list)
 {
 	std::vector<segment> result;
 	result.reserve(list.size());
@@ -110,7 +110,7 @@ std::vector<segment> sort_vec2_x_smaller(std::vector<glm::vec2> list)
 /// <param name="list"></param>
 /// <param name="p"></param>
 /// <returns></returns>
-std::vector<segment> get_segments(std::vector<segment>& list, glm::vec2 p)
+std::vector<segment> get_segments(std::vector<segment>& list, glm::dvec2 p)
 {
 	std::vector<segment> result;
 
@@ -152,7 +152,7 @@ std::vector<segment> get_segments(std::vector<segment>& list, glm::vec2 p)
 	return result;
 }
 
-std::vector<Shape*> cad::split(Shape* shape, std::vector<glm::vec2> points)
+std::vector<Shape*> cad::split(Shape* shape, std::vector<glm::dvec2> points)
 {
 	std::vector<Shape*> result;
 
@@ -176,7 +176,7 @@ std::vector<Shape*> cad::split(Shape* shape, std::vector<glm::vec2> points)
 				std::sort(points.begin(), points.end(), compare_vec2_x_greater);
 		}
 
-		glm::vec2 from = s->p1();
+		glm::dvec2 from = s->p1();
 		points.push_back(s->p2());
 		for (int i=0; i<points.size(); i++)
 		{
@@ -196,14 +196,14 @@ std::vector<Shape*> cad::split(Shape* shape, std::vector<glm::vec2> points)
 		Circle* c = (Circle*)shape;
 
 		// we compute angles then sort them from 0 to 2*PI
-		std::vector<float> angles;
-		for (glm::vec2 p : points)
+		std::vector<double> angles;
+		for (glm::dvec2 p : points)
 			angles.push_back(geometry::oriented_angle(p, c->center()));
-		std::sort(angles.begin(), angles.end(), std::less<float>());
+		std::sort(angles.begin(), angles.end(), std::less<double>());
 
 		// we can now split into arcs the circle
-		float start = angles.back();
-		for (float angle : angles)
+		double start = angles.back();
+		for (double angle : angles)
 		{
 			auto p1 = geometry::position(start, c->radius(), c->center());
 			auto p2 = geometry::position(angle, c->radius(), c->center());
@@ -231,17 +231,17 @@ std::vector<Shape*> cad::split(Shape* shape, std::vector<glm::vec2> points)
 		if (reversed = c->cw())
 			c->reverse();
 
-		float start = geometry::oriented_angle(c->start(), c->center());
-		float stop = geometry::oriented_angle(c->stop(), c->center());
+		double start = geometry::oriented_angle(c->start(), c->center());
+		double stop = geometry::oriented_angle(c->stop(), c->center());
 
 		// we compute angles then sort them following 0 to 2*PI
-		std::vector<float> angles;
-		for (glm::vec2 p : points)
+		std::vector<double> angles;
+		for (glm::dvec2 p : points)
 			angles.push_back(geometry::oriented_angle(p, c->center()));
 
 		angles.push_back(start);
 		angles.push_back(stop);
-		std::sort(angles.begin(), angles.end(), std::less<float>());
+		std::sort(angles.begin(), angles.end(), std::less<double>());
 
 		// we needs to rotate list to start angle
 		auto it = std::find(angles.begin(), angles.end(), start);
@@ -249,7 +249,7 @@ std::vector<Shape*> cad::split(Shape* shape, std::vector<glm::vec2> points)
 		angles.erase(angles.begin());
 		
 		// we can now split into arcs the circle
-		for (float angle : angles)
+		for (double angle : angles)
 		{
 			auto p1 = geometry::position(start, c->radius(), c->center());
 			auto p2 = geometry::position(angle, c->radius(), c->center());
@@ -269,7 +269,7 @@ std::vector<Shape*> cad::split(Shape* shape, std::vector<glm::vec2> points)
 	{
 		Ellipse* ellipse = (Ellipse*)shape;
 		auto lists = split(ellipse->coordinates(), points);
-		for (std::vector<glm::vec2> list : lists)
+		for (std::vector<glm::dvec2> list : lists)
 		{
 			if (list.size() == 2)
 			{
@@ -291,14 +291,14 @@ std::vector<Shape*> cad::split(Shape* shape, std::vector<glm::vec2> points)
 	else if (shape->type() == GraphicType::Polyline)
 	{
 		Polyline* poly = (Polyline*)shape;
-		std::vector<glm::vec2> coordinates;
+		std::vector<glm::dvec2> coordinates;
 		if (poly->mode() == PolylineMode::Polyline)
 			coordinates = poly->points();
 		else
 			coordinates = poly->coordinates();
 
 		auto lists = split(coordinates, points);
-		for (std::vector<glm::vec2> list : lists)
+		for (std::vector<glm::dvec2> list : lists)
 		{
 			if (list.size() == 2)
 			{
@@ -322,49 +322,49 @@ std::vector<Shape*> cad::split(Shape* shape, std::vector<glm::vec2> points)
 	return result;
 }
 
-std::vector<std::vector<glm::vec2>> cad::split(std::vector<glm::vec2> coordinates, std::vector<glm::vec2> points, std::vector<std::vector<int>> indices)
+std::vector<std::vector<glm::dvec2>> cad::split(std::vector<glm::dvec2> coordinates, std::vector<glm::dvec2> points, std::vector<std::vector<int>> indices)
 {
-	return std::vector<std::vector<glm::vec2>>();
+	return std::vector<std::vector<glm::dvec2>>();
 }
 
 struct intersection
 {
 	int a;
 	int b;
-	glm::vec2 point;
+	glm::dvec2 point;
 
 	intersection() {
 		a = b = 0;
 		point = geometry::vec2_empty;
 	}
 
-	intersection(int a, int b, glm::vec2 point) {
+	intersection(int a, int b, glm::dvec2 point) {
 		this->a = a;
 		this->b = b;
 		this->point = point;
 	}
 };
 
-std::vector<std::vector<glm::vec2>> cad::split(std::vector<glm::vec2> coordinates)
+std::vector<std::vector<glm::dvec2>> cad::split(std::vector<glm::dvec2> coordinates)
 {
-	std::vector < std::vector<glm::vec2>> result; // contains final result
-	glm::vec2 p = glm::vec2();
+	std::vector < std::vector<glm::dvec2>> result; // contains final result
+	glm::dvec2 p = glm::dvec2();
 	std::vector<int> indices;
 
 	//auto sorted = sort_vec2_x_smaller(coordinates);
 
-	std::vector<std::vector<glm::vec2>> intersections(coordinates.empty() ? 0 : coordinates.size() - 1);
+	std::vector<std::vector<glm::dvec2>> intersections(coordinates.empty() ? 0 : coordinates.size() - 1);
 	for (int i = 0; i + 1 < coordinates.size(); i++)
-		intersections[i] = std::vector<glm::vec2>();
+		intersections[i] = std::vector<glm::dvec2>();
 
 	for (int i = 0; i + 1 < coordinates.size(); i++)
 	{
 		for (int j = i + 2; j + 1 < coordinates.size(); j++)
 		{
-			glm::vec2 a1 = coordinates[i];
-			glm::vec2 a2 = coordinates[i+1];
-			glm::vec2 b1 = coordinates[j];
-			glm::vec2 b2 = coordinates[j+1];
+			glm::dvec2 a1 = coordinates[i];
+			glm::dvec2 a2 = coordinates[i+1];
+			glm::dvec2 b1 = coordinates[j];
+			glm::dvec2 b2 = coordinates[j+1];
 
 			if (geometry::segment_segment_intersect(a1, a2, b1, b2, p))
 			{
@@ -404,8 +404,8 @@ std::vector<std::vector<glm::vec2>> cad::split(std::vector<glm::vec2> coordinate
 	// we have segments in indices and its intersections coordinates in intersections[]
 	for (int i : indices)
 	{
-		glm::vec2 p1 = coordinates[i];
-		glm::vec2 p2 = coordinates[i+1];
+		glm::dvec2 p1 = coordinates[i];
+		glm::dvec2 p2 = coordinates[i+1];
 
 		if (p1.x == p2.x) // vertical
 		{
@@ -429,18 +429,18 @@ std::vector<std::vector<glm::vec2>> cad::split(std::vector<glm::vec2> coordinate
 	// we now construct the new list of polylines
 	std::sort(indices.begin(), indices.end(), std::less<int>());
 	int from = 0;
-	result.push_back(std::vector<glm::vec2>());						// adding first empty polyline
+	result.push_back(std::vector<glm::dvec2>());						// adding first empty polyline
 	for (int i : indices)
 	{
 		for (int j = from; j <= i; j++)							// we go from to first indice to split
 			result.back().push_back(coordinates[j]);
 		result.back().push_back(intersections[i][0]);				// we add first intersection of current indice
-		result.push_back(std::vector<glm::vec2>());					// then we construct a new polyline
+		result.push_back(std::vector<glm::dvec2>());					// then we construct a new polyline
 		for (int j = 0; j + 1 < intersections[i].size(); j++)	// we add next intersection
 		{
 			result.back().push_back(intersections[i][j]);			// if there are several intersections, we add just segments
 			result.back().push_back(intersections[i][j + 1]);
-			result.push_back(std::vector<glm::vec2>());				// then we construct a new polyline 
+			result.push_back(std::vector<glm::dvec2>());				// then we construct a new polyline 
 		}
 		result.back().push_back(intersections[i].back());			// and we loop until the last intersection ref_point
 		from = i + 1;
@@ -451,21 +451,21 @@ std::vector<std::vector<glm::vec2>> cad::split(std::vector<glm::vec2> coordinate
 	return result;
 }
 
-std::vector < std::vector<glm::vec2>> cad::split(glm::vec2 p1, glm::vec2 p2, std::vector<glm::vec2> coordinates)
+std::vector < std::vector<glm::dvec2>> cad::split(glm::dvec2 p1, glm::dvec2 p2, std::vector<glm::dvec2> coordinates)
 {
 	int count = 0;
-	std::vector < std::vector<glm::vec2>> result; // contains final result
-	glm::vec2 p = glm::vec2();
+	std::vector < std::vector<glm::dvec2>> result; // contains final result
+	glm::dvec2 p = glm::dvec2();
 	std::vector<int> indices;
 
-	std::vector<std::vector<glm::vec2>> intersections(coordinates.empty() ? 0 : coordinates.size() - 1);
+	std::vector<std::vector<glm::dvec2>> intersections(coordinates.empty() ? 0 : coordinates.size() - 1);
 	for (int i = 0; i + 1 < coordinates.size(); i++)
-		intersections[i] = std::vector<glm::vec2>();
+		intersections[i] = std::vector<glm::dvec2>();
 
 	for (int i = 0; i + 1 < coordinates.size(); i++)
 	{
-		glm::vec2 a1 = coordinates[i];
-		glm::vec2 a2 = coordinates[i];
+		glm::dvec2 a1 = coordinates[i];
+		glm::dvec2 a2 = coordinates[i];
 		count++;
 		if (geometry::segment_segment_intersect(p1, p2, a1, a2, p))
 		{
@@ -478,8 +478,8 @@ std::vector < std::vector<glm::vec2>> cad::split(glm::vec2 p1, glm::vec2 p2, std
 	// we have segments in indices and its intersections coordinates in intersections[]
 	for (int i : indices)
 	{
-		glm::vec2 p1 = coordinates[i];
-		glm::vec2 p2 = coordinates[i + 1];
+		glm::dvec2 p1 = coordinates[i];
+		glm::dvec2 p2 = coordinates[i + 1];
 
 		if (p1.x == p2.x) // vertical
 		{
@@ -499,18 +499,18 @@ std::vector < std::vector<glm::vec2>> cad::split(glm::vec2 p1, glm::vec2 p2, std
 
 	std::sort(indices.begin(), indices.end(), std::less<int>());
 	int from = 0;
-	result.push_back(std::vector<glm::vec2>());
+	result.push_back(std::vector<glm::dvec2>());
 	for (int i : indices)
 	{
 		for (int j = from; j <= i; j++)
 			result.back().push_back(coordinates[j]);
 		result.back().push_back(intersections[i][0]);
-		result.push_back(std::vector<glm::vec2>());
+		result.push_back(std::vector<glm::dvec2>());
 		for (int j = 0; j + 1 < intersections[i].size(); j++)
 		{
 			result.back().push_back(intersections[i][j]);
 			result.back().push_back(intersections[i][j + 1]);
-			result.push_back(std::vector<glm::vec2>());
+			result.push_back(std::vector<glm::dvec2>());
 		}
 		result.back().push_back(intersections[i].back());
 		from = i + 1;
@@ -523,9 +523,9 @@ std::vector < std::vector<glm::vec2>> cad::split(glm::vec2 p1, glm::vec2 p2, std
 	return result;
 }
 
-std::vector < std::vector<glm::vec2>> cad::split(std::vector<glm::vec2> coordinates, std::vector<glm::vec2> points)
+std::vector < std::vector<glm::dvec2>> cad::split(std::vector<glm::dvec2> coordinates, std::vector<glm::dvec2> points)
 {
-	std::vector < std::vector<glm::vec2>> result; // contains final result
+	std::vector < std::vector<glm::dvec2>> result; // contains final result
 	if (points.size() == 0)
 	{
 		result.push_back(coordinates);
@@ -534,15 +534,15 @@ std::vector < std::vector<glm::vec2>> cad::split(std::vector<glm::vec2> coordina
 
 	auto sorted = sort_vec2_x_smaller(coordinates);
 
-	glm::vec2 p = glm::vec2();
+	glm::dvec2 p = glm::dvec2();
 	std::vector<int> indices;
 
-	std::vector<std::vector<glm::vec2>> intersections;
+	std::vector<std::vector<glm::dvec2>> intersections;
 	intersections.reserve(coordinates.empty() ? 0 : coordinates.size() - 1);
 	for (int i = 0; i + 1 < coordinates.size(); i++)
-		intersections.push_back(std::vector<glm::vec2>());
+		intersections.push_back(std::vector<glm::dvec2>());
 
-	for (glm::vec2 p : points)
+	for (glm::dvec2 p : points)
 	{
 		auto segments = get_segments(sorted, p);
 
@@ -560,8 +560,8 @@ std::vector < std::vector<glm::vec2>> cad::split(std::vector<glm::vec2> coordina
 	// we have segments in indices and its intersections coordinates in intersections[]
 	for (int i : indices)
 	{
-		glm::vec2 p1 = coordinates[i];
-		glm::vec2 p2 = coordinates[i + 1];
+		glm::dvec2 p1 = coordinates[i];
+		glm::dvec2 p2 = coordinates[i + 1];
 
 		if (p1.x == p2.x) // vertical
 		{
@@ -580,7 +580,7 @@ std::vector < std::vector<glm::vec2>> cad::split(std::vector<glm::vec2> coordina
 	}
 
 	//////////////////////////////// CLEANING SECTION //////////////////////////////
-	// some of the intersection points may be referenced on two neighbouring segments due to float lake of accuracy
+	// some of the intersection points may be referenced on two neighbouring segments due to double lake of accuracy
 	// so we need to check and keep the intersection ref_point only for the closest segment
 	// we start to list neighbouring segments
 	std::vector<std::array<int, 2>> pairs;
@@ -604,8 +604,8 @@ std::vector < std::vector<glm::vec2>> cad::split(std::vector<glm::vec2> coordina
 			if ( pos != intersections[p[1]].end())
 			{
 				// if a ref_point is in two neighbouring segments, then we test for the closest and remove the intersection ref_point in the farest segment intersection list
-				float d1 = geometry::foretriangle2(coordinates[p[0]], coordinates[p[0] + 1], *iter);
-				float d2 = geometry::foretriangle2(coordinates[p[1]], coordinates[p[1] + 1], *iter);
+				double d1 = geometry::foretriangle2(coordinates[p[0]], coordinates[p[0] + 1], *iter);
+				double d2 = geometry::foretriangle2(coordinates[p[1]], coordinates[p[1] + 1], *iter);
 				if (d1 < d2)
 				{
 					iter++;
@@ -629,18 +629,18 @@ std::vector < std::vector<glm::vec2>> cad::split(std::vector<glm::vec2> coordina
 	// we now construct the new list of polylines
 	std::sort(indices.begin(), indices.end(), std::less<int>());
 	int from = 0;
-	result.push_back(std::vector<glm::vec2>());						// adding first empty polyline
+	result.push_back(std::vector<glm::dvec2>());						// adding first empty polyline
 	for (int i : indices)
 	{
 		for (int j = from; j <= i; j++)							// we go from to first indice to split
 			result.back().push_back(coordinates[j]);
 		result.back().push_back(intersections[i][0]);				// we add first intersection of current indice
-		result.push_back(std::vector<glm::vec2>());					// then we construct a new polyline
+		result.push_back(std::vector<glm::dvec2>());					// then we construct a new polyline
 		for (int j = 0; j + 1 < intersections[i].size(); j++)	// we add next intersection
 		{
 			result.back().push_back(intersections[i][j]);			// if there are several intersections, we add just segments
 			result.back().push_back(intersections[i][j + 1]);
-			result.push_back(std::vector<glm::vec2>());				// then we construct a new polyline 
+			result.push_back(std::vector<glm::dvec2>());				// then we construct a new polyline 
 		}
 		result.back().push_back(intersections[i].back());			// and we loop until the last intersection ref_point
 		from = i + 1;
@@ -651,16 +651,16 @@ std::vector < std::vector<glm::vec2>> cad::split(std::vector<glm::vec2> coordina
 	return result;
 }
 
-std::vector<glm::vec2> cad::get_raw_coordinates(std::vector<Shape*> shapes)
+std::vector<glm::dvec2> cad::get_raw_coordinates(std::vector<Shape*> shapes)
 {
-	std::vector<glm::vec2> coordinates;
+	std::vector<glm::dvec2> coordinates;
 
 	for (Shape* s : shapes)
 	{
 		if (s->type() == GraphicType::Circle)
 		{
 			auto c = geometry::circle(((Circle*)s)->radius());
-			for (glm::vec2 v : c)
+			for (glm::dvec2 v : c)
 				coordinates.push_back(v + ((Circle*)s)->center());
 			std::reverse(coordinates.begin(), coordinates.end());
 		}
@@ -671,7 +671,7 @@ std::vector<glm::vec2> cad::get_raw_coordinates(std::vector<Shape*> shapes)
 		}
 		/*else if (s->type() == GraphicType::Arc)
 		{
-			std::vector<glm::vec2> temp;
+			std::vector<glm::dvec2> temp;
 			auto cc = ((Arc*)s)->coordinates();
 			std::merge(coordinates.begin(), coordinates.end(), cc.begin(), cc.end(), temp);
 			coordinates = temp;
@@ -703,8 +703,8 @@ Curve cad::to_curve(std::vector<Shape*> shapes)
 {
 	Curve curve;
 	std::string result = "";
-	std::vector<glm::vec2> temp;
-	std::vector<std::vector<glm::vec2>> text;
+	std::vector<glm::dvec2> temp;
+	std::vector<std::vector<glm::dvec2>> text;
 
 	for (Shape* s : shapes)
 	{
@@ -718,12 +718,12 @@ Curve cad::to_curve(std::vector<Shape*> shapes)
 			break;
 		case GraphicType::Polyline:
 			temp = ((Polyline*)s)->coordinates();
-			for (glm::vec2 v : temp)
+			for (glm::dvec2 v : temp)
 				curve.add(v);
 			break;
 		case GraphicType::Ellipse:
 			temp = ((Ellipse*)s)->coordinates();
-			for (glm::vec2 v : temp)
+			for (glm::dvec2 v : temp)
 				curve.add(v);
 			break;
 		case GraphicType::Circle:
@@ -747,10 +747,10 @@ Curve cad::to_curve(std::vector<Shape*> shapes)
 	return curve;
 }
 
-Curve cad::to_curve(std::vector<glm::vec2> coordinates)
+Curve cad::to_curve(std::vector<glm::dvec2> coordinates)
 {
 	Curve curve;
-	for (glm::vec2 v : coordinates)
+	for (glm::dvec2 v : coordinates)
 		curve.add(v);
 
 	return curve;
@@ -762,8 +762,8 @@ Spline* cad::to_spline(std::vector<Shape*> shapes, Renderer* render)
 		return nullptr;
 
 	Spline* spline = new Spline(render);
-	std::vector<glm::vec2> coordinates;
-	glm::vec2 last = glm::vec2();
+	std::vector<glm::dvec2> coordinates;
+	glm::dvec2 last = glm::dvec2();
 	bool add_last = false;
 
 	for (Shape* s : shapes)
@@ -824,12 +824,12 @@ Spline* cad::to_spline(std::vector<Shape*> shapes, Renderer* render)
 }
 
 
-Spline* cad::to_spline(std::vector<glm::vec2> points, Renderer* render)
+Spline* cad::to_spline(std::vector<glm::dvec2> points, Renderer* render)
 {
 	if (points.size() > 1)
 	{
 		Spline* spline = new Spline(render);
-		for (glm::vec2 p : points)
+		for (glm::dvec2 p : points)
 			spline->add(p);
 		spline->done(true);
 		spline->compute();
@@ -839,7 +839,7 @@ Spline* cad::to_spline(std::vector<glm::vec2> points, Renderer* render)
 		return nullptr;
 }
 
-std::vector<Shape*> cad::chamfer(std::vector<Shape*> shapes, float radius)
+std::vector<Shape*> cad::chamfer(std::vector<Shape*> shapes, double radius)
 {
 	std::vector<Shape*> result;
 	std::vector<Shape*> clones;
@@ -868,7 +868,7 @@ std::vector<Shape*> cad::chamfer(std::vector<Shape*> shapes, float radius)
 			if (s->last() == c->first())
 			{
 				bool done = false;
-				glm::vec2 h1, h2;
+				glm::dvec2 h1, h2;
 
 				switch (s->type())
 				{
@@ -911,7 +911,7 @@ std::vector<Shape*> cad::chamfer(std::vector<Shape*> shapes, float radius)
 	return result;
 }
 
-std::vector<Shape*> cad::fillet(std::vector<Shape*> shapes, float radius)
+std::vector<Shape*> cad::fillet(std::vector<Shape*> shapes, double radius)
 {
 	std::vector<Shape*> result;
 	std::vector<Shape*> clones;
@@ -940,8 +940,8 @@ std::vector<Shape*> cad::fillet(std::vector<Shape*> shapes, float radius)
 			if (s->last() == c->first())
 			{
 				bool done = false;
-				glm::vec2 h1, h2, p1, p2;
-				float a1, a2;
+				glm::dvec2 h1, h2, p1, p2;
+				double a1, a2;
 
 				switch (s->type())
 				{
@@ -951,15 +951,15 @@ std::vector<Shape*> cad::fillet(std::vector<Shape*> shapes, float radius)
 					case GraphicType::Line:
 						a1 = geometry::oriented_angle(s->first(), s->last());
 						h1 = geometry::position(a1, radius, s->last());
-						p1 = geometry::position(a1 + glm::half_pi<float>(), 10, h1);
+						p1 = geometry::position(a1 + glm::half_pi<double>(), 10, h1);
 
 						a2 = geometry::oriented_angle(c->last(), c->first());
 						h2 = geometry::position(a2, radius, c->first());
-						p2 = geometry::position(a2 + glm::half_pi<float>(), 10, h2);
+						p2 = geometry::position(a2 + glm::half_pi<double>(), 10, h2);
 
 						if (a1 - a2 != 0 && a1 + a2 != 0) // check if not colinear
 						{
-							glm::vec2 center = geometry::vec2_empty;
+							glm::dvec2 center = geometry::vec2_empty;
 							geometry::line_line_intersect(h1, p1, h2, p2, center);
 
 							// center hold the fillet center, h1 is start and h2 is stop

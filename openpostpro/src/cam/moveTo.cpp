@@ -24,7 +24,7 @@
 
 MoveTo::MoveTo(Renderer* r) : Toolpath(r)
 {
-	std::vector<glm::vec3> vertices{ glm::vec3(0.0f, 0.0f, 0.0f) };
+	std::vector<glm::vec3> vertices{ glm::vec3(0.0, 0.0, 0.0) };
 	_data_buffer = r->create_buffer(vertices);
 }
 
@@ -45,19 +45,19 @@ void MoveTo::compute()
 	auto o2 = (_MOVE_TO_SIZE/2) / _render->camera()->scale();
 	auto p = _original[0][0].point;
 	std::vector<glm::vec3> vertices{
-	glm::vec3(p.x - o1, p.y, 0.0f),
-	glm::vec3(p.x + o1, p.y, 0.0f),
-	glm::vec3(p.x, p.y - o1, 0.0f),
-	glm::vec3(p.x, p.y + o1, 0.0f),
+	glm::vec3(p.x - o1, p.y, 0.0),
+	glm::vec3(p.x + o1, p.y, 0.0),
+	glm::vec3(p.x, p.y - o1, 0.0),
+	glm::vec3(p.x, p.y + o1, 0.0),
 
-	glm::vec3(p.x - o2, p.y - o2, 0.0f),
-	glm::vec3(p.x + o2, p.y - o2, 0.0f),
-	glm::vec3(p.x + o2, p.y - o2, 0.0f),
-	glm::vec3(p.x + o2, p.y + o2, 0.0f),
-	glm::vec3(p.x + o2, p.y + o2, 0.0f),
-	glm::vec3(p.x - o2, p.y + o2, 0.0f),
-	glm::vec3(p.x - o2, p.y + o2, 0.0f),
-	glm::vec3(p.x - o2, p.y - o2, 0.0f)
+	glm::vec3(p.x - o2, p.y - o2, 0.0),
+	glm::vec3(p.x + o2, p.y - o2, 0.0),
+	glm::vec3(p.x + o2, p.y - o2, 0.0),
+	glm::vec3(p.x + o2, p.y + o2, 0.0),
+	glm::vec3(p.x + o2, p.y + o2, 0.0),
+	glm::vec3(p.x - o2, p.y + o2, 0.0),
+	glm::vec3(p.x - o2, p.y + o2, 0.0),
+	glm::vec3(p.x - o2, p.y - o2, 0.0)
 	};
 	_data_buffer->flush(vertices);
 
@@ -104,10 +104,10 @@ std::string MoveTo::write()
 	return result;
 }
 
-void MoveTo::read(std::string value, float version)
+void MoveTo::read(std::string value, double version)
 {
 	_original.clear();
-	glm::vec2 p = glm::vec2();
+	glm::dvec2 p = glm::dvec2();
 	auto data = stringex::split(value, ';');
 
 	RU(_id, 1);

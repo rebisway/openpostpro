@@ -43,21 +43,21 @@ int Postpro::get_line_count()
 	return get_int("get_line_count");
 }
 
-glm::vec3 Postpro::get_current_position()
+glm::dvec3 Postpro::get_current_position()
 {
 	PyObject* result = get("get_current_position");
-	glm::vec3 answer = glm::vec3(0,0,0);
+	glm::dvec3 answer = glm::dvec3(0,0,0);
 
 	if (result != NULL)
 	{
 		if (PyList_Check(result) && PyList_Size(result) == 3)
 		{
 			if (PyFloat_Check(PyList_GetItem(result, 0)) || PyLong_Check(PyList_GetItem(result, 0)))
-				answer.x = (float)PyFloat_AsDouble(PyList_GetItem(result, 0));
+				answer.x = (double)PyFloat_AsDouble(PyList_GetItem(result, 0));
 			if (PyFloat_Check(PyList_GetItem(result, 1)) || PyLong_Check(PyList_GetItem(result, 1)))
-				answer.y = (float)PyFloat_AsDouble(PyList_GetItem(result, 1));
+				answer.y = (double)PyFloat_AsDouble(PyList_GetItem(result, 1));
 			if (PyFloat_Check(PyList_GetItem(result, 2)) || PyLong_Check(PyList_GetItem(result, 2)))
-				answer.z = (float)PyFloat_AsDouble(PyList_GetItem(result, 2));
+				answer.z = (double)PyFloat_AsDouble(PyList_GetItem(result, 2));
 		}
 		Py_DecRef(result);
 	}
@@ -87,9 +87,9 @@ void Postpro::set_postpro()
 	}
 }
 
-void Postpro::set_safe_position(float value)
+void Postpro::set_safe_position(double value)
 {
-	set("set_safe_position", "f", to_machine(glm::vec3(0, 0, value)).z);
+	set("set_safe_position", "f", to_machine(glm::dvec3(0, 0, value)).z);
 }
 
 bool Postpro::get_disable_z()
@@ -312,9 +312,9 @@ std::string Postpro::comment(std::string value)
 	return get_string("comment", "s", value.c_str());
 }
 
-std::string Postpro::rapid(char axe, float value)
+std::string Postpro::rapid(char axe, double value)
 {
-	glm::vec3 values = _pos;
+	glm::dvec3 values = _pos;
 	if (axe == 'X')
 		values.x = value;
 	else if (axe == 'Y')
@@ -325,15 +325,15 @@ std::string Postpro::rapid(char axe, float value)
 	return linear(values, true);
 }
 
-std::string Postpro::rapid(glm::vec3 value)
+std::string Postpro::rapid(glm::dvec3 value)
 {
 	return linear(value, true);
 }
 
-std::string Postpro::linear(glm::vec3 value, bool rapid)
+std::string Postpro::linear(glm::dvec3 value, bool rapid)
 {
 	std::vector<std::string> a_axes;
-	std::vector<float> a_values;
+	std::vector<double> a_values;
 
 	if (value.x != _pos.x)
 	{
@@ -385,10 +385,10 @@ std::string Postpro::linear(glm::vec3 value, bool rapid)
 	return answer;
 }
 
-std::string Postpro::circular(glm::vec3 value, glm::vec2 center, bool cw)
+std::string Postpro::circular(glm::dvec3 value, glm::dvec2 center, bool cw)
 {
 	std::vector<std::string> a_axes;
-	std::vector<float> a_values;
+	std::vector<double> a_values;
 
 	if (value.x != _pos.x)
 	{
@@ -406,7 +406,7 @@ std::string Postpro::circular(glm::vec3 value, glm::vec2 center, bool cw)
 		a_values.push_back(to_machine(value).z);
 	}
 	
-	float i = center.x, j = center.y;
+	double i = center.x, j = center.y;
 	if (_ijk_relative)
 	{
 		i = center.x - _pos.x;
@@ -461,15 +461,15 @@ std::string Postpro::circular(glm::vec3 value, glm::vec2 center, bool cw)
 	return answer;
 }
 
-std::string Postpro::feed(float value)
+std::string Postpro::feed(double value)
 {
 	return get_string("feed", "f", value);
 }
 
-std::string Postpro::drilling(glm::vec3 value, float retract, int pause)
+std::string Postpro::drilling(glm::dvec3 value, double retract, int pause)
 {
 	std::vector<std::string> a_axes;
-	std::vector<float> a_values;
+	std::vector<double> a_values;
 
 	if (value.x != _pos.x)
 	{
@@ -498,7 +498,7 @@ std::string Postpro::drilling(glm::vec3 value, float retract, int pause)
 			PyTuple_SetItem(axes, i, PyUnicode_FromString(a_axes[i].c_str()));
 			PyTuple_SetItem(values, i, PyFloat_FromDouble(a_values[i]));
 		}
-		PyObject* result = PyObject_CallMethod(_py_core_object, "drilling", "OOfi", axes, values, to_machine(glm::vec3(0, 0, retract)).z, pause);
+		PyObject* result = PyObject_CallMethod(_py_core_object, "drilling", "OOfi", axes, values, to_machine(glm::dvec3(0, 0, retract)).z, pause);
 
 		Py_DECREF(axes);
 		Py_DECREF(values);
@@ -521,10 +521,10 @@ std::string Postpro::drilling(glm::vec3 value, float retract, int pause)
 	return answer;
 }
 
-std::string Postpro::pecking(glm::vec3 value, float retract, float delta)
+std::string Postpro::pecking(glm::dvec3 value, double retract, double delta)
 {
 	std::vector<std::string> a_axes;
-	std::vector<float> a_values;
+	std::vector<double> a_values;
 
 	if (value.x != _pos.x)
 	{
@@ -553,7 +553,7 @@ std::string Postpro::pecking(glm::vec3 value, float retract, float delta)
 			PyTuple_SetItem(axes, i, PyUnicode_FromString(a_axes[i].c_str()));
 			PyTuple_SetItem(values, i, PyFloat_FromDouble(a_values[i]));
 		}
-		PyObject* result = PyObject_CallMethod(_py_core_object, "pecking", "OOff", axes, values, to_machine(glm::vec3(0, 0, retract)).z, delta);
+		PyObject* result = PyObject_CallMethod(_py_core_object, "pecking", "OOff", axes, values, to_machine(glm::dvec3(0, 0, retract)).z, delta);
 
 		Py_DECREF(axes);
 		Py_DECREF(values);
@@ -576,10 +576,10 @@ std::string Postpro::pecking(glm::vec3 value, float retract, float delta)
 	return answer;
 }
 
-std::string Postpro::tapping(glm::vec3 value, float retract)
+std::string Postpro::tapping(glm::dvec3 value, double retract)
 {
 	std::vector<std::string> a_axes;
-	std::vector<float> a_values;
+	std::vector<double> a_values;
 
 	if (value.x != _pos.x)
 	{
@@ -608,7 +608,7 @@ std::string Postpro::tapping(glm::vec3 value, float retract)
 			PyTuple_SetItem(axes, i, PyUnicode_FromString(a_axes[i].c_str()));
 			PyTuple_SetItem(values, i, PyFloat_FromDouble(a_values[i]));
 		}
-		PyObject* result = PyObject_CallMethod(_py_core_object, "tapping", "OOf", axes, values, to_machine(glm::vec3(0, 0, retract)).z);
+		PyObject* result = PyObject_CallMethod(_py_core_object, "tapping", "OOf", axes, values, to_machine(glm::dvec3(0, 0, retract)).z);
 
 		Py_DECREF(axes);
 		Py_DECREF(values);
@@ -631,10 +631,10 @@ std::string Postpro::tapping(glm::vec3 value, float retract)
 	return answer;
 }
 
-std::string Postpro::boring(glm::vec3 value, float retract, int pause)
+std::string Postpro::boring(glm::dvec3 value, double retract, int pause)
 {
 	std::vector<std::string> a_axes;
-	std::vector<float> a_values;
+	std::vector<double> a_values;
 
 	if (value.x != _pos.x)
 	{
@@ -663,7 +663,7 @@ std::string Postpro::boring(glm::vec3 value, float retract, int pause)
 			PyTuple_SetItem(axes, i, PyUnicode_FromString(a_axes[i].c_str()));
 			PyTuple_SetItem(values, i, PyFloat_FromDouble(a_values[i]));
 		}
-		PyObject* result = PyObject_CallMethod(_py_core_object, "boring", "OOfi", axes, values, to_machine(glm::vec3(0, 0, retract)).z, pause);
+		PyObject* result = PyObject_CallMethod(_py_core_object, "boring", "OOfi", axes, values, to_machine(glm::dvec3(0, 0, retract)).z, pause);
 
 		Py_DECREF(axes);
 		Py_DECREF(values);
@@ -718,7 +718,7 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 
 	// the profile lifts the tool to its own safe height (5) before the first group gives its one: with a reversed Z that height is below
 	if (_machine)
-		set_safe_position(5.0f);
+		set_safe_position(5.0);
 
 	// ensure existence of path
 	Directory::create(path);
@@ -753,13 +753,13 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 
 			// the depths of the passes: the tool goes down by one pass, all the toolpaths of the group are machined at this depth, then the
 			// tool goes down again... (without Z, a single pass)
-			std::vector<float> levels;
+			std::vector<double> levels;
 			if (g->is_torch() && get_disable_z() == false)
 				// a torch cuts through the material in one pass, at the cutting height
 				levels.push_back(g->depth());
 			else if (get_disable_z() == false)
 			{
-				float z = std::max(g->origin() - g->pass(), g->depth());
+				double z = std::max(g->origin() - g->pass(), g->depth());
 				levels.push_back(z);
 				while (z > g->depth() && g->pass() > 0)
 				{
@@ -867,7 +867,7 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 					output += comment("WARNING: out of the area of the machine " + doc->machine().name);
 				}
 			}
-			glm::vec2 cursor(0.0f);
+			glm::dvec2 cursor(0.0);
 			// the items of the runs with nested contours as they are before the sort: before[r] gives indices in this list
 			std::vector<std::vector<Item>> unsorted(runs.size());
 			for (size_t r = 0; r < runs.size(); r++)
@@ -876,7 +876,7 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 					continue;
 				if (!before[r].empty())
 					unsorted[r] = runs[r];
-				std::vector<glm::vec2> starts, ends;
+				std::vector<glm::dvec2> starts, ends;
 				for (Item& item : runs[r])
 				{
 					starts.push_back(item.curve.front().point);
@@ -892,7 +892,7 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 			// we loop into the passes, then into the curves
 			for (size_t level = 0; level < levels.size(); level++)
 			{
-				const float z = levels[level];
+				const double z = levels[level];
 
 				// the sorted ones are done backward every other pass: the tool starts where the previous pass ended
 				std::vector<const Item*> sequence;
@@ -901,13 +901,13 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 					if (run_sorted[r] && level % 2 == 1 && !before[r].empty())
 					{
 						// nested contours: the order is made again from where the previous pass ended, the inner ones first
-						std::vector<glm::vec2> starts, ends;
+						std::vector<glm::dvec2> starts, ends;
 						for (Item& item : unsorted[r])
 						{
 							starts.push_back(item.curve.front().point);
 							ends.push_back(item.curve.back().point);
 						}
-						glm::vec2 here = sequence.empty() ? glm::vec2(0.0f) : sequence.back()->curve.back().point;
+						glm::dvec2 here = sequence.empty() ? glm::dvec2(0.0) : sequence.back()->curve.back().point;
 						for (int i : sort_by_travel(starts, ends, here, before[r]))
 							sequence.push_back(&unsorted[r][i]);
 					}
@@ -932,7 +932,7 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 
 					// V carving: a curve which the previous pass has reached everywhere is done
 					if (level > 0 && t->type() == GraphicType::CamVCarve &&
-						std::none_of(c.begin(), c.end(), [&](const Segment& s) { return g->origin() + s.depth < levels[level - 1] - 0.0001f; }))
+						std::none_of(c.begin(), c.end(), [&](const Segment& s) { return g->origin() + s.depth < levels[level - 1] - 0.0001; }))
 						continue;
 
 					if (t != current)
@@ -953,7 +953,7 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 						output += rapid('Z', g->safe());
 
 						// we rapid move to first coordinates
-						output += rapid(glm::vec3(c[0].point.x, c[0].point.y, g->safe()));
+						output += rapid(glm::dvec3(c[0].point.x, c[0].point.y, g->safe()));
 						output += start_tool_radius_compensation(compensation);
 
 
@@ -963,23 +963,23 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 							switch (d->mode())
 							{
 							case DrillMode::Drilling:
-								output += drilling(glm::vec3(d->point().x, d->point().y, g->depth()), d->retract(), d->pause());
+								output += drilling(glm::dvec3(d->point().x, d->point().y, g->depth()), d->retract(), d->pause());
 								break;
 							case DrillMode::Pecking:
-								output += pecking(glm::vec3(d->point().x, d->point().y, g->depth()), d->retract(), d->delta());
+								output += pecking(glm::dvec3(d->point().x, d->point().y, g->depth()), d->retract(), d->delta());
 								break;
 							case DrillMode::Tapping:
-								output += tapping(glm::vec3(d->point().x, d->point().y, g->depth()), d->retract());
+								output += tapping(glm::dvec3(d->point().x, d->point().y, g->depth()), d->retract());
 								break;
 							case DrillMode::Boring:
-								output += boring(glm::vec3(d->point().x, d->point().y, g->depth()), d->retract(), d->pause());
+								output += boring(glm::dvec3(d->point().x, d->point().y, g->depth()), d->retract(), d->pause());
 								break;
 							}
 						}
 						else if (t->type() == GraphicType::CamMoveTo) // special case move to
 						{
 							MoveTo* d = (MoveTo*)t;
-							output += rapid(glm::vec3(d->point().x, d->point().y, g->safe()));
+							output += rapid(glm::dvec3(d->point().x, d->point().y, g->safe()));
 							if (d->pause() > 0)
 								output += pause(d->pause());
 						}
@@ -998,7 +998,7 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 								params.tab_z = g->depth() + t->tabs_height();
 								params.oblique = g->oblique() && !g->is_torch() && item->lead_in;
 								// a followed line which is open (a single line text) can start by going down and end by going up
-								params.ramp = t->type() == GraphicType::CamFollow && !g->is_torch() ? g->ramp_out() : 0.0f;
+								params.ramp = t->type() == GraphicType::CamFollow && !g->is_torch() ? g->ramp_out() : 0.0;
 								params.ramp_top = g->origin();
 								params.ramp_fillet = g->ramp_fillet_setting();
 								// a pocket starts in the material: the entry of the group, for the mills which can not plunge
@@ -1029,9 +1029,9 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 								while (next != c.end())
 								{
 									if (from.type == SegmentType::Line)
-										output += linear(glm::vec3((*next).point, 0));
+										output += linear(glm::dvec3((*next).point, 0));
 									else
-										output += circular(glm::vec3((*next).point, 0), from.center, from.cw);
+										output += circular(glm::dvec3((*next).point, 0), from.center, from.cw);
 									from = (*next);
 									next = std::next(next);
 								}

@@ -23,17 +23,17 @@
 #include <logger.h>
 #include<chrono>
 
-void Spline::add(glm::vec2 point)
+void Spline::add(glm::dvec2 point)
 {
 	_curve.add(point);
 }
 
-void Spline::add(glm::vec2 point, glm::vec2 center, float radius, bool cw, SegmentType type)
+void Spline::add(glm::dvec2 point, glm::dvec2 center, double radius, bool cw, SegmentType type)
 {
 	_curve.add(type, point, center, radius, cw);
 }
 
-void Spline::add(glm::vec2 center, float radius, bool cw, SegmentType type)
+void Spline::add(glm::dvec2 center, double radius, bool cw, SegmentType type)
 {
 	_curve.add(center, radius, cw);
 }
@@ -79,7 +79,7 @@ Shape* Spline::clone()
 	return s;
 }
 
-std::vector<glm::vec2> Spline::coordinates()
+std::vector<glm::dvec2> Spline::coordinates()
 {
 	return _curve.coordinates();
 }
@@ -90,17 +90,17 @@ void Spline::reverse()
 	update();
 }
 
-glm::vec2 Spline::first()
+glm::dvec2 Spline::first()
 {
 	return _curve.first();
 }
 
-glm::vec2 Spline::last()
+glm::dvec2 Spline::last()
 {
 	return _curve.last();
 }
 
-void Spline::transform(glm::tmat4x4<float> mat)
+void Spline::transform(glm::tmat4x4<double> mat)
 {
 	for (int i = 0; i < _curve.size(); i++)
 	{
@@ -115,19 +115,19 @@ void Spline::transform(glm::tmat4x4<float> mat)
 	update();
 }
 
-float Spline::distance(glm::vec2 point)
+double Spline::distance(glm::dvec2 point)
 {
 	return strip_distance(_coordinates, 0, _coordinates.size(), point);
 }
 
-bool Spline::is_over(glm::vec2 point)
+bool Spline::is_over(glm::dvec2 point)
 {
 	return _bounds.offset(Shape::precision).contains(point) && distance(point) < Shape::precision;
 }
 
-std::vector<glm::vec2> Spline::magnets()
+std::vector<glm::dvec2> Spline::magnets()
 {
-	return std::vector<glm::vec2>({ _curve.first(), _curve.last() });
+	return std::vector<glm::dvec2>({ _curve.first(), _curve.last() });
 }
 
 void Spline::scaled()
@@ -160,7 +160,7 @@ void Spline::compute()
 
 		_coordinates = _curve.coordinates();
 
-		for (glm::vec2 p : _coordinates)
+		for (glm::dvec2 p : _coordinates)
 		{
 			_bounds.top_left.x = glm::min(_bounds.top_left.x, p.x);
 			_bounds.top_left.y = glm::max(_bounds.top_left.y, p.y);
@@ -175,7 +175,7 @@ void Spline::compute()
 void Spline::update()
 {
 	std::vector<glm::vec3> vertices;
-	for (glm::vec2 v : _coordinates)
+	for (glm::dvec2 v : _coordinates)
 		vertices.push_back(glm::vec3(v.x, v.y, 0));
 
  	if (_buffer == nullptr)
@@ -243,7 +243,7 @@ void Spline::properties()
 	property_text(Lang::l("NB_POINTS"), std::to_string(_curve.size()));
 }
 
-Shape* Spline::symmetry(glm::vec2 p1, glm::vec2 p2)
+Shape* Spline::symmetry(glm::dvec2 p1, glm::dvec2 p2)
 {
 	Spline* s = new Spline(_render);
 	for (auto c : _curve)
@@ -260,7 +260,7 @@ Shape* Spline::symmetry(glm::vec2 p1, glm::vec2 p2)
 	return s;
 }
 
-Shape* Spline::symmetry(glm::vec2 center)
+Shape* Spline::symmetry(glm::dvec2 center)
 {
 	Spline* s = new Spline(_render);
 	for (auto c : _curve)
@@ -299,7 +299,7 @@ std::string Spline::write()
 	return result.substr(0, result.size() - 1);
 }
 
-void Spline::read(std::string value, float version)
+void Spline::read(std::string value, double version)
 {
 	_curve.clear();
 	auto data = stringex::split(value, ';');
@@ -313,13 +313,13 @@ void Spline::read(std::string value, float version)
 		int i = 0, j = 5;
 		while (i++ < count)
 		{
-			Segment s(glm::vec2(std::stof(data[j + 1]), std::stof(data[j + 2])));
+			Segment s(glm::dvec2(std::stod(data[j + 1]), std::stod(data[j + 2])));
 			s.type = (SegmentType)std::stoi(data[j]);
 			if (s.type != SegmentType::Line)
 			{
-				s.center.x = std::stof(data[j + 3]);
-				s.center.y = std::stof(data[j + 4]);
-				s.radius = std::stof(data[j + 5]);
+				s.center.x = std::stod(data[j + 3]);
+				s.center.y = std::stod(data[j + 4]);
+				s.radius = std::stod(data[j + 5]);
 				s.cw = (bool)std::stoi(data[j + 6]);
 				j += 4;
 			}
@@ -336,7 +336,7 @@ void Spline::read(std::string value, float version)
 ///  only for debug purpose
 /// </summary>
 /// <param name="o"></param>
-void Spline::offset(float o)
+void Spline::offset(double o)
 {
 	_selected = false;
 
@@ -373,9 +373,9 @@ void Spline::offset(float o)
 			else 
 			{
 				//_indices.push_back((int)vertices.size() - 1);
-				std::vector<glm::vec2> coordinates;
+				std::vector<glm::dvec2> coordinates;
 				if (s.type == SegmentType::Arc)
-					coordinates = geometry::arc(s.point, s.center, s.dst, s.cw, 0.25f);
+					coordinates = geometry::arc(s.point, s.center, s.dst, s.cw, 0.25);
 				else // circle
 					coordinates = geometry::circle(s.radius, s.center);
 				auto from = coordinates.begin();
@@ -408,11 +408,11 @@ void Spline::offset(float o)
 			}
 			else
 			{
-				std::vector<glm::vec2> coordinates;
+				std::vector<glm::dvec2> coordinates;
 				if (from.type == SegmentType::Arc)
-					coordinates = geometry::arc(from.point, from.center, s.point, from.cw, 0.25f);
+					coordinates = geometry::arc(from.point, from.center, s.point, from.cw, 0.25);
 				else // circle
-					coordinates = geometry::circle(from.radius, from.center, 0.25f);
+					coordinates = geometry::circle(from.radius, from.center, 0.25);
 				auto from = coordinates.begin();
 				auto it = from + 1;
 				while (it != coordinates.end())
@@ -527,11 +527,11 @@ void Spline::offset(float o)
 				}
 				else
 				{
-					std::vector<glm::vec2> coordinates;
+					std::vector<glm::dvec2> coordinates;
 					if (from.type == SegmentType::Arc)
-						coordinates = geometry::arc(from.point, from.center, s.point, from.cw, 0.25f);
+						coordinates = geometry::arc(from.point, from.center, s.point, from.cw, 0.25);
 					else // circle
-						coordinates = geometry::circle(from.radius, from.center, 0.25f);
+						coordinates = geometry::circle(from.radius, from.center, 0.25);
 					auto from = coordinates.begin();
 					auto it = from + 1;
 					while (it != coordinates.end())

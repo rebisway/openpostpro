@@ -23,18 +23,18 @@
 #include <file.h>
 #include <environment.h>
 
-float Tool::tip_length() const
+double Tool::tip_length() const
 {
-	const float width = (std::max)(0.0f, diameter - tip_diameter) / 2;
-	const float half = angle * 3.14159265358979f / 360;
-	return half > 0 && half < 1.5707963f ? width / std::tan(half) : 0.0f;
+	const double width = (std::max)(0.0, diameter - tip_diameter) / 2;
+	const double half = angle * 3.14159265358979 / 360;
+	return half > 0 && half < 1.5707963 ? width / std::tan(half) : 0.0;
 }
 
-void Tool::tip_length(float length)
+void Tool::tip_length(double length)
 {
-	const float width = (diameter - tip_diameter) / 2;
+	const double width = (diameter - tip_diameter) / 2;
 	if (length > 0 && width > 0)
-		angle = std::clamp(std::atan(width / length) * 360 / 3.14159265358979f, 1.0f, 179.0f);
+		angle = std::clamp(std::atan(width / length) * 360 / 3.14159265358979, 1.0, 179.0);
 }
 
 Tool* ToolTable::find(int number)
@@ -115,20 +115,20 @@ void ToolTable::read(const std::string& text)
 			// a missing or unknown field keeps its default value
 			if (1 < d.size()) t.name = stringex::replace(d[1], "U003B", ";");
 			if (2 < d.size()) { int v = std::stoi(d[2]); t.type = v >= 0 && v <= (int)ToolType::Edm ? (ToolType)v : ToolType::Mill; }
-			if (3 < d.size()) t.diameter = std::stof(d[3]);
-			if (4 < d.size()) t.feed = std::stof(d[4]);
-			if (5 < d.size()) t.plunge_feed = std::stof(d[5]);
-			if (6 < d.size()) t.pass = std::stof(d[6]);
-			if (7 < d.size()) t.spindle_speed = std::stof(d[7]);
+			if (3 < d.size()) t.diameter = std::stod(d[3]);
+			if (4 < d.size()) t.feed = std::stod(d[4]);
+			if (5 < d.size()) t.plunge_feed = std::stod(d[5]);
+			if (6 < d.size()) t.pass = std::stod(d[6]);
+			if (7 < d.size()) t.spindle_speed = std::stod(d[7]);
 			if (8 < d.size()) t.spindle_cw = std::stoi(d[8]) != 0;
 			if (10 < d.size()) t.flutes = std::max(1, std::stoi(d[10]));
 			if (9 < d.size()) { int v = std::stoi(d[9]); t.cooling = v >= 0 && v <= (int)CoolingType::Mist ? (CoolingType)v : CoolingType::None; }
 			if (11 < d.size()) { int v = std::stoi(d[11]); t.tip = v >= 0 && v <= (int)TipShape::Cone ? (TipShape)v : TipShape::Flat; }
-			if (12 < d.size()) t.corner_radius = std::stof(d[12]);
-			if (13 < d.size()) t.angle = std::stof(d[13]);
-			if (14 < d.size()) t.tip_diameter = std::stof(d[14]);
+			if (12 < d.size()) t.corner_radius = std::stod(d[12]);
+			if (13 < d.size()) t.angle = std::stod(d[13]);
+			if (14 < d.size()) t.tip_diameter = std::stod(d[14]);
 			// an older line has no shank: as wide as the tool
-			t.shank_diameter = 15 < d.size() ? std::stof(d[15]) : t.diameter;
+			t.shank_diameter = 15 < d.size() ? std::stod(d[15]) : t.diameter;
 			_tools.push_back(t);
 		}
 		catch (const std::exception&)

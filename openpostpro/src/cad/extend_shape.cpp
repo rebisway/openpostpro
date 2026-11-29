@@ -41,11 +41,11 @@ Curve cad_extend::curve_of(Shape* s)
 		c.add(((Circle*)s)->center(), ((Circle*)s)->radius(), false);
 		break;
 	case GraphicType::Polyline:
-		for (glm::vec2 p : ((Polyline*)s)->coordinates())
+		for (glm::dvec2 p : ((Polyline*)s)->coordinates())
 			c.add(p);
 		break;
 	case GraphicType::Ellipse:
-		for (glm::vec2 p : ((Ellipse*)s)->coordinates())
+		for (glm::dvec2 p : ((Ellipse*)s)->coordinates())
 			c.add(p);
 		break;
 	case GraphicType::Spline:
@@ -80,7 +80,7 @@ namespace
 	}
 }
 
-int cad_extend::find(std::vector<Layer*>& layers, glm::vec2 point, Shape*& target, bool& at_start, glm::vec2& result)
+int cad_extend::find(std::vector<Layer*>& layers, glm::dvec2 point, Shape*& target, bool& at_start, glm::dvec2& result)
 {
 	// the line or the arc under the mouse (the same search as for the hovered shape)
 	target = nullptr;

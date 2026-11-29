@@ -56,17 +56,17 @@ private:
 	Buffer* _b_extend = NULL;
 	// markers of the diagnostic of the drawing (free ends, shapes of length zero or drawn twice), drawn until they are cleared
 	Buffer* _b_diag = NULL;
-	std::vector<glm::vec2> _diag_points;
+	std::vector<glm::dvec2> _diag_points;
 	bool _extend_preview = false;
 	Shape* _extend_target = nullptr;
 	bool _extend_at_start = false;
 	std::vector<int> _dec_indices;
 	
-	std::vector<glm::vec2> _magnets;
+	std::vector<glm::dvec2> _magnets;
 	std::vector<Shape*> _magnet_shapes;
-	glm::vec2 _magnet_point = glm::vec2();
-	glm::vec2 _magnet_point_v = glm::vec2();
-	glm::vec2 _magnet_point_h = glm::vec2();
+	glm::dvec2 _magnet_point = glm::dvec2();
+	glm::dvec2 _magnet_point_v = glm::dvec2();
+	glm::dvec2 _magnet_point_h = glm::dvec2();
 	bool _disable_magnet = false;
 
 	bool _left_down = false;
@@ -94,19 +94,19 @@ private:
 	bool _is_over = false;
 	bool _start_moving = false;
 	Shape* _shape_hovered = nullptr;
-	glm::vec2 _last_mouse_pos = glm::vec2();
+	glm::dvec2 _last_mouse_pos = glm::dvec2();
 	// double click detection (in pixels: the mouse always moves a little between the two clicks)
 	double _last_click_time = 0;
-	glm::vec2 _last_click_screen = glm::vec2();
+	glm::dvec2 _last_click_screen = glm::dvec2();
 	bool _double_click = false;
-	glm::vec2 _right_down_screen = glm::vec2();
+	glm::dvec2 _right_down_screen = glm::dvec2();
 	// true while a polyline (not a Bezier) with at least two points placed is being drawn
 	bool polyline_in_progress();
 	// true while a chain of segments is being drawn and the start of the next segment is placed
 	bool line_in_progress();
 	void restart_line();
-	glm::vec2 _left_mouse_pos = glm::vec2();
-	glm::vec2 _left_mouse_mag = glm::vec2();
+	glm::dvec2 _left_mouse_pos = glm::dvec2();
+	glm::dvec2 _left_mouse_mag = glm::dvec2();
 	bool _mode_selection = false;
 
 	GraphicType _cad_creation = GraphicType::None;
@@ -188,13 +188,13 @@ private:
 	int _array_rows = 1;
 	float _array_dx = 50.0f;
 	float _array_dy = 50.0f;
-	std::vector<Graphic*> cad_copy(const std::vector<Shape*>& source, glm::vec2 offset);
+	std::vector<Graphic*> cad_copy(const std::vector<Shape*>& source, glm::dvec2 offset);
 	void cad_array(int columns, int rows, float dx, float dy);
 	void draw_array();
 	void construct_shape();
 	// rectangle tool: a click gives the lower left corner, a window asks the width and the length, the rectangle is a block of 4 lines
 	bool _display_rectangle = false;
-	glm::vec2 _rectangle_corner = glm::vec2(0, 0);
+	glm::dvec2 _rectangle_corner = glm::dvec2(0, 0);
 	float _rectangle_width = 100.0f;
 	float _rectangle_length = 50.0f;
 	void draw_rectangle();
@@ -204,7 +204,7 @@ private:
 	{
 		int shapes = 0;
 		double length = 0;				// of the shapes
-		glm::vec2 low = glm::vec2(0), high = glm::vec2(0);
+		glm::dvec2 low = glm::dvec2(0), high = glm::dvec2(0);
 		bool box = false;
 		int toolpaths = 0;				// follows, offsets, pockets... : the drillings and moves have no cut length
 		double cut_pass = 0;			// cut length of one pass
@@ -222,10 +222,10 @@ private:
 	struct PanelHeight { float wanted = 0; float given = 0; };
 	PanelHeight _project_height, _object_height;
 	void keep_above_bar(const char* window, float bar_top, PanelHeight& height);
-	void cad_rectangle(glm::vec2 corner, float width, float length);
+	void cad_rectangle(glm::dvec2 corner, float width, float length);
 	void remove(std::vector<Shape*> shapes);
 	void add(std::vector<Shape*> shapes);
-	bool are_shapes_connected(Shape* s1, Shape* s2, float precision, bool reverse=false);
+	bool are_shapes_connected(Shape* s1, Shape* s2, double precision, bool reverse=false);
 	// all the shapes of the hovered block are drawn as hovered
 	void hover_block();
 	bool selection_grouped(int& shapes);
@@ -243,7 +243,7 @@ public:
 	ModCad(Window* window);
 	~ModCad();
 
-	glm::vec2 mouse() { return _left_mouse_mag; }
+	glm::dvec2 mouse() { return _left_mouse_mag; }
 
 	Renderer* render() override { return _render; }
 
@@ -324,7 +324,7 @@ public:
 	// links a text to the shape (and the shapes connected to it) it follows, the change is undone in one step
 	void link_text(Text* text, Shape* shape);
 	// the coordinates of the curve a shape belongs to (the connected shapes), and if it is closed
-	std::vector<glm::vec2> chain_coordinates(Shape* shape, bool& closed);
+	std::vector<glm::dvec2> chain_coordinates(Shape* shape, bool& closed);
 	Shape* find_shape(int id);
 	// the linked texts (the given ones, or all of them) read their curve again: after a move of the curve, a change of the origin...
 	// the position along the curve is kept. Returns the number of texts updated
@@ -347,13 +347,13 @@ public:
 	void cad_weiler(int code);
 	void cad_origin();
 	// extend: the line or arc under the point is prolonged from its nearest end up to the nearest other entity
-	void cad_extend(glm::vec2 point);
+	void cad_extend(glm::dvec2 point);
 	// cut: the shapes under the click are cut at the clicked point (magnet applied) or at their crossing
-	void cad_cut(glm::vec2 mouse, glm::vec2 snapped);
+	void cad_cut(glm::dvec2 mouse, glm::dvec2 snapped);
 	// true if the shape is on a locked layer: it can not be modified, moved, deleted, cut or extended
 	bool is_locked(Shape* shape);
-	int extend_find(glm::vec2 point, Shape*& target, bool& at_start, glm::vec2& result);
-	void extend_preview(glm::vec2 point);
+	int extend_find(glm::dvec2 point, Shape*& target, bool& at_start, glm::dvec2& result);
+	void extend_preview(glm::dvec2 point);
 	void cad_symmetry();
 	void cad_scale(float value);
 	void cad_rotation(float value);

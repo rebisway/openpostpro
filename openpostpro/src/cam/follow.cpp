@@ -84,7 +84,7 @@ void Follow::properties()
 		}
 
 		// the undo step of a slider is pushed by the helper
-		float length = start_point_length();
+		double length = start_point_length();
 		if (property_slider(Lang::l("TOOLPATH_START_LENGTH"), "##TOOLPATH_START_LENGTH", length, 0, _original[0].length()))
 			start_point_length(length);
 
@@ -135,7 +135,7 @@ std::string Follow::write()
 	return result;
 }
 
-void Follow::read(std::string value, float version)
+void Follow::read(std::string value, double version)
 {
 	auto data = stringex::split(value, ';');
 

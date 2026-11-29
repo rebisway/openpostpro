@@ -36,37 +36,37 @@
 
 namespace geometry
 {
-	inline static const glm::vec2 vec2_empty = glm::vec2(-std::numeric_limits<float>::max(), -std::numeric_limits<float>::max());
+	inline static const glm::dvec2 vec2_empty = glm::dvec2(-std::numeric_limits<double>::max(), -std::numeric_limits<double>::max());
 	inline static const glm::vec3 vec3_empty = glm::vec3(-std::numeric_limits<float>::max(), -std::numeric_limits<float>::max(), -std::numeric_limits<float>::max());
 	inline static const glm::vec4 vec4_empty = glm::vec4(-std::numeric_limits<float>::max(), -std::numeric_limits<float>::max(), -std::numeric_limits<float>::max(), -std::numeric_limits<float>::max());
 
-	inline static const glm::vec2 vec2_max = glm::vec2(std::numeric_limits<float>::max(), std::numeric_limits<float>::max());
+	inline static const glm::dvec2 vec2_max = glm::dvec2(std::numeric_limits<double>::max(), std::numeric_limits<double>::max());
 	inline static const glm::vec3 vec3_max = glm::vec3(std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max());
 	inline static const glm::vec4 vec4_max = glm::vec4(std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max(), std::numeric_limits<float>::max());
 
 
-	inline static const float ERR_FLOAT6 = 0.000001f;
-	inline static const float ERR_FLOAT5 = 0.00001f;
-	inline static const float ERR_FLOAT4 = 0.0001f;
-	inline static const float ERR_FLOAT3 = 0.001f;
-	inline static const float ERR_FLOAT2 = 0.01f;
-	inline static const float ERR_FLOAT1 = 0.1f;
-	inline static const float ERR_FLOAT  = ERR_FLOAT6;
-	inline static const float ERR_CROSS  = 0.0005f;
+	inline static const double ERR_FLOAT6 = 0.000001;
+	inline static const double ERR_FLOAT5 = 0.00001;
+	inline static const double ERR_FLOAT4 = 0.0001;
+	inline static const double ERR_FLOAT3 = 0.001;
+	inline static const double ERR_FLOAT2 = 0.01;
+	inline static const double ERR_FLOAT1 = 0.1;
+	inline static const double ERR_FLOAT  = ERR_FLOAT6;
+	inline static const double ERR_CROSS  = 0.0005;
 
 	struct rectangle
 	{
-		glm::vec2 top_left;
-		glm::vec2 bottom_right;
+		glm::dvec2 top_left;
+		glm::dvec2 bottom_right;
 
-		float top() { return top_left.y; }
-		float left() { return top_left.x; }
-		float width() { return bottom_right.x - top_left.x; }
-		float height() { return top_left.y - bottom_right.y; }
-		float bottom() { return bottom_right.y; }
-		float right() { return bottom_right.x; }
-		float x() { return top_left.x; }
-		float y() { return bottom_right.y; }
+		double top() { return top_left.y; }
+		double left() { return top_left.x; }
+		double width() { return bottom_right.x - top_left.x; }
+		double height() { return top_left.y - bottom_right.y; }
+		double bottom() { return bottom_right.y; }
+		double right() { return bottom_right.x; }
+		double x() { return top_left.x; }
+		double y() { return bottom_right.y; }
 
 		rectangle() 
 		{
@@ -80,13 +80,13 @@ namespace geometry
 			bottom_right = r.bottom_right;
 		}
 
-		rectangle(glm::vec2& top_left, glm::vec2& bottom_right)
+		rectangle(glm::dvec2& top_left, glm::dvec2& bottom_right)
 		{
 			this->top_left = top_left;
 			this->bottom_right = bottom_right;
 		}
 
-		rectangle(float left, float top, float right, float bottom)
+		rectangle(double left, double top, double right, double bottom)
 		{
 			top_left.x = left;
 			top_left.y = top;
@@ -106,7 +106,7 @@ namespace geometry
 			return top_left == geometry::vec2_empty;
 		}
 
-		bool contains(glm::vec2& point)
+		bool contains(glm::dvec2& point)
 		{
 			return (point.x >= top_left.x && point.x <= bottom_right.x && point.y >= bottom_right.y && point.y <= top_left.y);
 		}
@@ -132,17 +132,17 @@ namespace geometry
 			return false;
 		}
 
-		rectangle offset(float o)
+		rectangle offset(double o)
 		{
 			return rectangle(top_left.x - o, top_left.y + o, bottom_right.x + o, bottom_right.y - o);
 		}
 
 		void max()
 		{
-			top_left.x = (std::numeric_limits<float>::max)();
-			top_left.y = -(std::numeric_limits<float>::max)();
-			bottom_right.x = -(std::numeric_limits<float>::max)();
-			bottom_right.y = (std::numeric_limits<float>::max)();
+			top_left.x = (std::numeric_limits<double>::max)();
+			top_left.y = -(std::numeric_limits<double>::max)();
+			bottom_right.x = -(std::numeric_limits<double>::max)();
+			bottom_right.y = (std::numeric_limits<double>::max)();
 		}
 	};
 
@@ -151,7 +151,7 @@ namespace geometry
 	/// </summary>
 	/// <param name="p">Point to test</param>
 	/// <returns>Angle in radiant</returns>
-	float angle(glm::vec2 p);
+	double angle(glm::dvec2 p);
 	
 	/// <summary>
 	/// Return angle in radiant between -pi and pi with horizontal and origin
@@ -159,7 +159,7 @@ namespace geometry
 	/// <param name="p">Point to test</param>
 	/// <param name="center">offset center</param>
 	/// <returns>Angle in radiant</returns>
-	float angle(glm::vec2 p, glm::vec2 origin);
+	double angle(glm::dvec2 p, glm::dvec2 origin);
 
 	/// <summary>
 	/// Return angle in radiant between 0 and 2*pi, [2PI]
@@ -167,7 +167,7 @@ namespace geometry
 	/// </summary>
 	/// <param name="p">Point to test</param>
 	/// <returns>Angle in radiant</returns>
-	float oriented_angle(glm::vec2 p);
+	double oriented_angle(glm::dvec2 p);
 
 	/// <summary>
 	/// Return angle in radiant between 0 and 2*pi, [2PI]
@@ -176,7 +176,7 @@ namespace geometry
 	/// <param name="p"></param>
 	/// <param name="origin"></param>
 	/// <returns></returns>
-	float oriented_angle(glm::vec2 p, glm::vec2 origin);
+	double oriented_angle(glm::dvec2 p, glm::dvec2 origin);
 
 	/// <summary>
 	/// Return angle between 3 points between 0 and 2*pi, [2PI]
@@ -185,35 +185,35 @@ namespace geometry
 	/// <param name="origin"></param>
 	/// <param name="p2"></param>
 	/// <returns></returns>
-	float oriented_angle(glm::vec2 p1, glm::vec2 p2, glm::vec2 origin);
+	double oriented_angle(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 origin);
 
 	/// <summary>
 	/// Convert radian angle between -PI and PI to an angle between 0 and 2*PI, [2PI]
 	/// </summary>
 	/// <param name="radian"></param>
 	/// <returns></returns>
-	float oriented_angle(float radian);
+	double oriented_angle(double radian);
 
 	/// <summary>
 	/// Return oriented arc angle between 0 and 2*PI, [2PI]
 	/// </summary>
 	/// <param name="radian"></param>
 	/// <returns></returns>
-	float oriented_angle(float a_start, float a_stop, bool cw);
+	double oriented_angle(double a_start, double a_stop, bool cw);
 
 	/// <summary>
 	/// Return oriented arc angle between 0 and 2*PI, [2PI]
 	/// </summary>
 	/// <param name="radian"></param>
 	/// <returns></returns>
-	float oriented_angle(glm::vec2 p1, glm::vec2 p2, bool cw);
+	double oriented_angle(glm::dvec2 p1, glm::dvec2 p2, bool cw);
 
 	/// <summary>
 	/// Return oriented arc angle between 0 and 2*PI
 	/// </summary>
 	/// <param name="radian"></param>
 	/// <returns></returns>
-	float oriented_angle(glm::vec2 p1, glm::vec2 p2, glm::vec2 origin, bool cw);
+	double oriented_angle(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 origin, bool cw);
 
 	/// <summary>
 	/// Return the distance between 2 points
@@ -221,7 +221,7 @@ namespace geometry
 	/// <param name="p1">first ref_point</param>
 	/// <param name="p2">second ref_point</param>
 	/// <returns>the square distance</returns>
-	float distance(glm::vec2 p1, glm::vec2 p2);
+	double distance(glm::dvec2 p1, glm::dvec2 p2);
 
 	/// <summary>
 	/// Return the square distance between 2 points
@@ -229,7 +229,7 @@ namespace geometry
 	/// <param name="p1">first ref_point</param>
 	/// <param name="p2">second ref_point</param>
 	/// <returns>the square distance</returns>
-	float distance2(glm::vec2 p1, glm::vec2 p2);
+	double distance2(glm::dvec2 p1, glm::dvec2 p2);
 
 	/// <summary>
 	/// Return square orthogonal distance between a ref_point and a line going through p1 and p2
@@ -238,7 +238,7 @@ namespace geometry
 	/// <param name="p2"></param>
 	/// <param name="ref_point"></param>
 	/// <returns></returns>
-	float foretriangle2(glm::vec2 p1, glm::vec2 p2, glm::vec2 point);
+	double foretriangle2(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 point);
 
 	/// <summary>
 	/// Return orthogonal distance between a ref_point and a line going through p1 and p2
@@ -247,7 +247,7 @@ namespace geometry
 	/// <param name="p2"></param>
 	/// <param name="ref_point"></param>
 	/// <returns></returns>
-	float foretriangle(glm::vec2& p1, glm::vec2& p2, glm::vec2& point);
+	double foretriangle(glm::dvec2& p1, glm::dvec2& p2, glm::dvec2& point);
 
 	/// <summary>
 	/// Test if ref_point inside rectangle
@@ -256,7 +256,7 @@ namespace geometry
 	/// <param name="bottom_right"></param>
 	/// <param name="ref_point"></param>
 	/// <returns></returns>
-	bool rectangle_contains(glm::vec2& top_left, glm::vec2& bottom_right, glm::vec2& point);
+	bool rectangle_contains(glm::dvec2& top_left, glm::dvec2& bottom_right, glm::dvec2& point);
 	
 	/// <summary>
 	/// Test if ref_point inside rectangle
@@ -264,7 +264,7 @@ namespace geometry
 	/// <param name="r"></param>
 	/// <param name="ref_point"></param>
 	/// <returns></returns>
-	bool rectangle_contains(rectangle& r, glm::vec2& point);
+	bool rectangle_contains(rectangle& r, glm::dvec2& point);
 
 	/// <summary>
 	/// Test if ref_point inside rectangle
@@ -273,7 +273,7 @@ namespace geometry
 	/// <param name="bottom_right"></param>
 	/// <param name="ref_point"></param>
 	/// <returns></returns>
-	bool rectangle_contains(float top, float left, float bottom, float right, glm::vec2& point);
+	bool rectangle_contains(double top, double left, double bottom, double right, glm::dvec2& point);
 
 	/// <summary>
 	/// Test if rectangle 2 intersect or inside rectangle 1
@@ -283,7 +283,7 @@ namespace geometry
 	/// <param name="top_left2"></param>
 	/// <param name="bottom_right2"></param>
 	/// <returns></returns>
-	bool rectangle_contains(glm::vec2& top_left1, glm::vec2& bottom_right1, glm::vec2& top_left2, glm::vec2& bottom_right2);
+	bool rectangle_contains(glm::dvec2& top_left1, glm::dvec2& bottom_right1, glm::dvec2& top_left2, glm::dvec2& bottom_right2);
 	
 	/// <summary>
 	/// Test if rectangle 2 intersect or inside rectangle 1
@@ -301,7 +301,7 @@ namespace geometry
 	/// <param name="top_left2"></param>
 	/// <param name="bottom_right2"></param>
 	/// <returns></returns>
-	bool rectangle_intersect(glm::vec2& top_left1, glm::vec2& bottom_right1, glm::vec2& top_left2, glm::vec2& bottom_right2);
+	bool rectangle_intersect(glm::dvec2& top_left1, glm::dvec2& bottom_right1, glm::dvec2& top_left2, glm::dvec2& bottom_right2);
 
 	/// <summary>
 	/// Return true if the two rectangles intersects
@@ -319,7 +319,7 @@ namespace geometry
 	/// <param name="top_left2"></param>
 	/// <param name="bottom_right2"></param>
 	/// <returns></returns>
-	bool rectangle_outside(glm::vec2& top_left1, glm::vec2& bottom_right1, glm::vec2& top_left2, glm::vec2& bottom_right2);
+	bool rectangle_outside(glm::dvec2& top_left1, glm::dvec2& bottom_right1, glm::dvec2& top_left2, glm::dvec2& bottom_right2);
 
 	/// <summary>
 	/// Return true if rectangles are strickly outside, no contains and no intersect
@@ -335,7 +335,7 @@ namespace geometry
 	/// <param name="radius"></param>
 	/// <param name="segment_length"></param>
 	/// <returns></returns>
-	std::vector<glm::vec2> circle(float radius, float segment_length = 1);
+	std::vector<glm::dvec2> circle(double radius, double segment_length = 1);
 
 	/// <summary>
 	/// Interpolate circle vertices
@@ -344,7 +344,7 @@ namespace geometry
 	/// <param name="center"></param>
 	/// <param name="segment_length"></param>
 	/// <returns></returns>
-	std::vector<glm::vec2> circle(float radius, glm::vec2 center, float segment_length = 1);
+	std::vector<glm::dvec2> circle(double radius, glm::dvec2 center, double segment_length = 1);
 
 	/// <summary>
 	/// Interpolate arc vertices
@@ -355,7 +355,7 @@ namespace geometry
 	/// <param name="cw"></param>
 	/// <param name="segment_length"></param>
 	/// <returns></returns>
-	std::vector<glm::vec2> arc(glm::vec2 source, glm::vec2 center, glm::vec2 destination, bool cw, float segment_length = 1);
+	std::vector<glm::dvec2> arc(glm::dvec2 source, glm::dvec2 center, glm::dvec2 destination, bool cw, double segment_length = 1);
 
 	/// <summary>
 	/// Interpolate an ellipse
@@ -366,7 +366,7 @@ namespace geometry
 	/// <param name="stop"></param>
 	/// <param name="segment_length"></param>
 	/// <returns></returns>
-	std::vector<glm::vec2> ellipse(float minor, float major, float start = 0, float stop = glm::two_pi<float>(), float segment_length = 1);
+	std::vector<glm::dvec2> ellipse(double minor, double major, double start = 0, double stop = glm::two_pi<double>(), double segment_length = 1);
 
 	/// <summary>
 	/// Interpolate an ellipse
@@ -379,7 +379,7 @@ namespace geometry
 	/// <param name="angle"></param>
 	/// <param name="segment_length"></param>
 	/// <returns></returns>
-	std::vector<glm::vec2> ellipse(glm::vec2 center, float minor, float major, float start = 0, float stop = glm::two_pi<float>(), float angle = 0.0f, float segment_length = 1);
+	std::vector<glm::dvec2> ellipse(glm::dvec2 center, double minor, double major, double start = 0, double stop = glm::two_pi<double>(), double angle = 0.0, double segment_length = 1);
 
 	/// <summary>
 	/// Convert a segment to a cubic bezier control points array
@@ -387,14 +387,14 @@ namespace geometry
 	/// <param name="from"></param>
 	/// <param name="to"></param>
 	/// <returns></returns>
-	std::vector<glm::vec2> bezier_from_line(glm::vec2 from, glm::vec2 to);
+	std::vector<glm::dvec2> bezier_from_line(glm::dvec2 from, glm::dvec2 to);
 
 	/// <summary>
 	/// Convert a Quadratic bezier control points array to cubic bezier control points array
 	/// </summary>
 	/// <param name="spline"></param>
 	/// <returns></returns>
-	std::vector<glm::vec2> bezier_from_QBSpline(std::vector<glm::vec2> spline);
+	std::vector<glm::dvec2> bezier_from_QBSpline(std::vector<glm::dvec2> spline);
 
 	/// <summary>
 	/// Return the bounds of an arc.
@@ -404,7 +404,7 @@ namespace geometry
 	/// <param name="stop"></param>
 	/// <param name="cw"></param>
 	/// <returns></returns>
-	rectangle arc_bounds(glm::vec2 start, glm::vec2 center, glm::vec2 stop, bool cw);
+	rectangle arc_bounds(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, bool cw);
 	
 	/// <summary>
 	/// Return the bounds of an arc.
@@ -415,7 +415,7 @@ namespace geometry
 	/// <param name="radius"></param>
 	/// <param name="cw"></param>
 	/// <returns></returns>
-	rectangle arc_bounds(glm::vec2 start, glm::vec2 center, glm::vec2 stop, float radius, bool cw);
+	rectangle arc_bounds(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, double radius, bool cw);
 
 	/// <summary>
 	/// Return the center of a circle going through 3 points
@@ -424,7 +424,7 @@ namespace geometry
 	/// <param name="p2"></param>
 	/// <param name="p3"></param>
 	/// <returns></returns>
-	glm::vec2 circle_center(glm::vec2 p1, glm::vec2 p2, glm::vec2 p3);
+	glm::dvec2 circle_center(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 p3);
 
 	/// <summary>
 	/// Return true if ref_point is part of arc
@@ -435,7 +435,7 @@ namespace geometry
 	/// <param name="cw"></param>
 	/// <param name="ref_point"></param>
 	/// <returns></returns>
-	bool arc_point(glm::vec2 start, glm::vec2 center, glm::vec2 stop, bool cw, glm::vec2 point, float err = ERR_FLOAT);
+	bool arc_point(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, bool cw, glm::dvec2 point, double err = ERR_FLOAT);
 
 	/// <summary>
 	/// Return true if ref_point is part of arc
@@ -448,7 +448,7 @@ namespace geometry
 	/// <param name="ref_point"></param>
 	/// <param name="err"></param>
 	/// <returns></returns>
-	bool arc_point(glm::vec2 start, glm::vec2 center, glm::vec2 stop, float radius, bool cw, glm::vec2 point, float err = ERR_FLOAT);
+	bool arc_point(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, double radius, bool cw, glm::dvec2 point, double err = ERR_FLOAT);
 
 	/// <summary>
 	/// Return true if ref_point is part of arc, radius is not tested, ref_point is supposed to be on circle
@@ -459,7 +459,7 @@ namespace geometry
 	/// <param name="cw">if true, clockwise</param>
 	/// <param name="ref_point">coordinates to test</param>
 	/// <returns></returns>
-	bool colinear_arc_point(glm::vec2 start, glm::vec2 center, glm::vec2 stop, bool cw, glm::vec2 point);
+	bool colinear_arc_point(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, bool cw, glm::dvec2 point);
 
 	/// <summary>
 	/// Return true if ref_point is part of arc, radius is not tested, ref_point is supposed to be on circle
@@ -470,7 +470,7 @@ namespace geometry
 	/// <param name="cw">if true, clockwise</param>
 	/// <param name="ref_point">coordinates to test</param>
 	/// <returns></returns>
-	bool colinear_arc_point(float start, glm::vec2 center, float stop, bool cw, glm::vec2 point);
+	bool colinear_arc_point(double start, glm::dvec2 center, double stop, bool cw, glm::dvec2 point);
 
 	/// <summary>
 	/// Return the coordinates of the middle ref_point of arc. Axe [center;middle] is symmetry axe of arc.
@@ -480,7 +480,7 @@ namespace geometry
 	/// <param name="stop"></param>
 	/// <param name="cw"></param>
 	/// <returns></returns>
-	glm::vec2 arc_middle(glm::vec2 start, glm::vec2 center, glm::vec2 stop, bool cw);
+	glm::dvec2 arc_middle(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, bool cw);
 	
 	/// <summary>
 	/// Return the coordinates of the middle ref_point of arc. Axe [center;middle] is symmetry axe of arc.
@@ -491,7 +491,7 @@ namespace geometry
 	/// <param name="radius"></param>
 	/// <param name="cw"></param>
 	/// <returns></returns>
-	glm::vec2 arc_middle(glm::vec2 start, glm::vec2 center, glm::vec2 stop, float radius, bool cw);
+	glm::dvec2 arc_middle(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, double radius, bool cw);
 
 	/// <summary>
 	/// Return the thickness of an arc, the distance between the arc middle ref_point and the middle ref_point between start and stop
@@ -501,7 +501,7 @@ namespace geometry
 	/// <param name="stop"></param>
 	/// <param name="cw"></param>
 	/// <returns></returns>
-	float arc_thickness(glm::vec2 start, glm::vec2 center, glm::vec2 stop, bool cw);
+	double arc_thickness(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, bool cw);
 	
 	/// <summary>
 	/// Return the thickness of an arc, the distance between the arc middle ref_point and the middle ref_point between start and stop
@@ -512,7 +512,7 @@ namespace geometry
 	/// <param name="radius"></param>
 	/// <param name="cw"></param>
 	/// <returns></returns>
-	float arc_thickness(glm::vec2 start, glm::vec2 center, glm::vec2 stop, float radius, bool cw);
+	double arc_thickness(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, double radius, bool cw);
 
 	/// <summary>
 	/// Return the length of an arc
@@ -522,7 +522,7 @@ namespace geometry
 	/// <param name="stop"></param>
 	/// <param name="cw"></param>
 	/// <returns></returns>
-	float arc_length(glm::vec2 start, glm::vec2 center, glm::vec2 stop, bool cw);
+	double arc_length(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, bool cw);
 
 	/// <summary>
 	/// Return the length of an arc
@@ -533,7 +533,7 @@ namespace geometry
 	/// <param name="radius"></param>
 	/// <param name="cw"></param>
 	/// <returns></returns>
-	float arc_length(glm::vec2 start, glm::vec2 center, glm::vec2 stop, float radius, bool cw);
+	double arc_length(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, double radius, bool cw);
 
 	/// <summary>
 	/// If test ref_point is before start, return -1, if test is between start ans stop return 0, if after stop return 1
@@ -544,7 +544,7 @@ namespace geometry
 	/// <param name="cw"></param>
 	/// <param name="test"></param>
 	/// <returns></returns>
-	int arc_position(glm::vec2 start, glm::vec2 center, glm::vec2 stop, bool cw, glm::vec2 test);
+	int arc_position(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, bool cw, glm::dvec2 test);
 
 	/// <summary>
 	/// If test ref_point is before start return true
@@ -555,7 +555,7 @@ namespace geometry
 	/// <param name="cw"></param>
 	/// <param name="test"></param>
 	/// <returns></returns>
-	bool arc_position_left(glm::vec2 start, glm::vec2 center, glm::vec2 stop, bool cw, glm::vec2 test);
+	bool arc_position_left(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, bool cw, glm::dvec2 test);
 
 	/// <summary>
 	/// Return coordinates on a circle from angle and radius
@@ -563,7 +563,7 @@ namespace geometry
 	/// <param name="angle">angle in radian</param>
 	/// <param name="radius">radius</param>
 	/// <returns>coordinates</returns>
-	glm::vec2 position(float angle, float radius);
+	glm::dvec2 position(double angle, double radius);
 
 	/// <summary>
 	/// Return coordinates on a circle from angle and radius
@@ -572,7 +572,7 @@ namespace geometry
 	/// <param name="radius">radius</param>
 	/// <param name="origin">position of the center of circle</param>
 	/// <returns></returns>
-	glm::vec2 position(float angle, float radius, glm::vec2 origin);
+	glm::dvec2 position(double angle, double radius, glm::dvec2 origin);
 
 	/// <summary>
 	/// Return coordinates on a circle from angle and radius
@@ -581,10 +581,10 @@ namespace geometry
 	/// <param name="radius">radius to apply</param>
 	/// <param name="origin">position of the center of circle</param>
 	/// <returns></returns>
-	glm::vec2 position(glm::vec2 source, float radius, glm::vec2 origin);
+	glm::dvec2 position(glm::dvec2 source, double radius, glm::dvec2 origin);
 
 	/// <summary>
-	/// convert a float/double to string with a decimal precision number
+	/// convert a double/double to string with a decimal precision number
 	/// </summary>
 	/// <typeparam name="T"></typeparam>
 	/// <param name="a_value">value to convert</param>
@@ -599,7 +599,7 @@ namespace geometry
 	/// </summary>
 	/// <param name="v">vector to print</param>
 	/// <returns>A std::string representation</returns>
-	std::string to_string(glm::vec2 v, const int n = 6, char separator = ';');
+	std::string to_string(glm::dvec2 v, const int n = 6, char separator = ';');
 
 
 	/// <summary>
@@ -620,21 +620,21 @@ namespace geometry
 	glm::vec4 from_string(std::string value, char separator = ';');
 	glm::vec4 from_string4(std::string value, char separator = ';');
 	glm::vec3 from_string3(std::string value, char separator = ';');
-	glm::vec2 from_string2(std::string value, char separator = ';');
+	glm::dvec2 from_string2(std::string value, char separator = ';');
 
 
 	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	//                                           curve helper methods                                               //
 	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-	std::vector<glm::vec2> cubic(glm::vec2 p0, glm::vec2 p1, glm::vec2 p2, glm::vec2 p3, float scale = 1.0f);
+	std::vector<glm::dvec2> cubic(glm::dvec2 p0, glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 p3, double scale = 1.0);
 
-	std::vector<glm::vec2> cubic(std::vector<glm::vec2> points, float scale = 1.0f);
+	std::vector<glm::dvec2> cubic(std::vector<glm::dvec2> points, double scale = 1.0);
 
-	void cubic(glm::vec2 p0, glm::vec2 p1, glm::vec2 p2, glm::vec2 p3, std::vector<glm::vec2>& coords, float scale = 1.0f);
+	void cubic(glm::dvec2 p0, glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 p3, std::vector<glm::dvec2>& coords, double scale = 1.0);
 
-	std::vector<glm::vec2> quadratic(glm::vec2 p0, glm::vec2 p1, glm::vec2 p2, float scale = 1.0f);
+	std::vector<glm::dvec2> quadratic(glm::dvec2 p0, glm::dvec2 p1, glm::dvec2 p2, double scale = 1.0);
 
-	std::vector<glm::vec2> quadratic(std::vector<glm::vec2> points, float scale = 1.0f);
+	std::vector<glm::dvec2> quadratic(std::vector<glm::dvec2> points, double scale = 1.0);
 
 	/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
@@ -643,15 +643,15 @@ namespace geometry
 	/// </summary>
 	/// <param name="points"></param>
 	/// <returns></returns>
-	std::vector<glm::vec2>bezier(std::vector<glm::vec2> points, float scale = 1.0f);
+	std::vector<glm::dvec2>bezier(std::vector<glm::dvec2> points, double scale = 1.0);
 
-	std::vector<glm::vec2> bspline(std::vector<glm::vec2>& points);
+	std::vector<glm::dvec2> bspline(std::vector<glm::dvec2>& points);
 
-	std::vector<glm::vec2> catmull(std::vector<glm::vec2>& points);
+	std::vector<glm::dvec2> catmull(std::vector<glm::dvec2>& points);
 
-	std::vector<glm::vec2> lagrange(std::vector<glm::vec2>& points);
+	std::vector<glm::dvec2> lagrange(std::vector<glm::dvec2>& points);
 		
-	std::vector<glm::vec2> naturalCubic(std::vector<glm::vec2>& points);
+	std::vector<glm::dvec2> naturalCubic(std::vector<glm::dvec2>& points);
 
 	//////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 	//                                       end curve helper methods                                               //
@@ -663,7 +663,7 @@ namespace geometry
 	/// <param name="vertices">polyline</param>
 	/// <param name="max">max length</param>
 	/// <returns></returns>
-	std::vector<glm::vec2> reduce(std::vector<glm::vec2>& vertices, float max = 1.0f);
+	std::vector<glm::dvec2> reduce(std::vector<glm::dvec2>& vertices, double max = 1.0);
 
 	/// <summary>
 	/// reduce number of segment in polylines
@@ -671,21 +671,21 @@ namespace geometry
 	/// <param name="vertices">polylines</param>
 	/// <param name="max">max length</param>
 	/// <returns></returns>
-	std::vector<std::vector<glm::vec2>> reduce(std::vector<std::vector<glm::vec2>>& vertices, float max = 1.0f);
+	std::vector<std::vector<glm::dvec2>> reduce(std::vector<std::vector<glm::dvec2>>& vertices, double max = 1.0);
 
 	/// <summary>
 	/// Add a constant to a vector
 	/// </summary>
 	/// <param name="p">vector to offset</param>
 	/// <param name="value">constant to add</param>
-	void offset(glm::vec2& p, float value);
+	void offset(glm::dvec2& p, double value);
 
 	/// <summary>
 	/// Add a constant to a vector
 	/// </summary>
 	/// <param name="p">vector to offset</param>
 	/// <param name="value">constant to add</param>
-	void offset(glm::vec3& p, float value);
+	void offset(glm::vec3& p, double value);
 
 	/// <summary>
 	/// return the coordinates of orthogonal projection of a ref_point on a segment
@@ -694,7 +694,7 @@ namespace geometry
 	/// <param name="p1">first segment ref_point</param>
 	/// <param name="p2">second segment ref_point</param>
 	/// <returns>coordinates of projection</returns>
-	glm::vec2 projection(glm::vec2 p, glm::vec2 p1, glm::vec2 p2);
+	glm::dvec2 projection(glm::dvec2 p, glm::dvec2 p1, glm::dvec2 p2);
 
 	/// <summary>
 	/// return the symmetry ref_point with an axe of symmetry
@@ -703,7 +703,7 @@ namespace geometry
 	/// <param name="p1">first axe ref_point</param>
 	/// <param name="p2">second axe ref_point</param>
 	/// <returns>symmetry ref_point</returns>
-	glm::vec2 symmetry(glm::vec2 p, glm::vec2 p1, glm::vec2 p2);
+	glm::dvec2 symmetry(glm::dvec2 p, glm::dvec2 p1, glm::dvec2 p2);
 
 	/// <summary>
 	/// return the symmetry ref_point with a center of symmetry
@@ -711,7 +711,7 @@ namespace geometry
 	/// <param name="p">source</param>
 	/// <param name="center">center of symmetry</param>
 	/// <returns>symmetry ref_point</returns>
-	glm::vec2 symmetry(glm::vec2 p, glm::vec2 center);
+	glm::dvec2 symmetry(glm::dvec2 p, glm::dvec2 center);
 
 	/// <summary>
 	/// Return the coordinates of the middle of segment [p1;p2]
@@ -719,7 +719,7 @@ namespace geometry
 	/// <param name="p1"></param>
 	/// <param name="p2"></param>
 	/// <returns></returns>
-	glm::vec2 middle(glm::vec2 p1, glm::vec2 p2);
+	glm::dvec2 middle(glm::dvec2 p1, glm::dvec2 p2);
 
 	/// <summary>
 	/// Return true if test ref_point is between p1 and p2.
@@ -728,7 +728,7 @@ namespace geometry
 	/// <param name="p2"></param>
 	/// <param name="test"></param>
 	/// <returns></returns>
-	bool segment_point(glm::vec2 p1, glm::vec2 p2, glm::vec2 test);
+	bool segment_point(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 test);
 
 	/// <summary>
 	/// Return true if test ref_point is between p1 and p2. test ref_point is supposed to be colinear.
@@ -737,8 +737,8 @@ namespace geometry
 	/// <param name="p2"></param>
 	/// <param name="test"></param>
 	/// <returns></returns>
-	bool colinear_segment_point(glm::vec2 p1, glm::vec2 p2, glm::vec2 test);
-	bool colinear_segment_point(glm::vec2 p1, glm::vec2 p2, glm::vec2 test, float err);
+	bool colinear_segment_point(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 test);
+	bool colinear_segment_point(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 test, double err);
 	/// <summary>
 	/// Return true if segments are colinear.
 	/// </summary>
@@ -747,7 +747,7 @@ namespace geometry
 	/// <param name="p3"></param>
 	/// <param name="p4"></param>
 	/// <returns></returns>
-	bool colinear_segments(glm::vec2 p1, glm::vec2 p2, glm::vec2 p3, glm::vec2 p4);
+	bool colinear_segments(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 p3, glm::dvec2 p4);
 
 
 	/// <summary>
@@ -758,7 +758,7 @@ namespace geometry
 	/// <param name="stop"></param>
 	/// <param name="test"></param>
 	/// <returns></returns>
-	int segment_position(glm::vec2 start, glm::vec2 stop, glm::vec2 test);
+	int segment_position(glm::dvec2 start, glm::dvec2 stop, glm::dvec2 test);
 
 	/// <summary>
 	/// If test ref_point is before start return true
@@ -768,7 +768,7 @@ namespace geometry
 	/// <param name="stop"></param>
 	/// <param name="test"></param>
 	/// <returns></returns>
-	bool segment_position_left(glm::vec2 start, glm::vec2 stop, glm::vec2 test);
+	bool segment_position_left(glm::dvec2 start, glm::dvec2 stop, glm::dvec2 test);
 
 	/// <summary>
 	/// Return true if lines itersect. Coordinates are stored in result.
@@ -779,7 +779,7 @@ namespace geometry
 	/// <param name="p4"></param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	bool line_line_intersect(glm::vec2 p1, glm::vec2 p2, glm::vec2 p3, glm::vec2 p4, glm::vec2& result);
+	bool line_line_intersect(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 p3, glm::dvec2 p4, glm::dvec2& result);
 
 	/// <summary>
 	/// Return true if segments itersect. Coordinates are stored in result.
@@ -790,7 +790,7 @@ namespace geometry
 	/// <param name="p4"></param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	bool segment_segment_intersect(glm::vec2 p1, glm::vec2 p2, glm::vec2 p3, glm::vec2 p4, glm::vec2& result);
+	bool segment_segment_intersect(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 p3, glm::dvec2 p4, glm::dvec2& result);
 
 	/// <summary>
 	/// Return true if a segment intersect with a polyline. Coordinates are stored in result.
@@ -800,7 +800,7 @@ namespace geometry
 	/// <param name="coordinates"></param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	bool segment_polyline_intersect(glm::vec2 p1, glm::vec2 p2, std::vector<glm::vec2> coordinates, std::vector<glm::vec2>& result);
+	bool segment_polyline_intersect(glm::dvec2 p1, glm::dvec2 p2, std::vector<glm::dvec2> coordinates, std::vector<glm::dvec2>& result);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between a line and a circle. Coordinates are stored in result.
@@ -812,8 +812,8 @@ namespace geometry
 	/// <param name="result"></param>
 	/// <param name="err"></param>
 	/// <returns></returns>
-	int line_circle_intersect(glm::vec2 p1, glm::vec2 p2, glm::vec2 center, float radius, glm::vec2 result[2], float err = ERR_FLOAT);
-	int line_circle_intersect2(glm::vec2 p1, glm::vec2 p2, glm::vec2 center, float radius, glm::vec2 result[2], float err = ERR_FLOAT);
+	int line_circle_intersect(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 center, double radius, glm::dvec2 result[2], double err = ERR_FLOAT);
+	int line_circle_intersect2(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 center, double radius, glm::dvec2 result[2], double err = ERR_FLOAT);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between a segment and a circle. Coordinates are stored in result.
@@ -824,7 +824,7 @@ namespace geometry
 	/// <param name="radius"></param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	int segment_circle_intersect(glm::vec2 p1, glm::vec2 p2, glm::vec2 center, float radius, glm::vec2 result[2]);
+	int segment_circle_intersect(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 center, double radius, glm::dvec2 result[2]);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between a circle and a circle. Coordinates are stored in result.
@@ -835,7 +835,7 @@ namespace geometry
 	/// <param name="r2"></param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	int circle_circle_intersect(glm::vec2 c1, float r1, glm::vec2 c2, float r2, glm::vec2 result[2]);
+	int circle_circle_intersect(glm::dvec2 c1, double r1, glm::dvec2 c2, double r2, glm::dvec2 result[2]);
 
 	/// <summary>
 	/// Return the number of intersections between a circle and a polyline. Coordinates are stored in result.
@@ -845,7 +845,7 @@ namespace geometry
 	/// <param name="coordinates"></param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	int circle_polyline_intersect(glm::vec2 c1, float r1, std::vector<glm::vec2> coordinates, std::vector<glm::vec2>& result);
+	int circle_polyline_intersect(glm::dvec2 c1, double r1, std::vector<glm::dvec2> coordinates, std::vector<glm::dvec2>& result);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between a line and an arc. Coordinates are stored in result.
@@ -860,7 +860,7 @@ namespace geometry
 	/// <param name="result"></param>
 	/// <param name="err"></param>
 	/// <returns></returns>
-	int line_arc_intersect(glm::vec2 p1, glm::vec2 p2, float start, glm::vec2 center, float stop, float radius, bool cw, glm::vec2 result[2], float err = ERR_FLOAT);
+	int line_arc_intersect(glm::dvec2 p1, glm::dvec2 p2, double start, glm::dvec2 center, double stop, double radius, bool cw, glm::dvec2 result[2], double err = ERR_FLOAT);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between a line and an arc. Coordinates are stored in result.
@@ -875,7 +875,7 @@ namespace geometry
 	/// <param name="result"></param>
 	/// <param name="err"></param>
 	/// <returns></returns>
-	int line_arc_intersect(glm::vec2 p1, glm::vec2 p2, glm::vec2 start, glm::vec2 center, glm::vec2 stop, float radius, bool cw, glm::vec2 result[2], float err = ERR_FLOAT);
+	int line_arc_intersect(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, double radius, bool cw, glm::dvec2 result[2], double err = ERR_FLOAT);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between a line and an arc. Coordinates are stored in result.
@@ -889,7 +889,7 @@ namespace geometry
 	/// <param name="result"></param>
 	/// <param name="err"></param>
 	/// <returns></returns>
-	int line_arc_intersect(glm::vec2 p1, glm::vec2 p2, glm::vec2 start, glm::vec2 center, glm::vec2 stop, bool cw, glm::vec2 result[2], float err = ERR_FLOAT);
+	int line_arc_intersect(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, bool cw, glm::dvec2 result[2], double err = ERR_FLOAT);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between a segment and an arc. Coordinates are stored in result.
@@ -903,7 +903,7 @@ namespace geometry
 	/// <param name="cw"></param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	int segment_arc_intersect(glm::vec2 p1, glm::vec2 p2, float start, glm::vec2 center, float stop, float radius, bool cw, glm::vec2 result[2]);
+	int segment_arc_intersect(glm::dvec2 p1, glm::dvec2 p2, double start, glm::dvec2 center, double stop, double radius, bool cw, glm::dvec2 result[2]);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between a segment and an arc. Coordinates are stored in result.
@@ -916,7 +916,7 @@ namespace geometry
 	/// <param name="cw"></param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	int segment_arc_intersect(glm::vec2 p1, glm::vec2 p2, glm::vec2 start, glm::vec2 center, glm::vec2 stop, bool cw, glm::vec2 result[2]);
+	int segment_arc_intersect(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, bool cw, glm::dvec2 result[2]);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between a segment and an arc. Coordinates are stored in result.
@@ -930,7 +930,7 @@ namespace geometry
 	/// <param name="cw"></param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	int segment_arc_intersect(glm::vec2 p1, glm::vec2 p2, glm::vec2 start, glm::vec2 center, glm::vec2 stop, float radius, bool cw, glm::vec2 result[2]);
+	int segment_arc_intersect(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, double radius, bool cw, glm::dvec2 result[2]);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between an arc and a circle. Coordinates are stored in result.
@@ -944,7 +944,7 @@ namespace geometry
 	/// <param name="circle_radius"></param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	int arc_circle_intersect(float arc_start, glm::vec2 arc_center, float arc_stop, float arc_radius, bool arc_cw, glm::vec2 circle_center, float circle_radius, glm::vec2 result[2]);
+	int arc_circle_intersect(double arc_start, glm::dvec2 arc_center, double arc_stop, double arc_radius, bool arc_cw, glm::dvec2 circle_center, double circle_radius, glm::dvec2 result[2]);
 	
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between an arc and a circle. Coordinates are stored in result.
@@ -957,7 +957,7 @@ namespace geometry
 	/// <param name="circle_radius"></param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	int arc_circle_intersect(glm::vec2 arc_start, glm::vec2 arc_center, glm::vec2 arc_stop, bool arc_cw, glm::vec2 circle_center, float circle_radius, glm::vec2 result[2]);
+	int arc_circle_intersect(glm::dvec2 arc_start, glm::dvec2 arc_center, glm::dvec2 arc_stop, bool arc_cw, glm::dvec2 circle_center, double circle_radius, glm::dvec2 result[2]);
 	
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between an arc and a circle. Coordinates are stored in result.
@@ -971,7 +971,7 @@ namespace geometry
 	/// <param name="circle_radius"></param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	int arc_circle_intersect(glm::vec2 arc_start, glm::vec2 arc_center, glm::vec2 arc_stop, float arc_radius, bool arc_cw, glm::vec2 circle_center, float circle_radius, glm::vec2 result[2]);
+	int arc_circle_intersect(glm::dvec2 arc_start, glm::dvec2 arc_center, glm::dvec2 arc_stop, double arc_radius, bool arc_cw, glm::dvec2 circle_center, double circle_radius, glm::dvec2 result[2]);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between two arcs. Coordinates are stored in result.
@@ -988,7 +988,7 @@ namespace geometry
 	/// <param name="cw2">true if arc is clockwise</param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	int arc_arc_intersect(float start1, glm::vec2 c1, float stop1, float r1, bool cw1, float start2, glm::vec2 c2, float stop2, float r2, bool cw2, glm::vec2 result[2]);
+	int arc_arc_intersect(double start1, glm::dvec2 c1, double stop1, double r1, bool cw1, double start2, glm::dvec2 c2, double stop2, double r2, bool cw2, glm::dvec2 result[2]);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between two arcs. Coordinates are stored in result.
@@ -1003,7 +1003,7 @@ namespace geometry
 	/// <param name="cw2">true if arc is clockwise</param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	int arc_arc_intersect(glm::vec2 start1, glm::vec2 c1, glm::vec2 stop1, bool cw1, glm::vec2 start2, glm::vec2 c2, glm::vec2 stop2, bool cw2, glm::vec2 result[2]);
+	int arc_arc_intersect(glm::dvec2 start1, glm::dvec2 c1, glm::dvec2 stop1, bool cw1, glm::dvec2 start2, glm::dvec2 c2, glm::dvec2 stop2, bool cw2, glm::dvec2 result[2]);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between two arcs. Coordinates are stored in result.
@@ -1020,7 +1020,7 @@ namespace geometry
 	/// <param name="cw2">true if arc is clockwise</param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	int arc_arc_intersect(glm::vec2 start1, glm::vec2 c1, glm::vec2 stop1, float r1, bool cw1, glm::vec2 start2, glm::vec2 c2, glm::vec2 stop2, float r2, bool cw2, glm::vec2 result[2]);
+	int arc_arc_intersect(glm::dvec2 start1, glm::dvec2 c1, glm::dvec2 stop1, double r1, bool cw1, glm::dvec2 start2, glm::dvec2 c2, glm::dvec2 stop2, double r2, bool cw2, glm::dvec2 result[2]);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between an arc and a polyline. Coordinates are stored in result.
@@ -1033,7 +1033,7 @@ namespace geometry
 	/// <param name="coordinates"></param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	int arc_polyline_intersect(float start, glm::vec2 c, float stop, float r, bool cw, std::vector<glm::vec2> coordinates, std::vector<glm::vec2>& result);
+	int arc_polyline_intersect(double start, glm::dvec2 c, double stop, double r, bool cw, std::vector<glm::dvec2> coordinates, std::vector<glm::dvec2>& result);
 
 	/// <summary>
 	/// Return the number of intersections (0, 1  or 2) between two polylines. Coordinates are stored in result.
@@ -1042,7 +1042,7 @@ namespace geometry
 	/// <param name="coord2"></param>
 	/// <param name="result"></param>
 	/// <returns></returns>
-	int polyline_polyline_intersect(std::vector<glm::vec2> coord1, std::vector<glm::vec2> coord2, std::vector<glm::vec2>& result);
+	int polyline_polyline_intersect(std::vector<glm::dvec2> coord1, std::vector<glm::dvec2> coord2, std::vector<glm::dvec2>& result);
 
 	/// <summary>
 	/// Return true if the points are oriented clockwise
@@ -1052,36 +1052,36 @@ namespace geometry
 	/// <param name="p3"></param>
 	/// <param name="p4"></param>
 	/// <returns></returns>
-	bool cw(glm::vec2 p1, glm::vec2 p2, glm::vec2 p3, glm::vec2 p4);
-	bool cw(glm::vec2 p1, glm::vec2 p2, glm::vec2 p3);
+	bool cw(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 p3, glm::dvec2 p4);
+	bool cw(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 p3);
 
 	/// <summary>
 	/// Return true if the points are oriented clockwise
 	/// </summary>
 	/// <param name="points"></param>
 	/// <returns></returns>
-	bool cw(std::vector<glm::vec2>& points);
+	bool cw(std::vector<glm::dvec2>& points);
 
 	/// <summary>
-	/// Convert a glm::vec2 into glm::vec3
+	/// Convert a glm::dvec2 into glm::vec3
 	/// </summary>
 	/// <param name="v"></param>
 	/// <param name="z"></param>
 	/// <returns></returns>
-	glm::vec3 v3(glm::vec2 v, float z = 0);
+	glm::vec3 v3(glm::dvec2 v, double z = 0);
 
 
-	//float distance_between_segments(glm::vec2 s1, glm::vec2 d1, glm::vec2 s2, glm::vec2 d2);
+	//double distance_between_segments(glm::dvec2 s1, glm::dvec2 d1, glm::dvec2 s2, glm::dvec2 d2);
 
-	//float distance_between_segment_arc(glm::vec2 s1, glm::vec2 d1, glm::vec2 s2, glm::vec2 c2, glm::vec2 d2, bool cw2);
+	//double distance_between_segment_arc(glm::dvec2 s1, glm::dvec2 d1, glm::dvec2 s2, glm::dvec2 c2, glm::dvec2 d2, bool cw2);
 
-	//float distance_between_arc_arc(glm::vec2 s1, glm::vec2 c1, glm::vec2 d1, bool cw1, glm::vec2 s2, glm::vec2 c2, glm::vec2 d2, bool cw2);
+	//double distance_between_arc_arc(glm::dvec2 s1, glm::dvec2 c1, glm::dvec2 d1, bool cw1, glm::dvec2 s2, glm::dvec2 c2, glm::dvec2 d2, bool cw2);
 	//
-	//float distance_between_segment_circle(glm::vec2 s1, glm::vec2 d1, glm::vec2 c2, float r2);
+	//double distance_between_segment_circle(glm::dvec2 s1, glm::dvec2 d1, glm::dvec2 c2, double r2);
 
-	//float distance_between_arc_circle(glm::vec2 s1, glm::vec2 c1, glm::vec2 d1, bool cw1, glm::vec2 c2, float r2);
+	//double distance_between_arc_circle(glm::dvec2 s1, glm::dvec2 c1, glm::dvec2 d1, bool cw1, glm::dvec2 c2, double r2);
 
-	//float distance_between_circle_circle(glm::vec2 c1,float r1, glm::vec2 c2, float r2);
+	//double distance_between_circle_circle(glm::dvec2 c1,double r1, glm::dvec2 c2, double r2);
 }
 
 

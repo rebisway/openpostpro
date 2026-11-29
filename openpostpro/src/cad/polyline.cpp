@@ -28,7 +28,7 @@
 
 Polyline::Polyline(Renderer* r) : Shape(r)
 {
-	//std::vector<glm::vec3> vertices{ glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f) };
+	//std::vector<glm::vec3> vertices{ glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, 0.0, 0.0) };
 	//_data_buffer = r->create_buffer(vertices);
 }
 
@@ -55,7 +55,7 @@ Shape* Polyline::clone()
 }
 
 
-bool Polyline::last_placed(glm::vec2& value)
+bool Polyline::last_placed(glm::dvec2& value)
 {
 	if (done() || _points.size() < 2)
 		return false;
@@ -68,14 +68,14 @@ void Polyline::remove_repeated_last()
 	if (done() || _points.size() < 2)
 		return;
 	// _points ends with the moving point, the placed points are before it
-	glm::vec2 moving = _points.back();
+	glm::dvec2 moving = _points.back();
 	_points.pop_back();
-	while (_points.size() > 1 && glm::distance(_points[_points.size() - 1], _points[_points.size() - 2]) < 0.0001f)
+	while (_points.size() > 1 && glm::distance(_points[_points.size() - 1], _points[_points.size() - 2]) < 0.0001)
 		_points.pop_back();
 	_points.push_back(moving);
 }
 
-void Polyline::points(std::vector<glm::vec2> points)
+void Polyline::points(std::vector<glm::dvec2> points)
 {
 	//if (done())
 	//	History::undo(HistoryActionType::Modify, write());
@@ -92,12 +92,12 @@ void Polyline::reverse()
 	compute();
 }
 
-std::vector<glm::vec2> Polyline::coordinates()
+std::vector<glm::dvec2> Polyline::coordinates()
 {
 	return _coordinates;
 }
 
-void Polyline::transform(glm::tmat4x4<float> mat)
+void Polyline::transform(glm::tmat4x4<double> mat)
 {
 	for (int i = 0; i < _points.size(); i++)
 		_points[i] = mat * glm::vec4(_points[i].x, _points[i].y, 1, 1);
@@ -107,12 +107,12 @@ void Polyline::transform(glm::tmat4x4<float> mat)
 	compute();
 }
 
-glm::vec2 Polyline::first()
+glm::dvec2 Polyline::first()
 {
 	return _coordinates.front();
 }
 
-void Polyline::first(glm::vec2 value)
+void Polyline::first(glm::dvec2 value)
 {
 	if (_points.size() > 0)
 	{
@@ -121,12 +121,12 @@ void Polyline::first(glm::vec2 value)
 	}
 }
 
-glm::vec2 Polyline::last()
+glm::dvec2 Polyline::last()
 {
 	return _coordinates.back();
 }
 
-void Polyline::last(glm::vec2 value)
+void Polyline::last(glm::dvec2 value)
 {
 	if (_points.size() > 0)
 	{
@@ -135,7 +135,7 @@ void Polyline::last(glm::vec2 value)
 	}
 }
 
-void Polyline::move(glm::vec2 point)
+void Polyline::move(glm::dvec2 point)
 {
 	if (done())
 	{
@@ -143,7 +143,7 @@ void Polyline::move(glm::vec2 point)
 		{
 			if (_anchors[i] == modification())
 			{
-				_points[i] = glm::vec2(point.x, point.y);
+				_points[i] = glm::dvec2(point.x, point.y);
 			}
 		}
 	}
@@ -156,7 +156,7 @@ void Polyline::move(glm::vec2 point)
 	compute();
 }
 
-bool Polyline::point(glm::vec2 point)
+bool Polyline::point(glm::dvec2 point)
 {
 	if (_points.size() == 0)
 		_points.push_back(point);
@@ -205,22 +205,22 @@ bool Polyline::done()
 	return Shape::done();
 }
 
-float Polyline::distance(glm::vec2 point)
+double Polyline::distance(glm::dvec2 point)
 {
-	float d = strip_distance(_coordinates, 0, _coordinates.size(), point);
+	double d = strip_distance(_coordinates, 0, _coordinates.size(), point);
 	// the control points are also a handle of a selected curve
 	if (_selected || _coordinates.empty())
 		d = glm::min(d, strip_distance(_points, 0, _points.size(), point));
 	return d;
 }
 
-bool Polyline::is_over(glm::vec2 point)
+bool Polyline::is_over(glm::dvec2 point)
 {
 	return _bounds.offset(Shape::precision).contains(point) && distance(point) < Shape::precision;
 }
 
 
-Anchor* Polyline::anchor(glm::vec2 point)
+Anchor* Polyline::anchor(glm::dvec2 point)
 {
 	for (Anchor* a : _anchors)
 		if (a->is_over(point))
@@ -233,9 +233,9 @@ std::vector<Anchor*> Polyline::anchors()
 	return _anchors;
 }
 
-std::vector<glm::vec2> Polyline::magnets()
+std::vector<glm::dvec2> Polyline::magnets()
 {
-	std::vector<glm::vec2> m;
+	std::vector<glm::dvec2> m;
 	if (done())
 	{
 		for (Anchor* a : _anchors)
@@ -252,7 +252,7 @@ std::vector<glm::vec2> Polyline::magnets()
 	return m;
 }
 
-Shape* Polyline::symmetry(glm::vec2 p1, glm::vec2 p2)
+Shape* Polyline::symmetry(glm::dvec2 p1, glm::dvec2 p2)
 {
 	Polyline* p = new Polyline(_render);
 	for (auto c : _points)
@@ -263,7 +263,7 @@ Shape* Polyline::symmetry(glm::vec2 p1, glm::vec2 p2)
 	return p;
 }
 
-Shape* Polyline::symmetry(glm::vec2 center)
+Shape* Polyline::symmetry(glm::dvec2 center)
 {
 	Polyline* p = new Polyline(_render);
 	for (auto c : _points)
@@ -284,7 +284,7 @@ void Polyline::compute()
 		if (_points.size() < 2)
 			return;
 
-		for (glm::vec2 p : _points)
+		for (glm::dvec2 p : _points)
 		{
 			_bounds.top_left.x = glm::min(_bounds.top_left.x, p.x);
 			_bounds.top_left.y = glm::max(_bounds.top_left.y, p.y);
@@ -305,7 +305,7 @@ void Polyline::compute()
 				_coordinates = _points;
 				break;
 			case PolylineMode::Bezier:
-				_coordinates = geometry::bezier(_points, 0.5f);
+				_coordinates = geometry::bezier(_points, 0.5);
 				break;
 			case PolylineMode::BSpline:
 				_coordinates = geometry::bspline(_points);
@@ -332,7 +332,7 @@ void Polyline::compute()
 			break;
 		case PolylineMode::Bezier:
 			if (_points.size() == 4)
-				_coordinates = geometry::bezier(_points, 0.5f);
+				_coordinates = geometry::bezier(_points, 0.5);
 			break;
 		case PolylineMode::BSpline:
 			if (_points.size() > 2)
@@ -362,7 +362,7 @@ void Polyline::update()
 	if (done())
 	{
 		std::vector<glm::vec3> vertices;
-		for (glm::vec2 v : _coordinates)
+		for (glm::dvec2 v : _coordinates)
 			vertices.push_back(glm::vec3(v.x, v.y, 0));
 
 		if (_buffer == nullptr)
@@ -410,9 +410,9 @@ void Polyline::update()
 	{
 		std::vector<glm::vec3> vertices;
 		
-		for (glm::vec2 v : _points)
+		for (glm::dvec2 v : _points)
 			vertices.push_back(glm::vec3(v.x, v.y, 0));
-		for (glm::vec2 v : _coordinates)
+		for (glm::dvec2 v : _coordinates)
 			vertices.push_back(glm::vec3(v.x, v.y, 0));
 		if (_buffer == nullptr)
 			_buffer = _render->create_buffer(vertices);
@@ -490,7 +490,7 @@ std::string Polyline::write()
 		std::to_string((int)_points.size()) + ';';
 		
 
-	for (glm::vec2 p : _points)
+	for (glm::dvec2 p : _points)
 		result += stringex::to_string(p.x) + ';' + stringex::to_string(p.y) + ';';
 
 	result += WS(block());
@@ -498,7 +498,7 @@ std::string Polyline::write()
 	return result.substr(0, result.size() - 1);
 }
 
-void Polyline::read(std::string value, float version)
+void Polyline::read(std::string value, double version)
 {
 	_points.clear();
 	auto data = stringex::split(value, ';');
@@ -513,9 +513,9 @@ void Polyline::read(std::string value, float version)
 		int i = 0, j=6;
 		while (i++ < count)
 		{
-			_points.push_back(glm::vec2(
-				std::stof(data[j]),
-				std::stof(data[j+1])
+			_points.push_back(glm::dvec2(
+				std::stod(data[j]),
+				std::stod(data[j+1])
 			));
 			j += 2;
 		}

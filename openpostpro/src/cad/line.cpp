@@ -26,7 +26,7 @@
 
 Line::Line(Renderer* r) : Shape(r)
 {
-	std::vector<glm::vec3> vertices { glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f) };
+	std::vector<glm::vec3> vertices { glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, 0.0, 0.0) };
 	_buffer = r->create_buffer(vertices);
 	_a1 = new Anchor(r);
 	_a2 = new Anchor(r);
@@ -57,27 +57,27 @@ void Line::reverse()
 	compute();
 }
 
-glm::vec2 Line::first()
+glm::dvec2 Line::first()
 {
 	return _p1;
 }
 
-void Line::first(glm::vec2 value)
+void Line::first(glm::dvec2 value)
 {
 	p1(value);
 }
 
-glm::vec2 Line::last()
+glm::dvec2 Line::last()
 {
 	return _p2;
 }
 
-void Line::last(glm::vec2 value)
+void Line::last(glm::dvec2 value)
 {
 	p2(value);
 }
 
-void Line::p1(glm::vec2 value)
+void Line::p1(glm::dvec2 value)
 {
 	if (_p1 != value)
 	{
@@ -90,7 +90,7 @@ void Line::p1(glm::vec2 value)
 	}
 }
 
-void Line::p2(glm::vec2 value)
+void Line::p2(glm::dvec2 value)
 {
 	if (_p2 != value)
 	{
@@ -103,7 +103,7 @@ void Line::p2(glm::vec2 value)
 	}
 }
 
-void Line::set(glm::vec2 p1, glm::vec2 p2)
+void Line::set(glm::dvec2 p1, glm::dvec2 p2)
 {
 	if (_p1 != p1 || _p2 != p2)
 	{
@@ -117,7 +117,7 @@ void Line::set(glm::vec2 p1, glm::vec2 p2)
 	}
 }
 
-void Line::transform(glm::tmat4x4<float> mat)
+void Line::transform(glm::tmat4x4<double> mat)
 {
 	_p1 = mat * glm::vec4(_p1.x, _p1.y, 1, 1); 
 	_p2 = mat * glm::vec4(_p2.x, _p2.y, 1, 1);
@@ -125,14 +125,14 @@ void Line::transform(glm::tmat4x4<float> mat)
 }
 
 
-void Line::move(glm::vec2 point)
+void Line::move(glm::dvec2 point)
 {
 	if (done())
 	{ // modification
 		if (_a1 == modification())
-			_p1 = glm::vec2(point.x, point.y);
+			_p1 = glm::dvec2(point.x, point.y);
 		else
-			_p2 = glm::vec2(point.x, point.y);
+			_p2 = glm::dvec2(point.x, point.y);
 	}
 	else
 	{ // creation
@@ -142,7 +142,7 @@ void Line::move(glm::vec2 point)
 	compute();
 }
 
-bool Line::point(glm::vec2 point)
+bool Line::point(glm::dvec2 point)
 {
 	if (_p1 == geometry::vec2_empty)
 	{
@@ -159,7 +159,7 @@ bool Line::point(glm::vec2 point)
 }
 
 
-Anchor* Line::anchor(glm::vec2 point)
+Anchor* Line::anchor(glm::dvec2 point)
 {
 	if (_a1->is_over(point))
 		return _a1;
@@ -173,9 +173,9 @@ std::vector<Anchor*> Line::anchors()
 	return std::vector<Anchor*>({_a1, _a2});
 }
 
-std::vector<glm::vec2> Line::magnets()
+std::vector<glm::dvec2> Line::magnets()
 {
-	std::vector<glm::vec2> m;
+	std::vector<glm::dvec2> m;
 	if (modification()) // if the shape is currently modified, add the fix ref_point to allow vertical/horizontal magnet
 	{
 		if (modification() == _a1)
@@ -188,9 +188,9 @@ std::vector<glm::vec2> Line::magnets()
 		m.push_back(_p1);
 		m.push_back(_p2);
 		if (_p1.x == _p2.x) // if vertical or horizontal, add middle ref_point
-			m.push_back(glm::vec2(_p1.x, (_p1.y + _p2.y) / 2));
+			m.push_back(glm::dvec2(_p1.x, (_p1.y + _p2.y) / 2));
 		if (_p1.y == _p2.y)
-			m.push_back(glm::vec2((_p1.x + _p2.x) / 2, _p1.y));
+			m.push_back(glm::dvec2((_p1.x + _p2.x) / 2, _p1.y));
 	}
 	else if (_p1 != geometry::vec2_empty)
 		m.push_back(_p1);
@@ -198,12 +198,12 @@ std::vector<glm::vec2> Line::magnets()
 	return m;
 }
 
-float Line::distance(glm::vec2 point)
+double Line::distance(glm::dvec2 point)
 {
 	return segment_distance(_p1, _p2, point);
 }
 
-bool Line::is_over(glm::vec2 point)
+bool Line::is_over(glm::dvec2 point)
 {
 	if (distance(point) < Shape::precision)
 		return true;
@@ -241,7 +241,7 @@ void Line::update()
 	if (done())
 	{
 		// update vertices
-		std::vector<glm::vec3> vertices{ glm::vec3(_p1.x, _p1.y, 0.0f), glm::vec3(_p2.x, _p2.y, 0.0f) };
+		std::vector<glm::vec3> vertices{ glm::vec3(_p1.x, _p1.y, 0.0), glm::vec3(_p2.x, _p2.y, 0.0) };
 		_buffer->update(vertices);
 
 		// update anchors
@@ -253,7 +253,7 @@ void Line::update()
 		// update vertices
 		if (_p1 != geometry::vec2_empty)
 		{
-			std::vector<glm::vec3> vertices{ glm::vec3(_p1.x, _p1.y, 0.0f), glm::vec3(_p2.x, _p2.y, 0.0f) };
+			std::vector<glm::vec3> vertices{ glm::vec3(_p1.x, _p1.y, 0.0), glm::vec3(_p2.x, _p2.y, 0.0) };
 			_buffer->update(vertices);
 		}
 	}
@@ -298,7 +298,7 @@ void Line::properties()
 		modify([&] { p2(geometry::position(geometry::angle(_p2 - _p1), length) + _p1); });
 }
 
-Shape* Line::symmetry(glm::vec2 p1, glm::vec2 p2)
+Shape* Line::symmetry(glm::dvec2 p1, glm::dvec2 p2)
 {
 	Line* l = new Line(_render);
 	l->p1(geometry::symmetry(_p1, p1, p2));
@@ -308,7 +308,7 @@ Shape* Line::symmetry(glm::vec2 p1, glm::vec2 p2)
 	return l;
 }
 
-Shape* Line::symmetry(glm::vec2 center)
+Shape* Line::symmetry(glm::dvec2 center)
 {
 	Line* l = new Line(_render);
 	l->p1(geometry::symmetry(_p1, center));
@@ -332,7 +332,7 @@ std::string Line::write()
 		WS(block());
 }
 
-void Line::read(std::string value, float version)
+void Line::read(std::string value, double version)
 {
 	auto data = stringex::split(value, ';');
 	if (data.size() == 8 || data.size() == 9)
@@ -341,10 +341,10 @@ void Line::read(std::string value, float version)
 		_id = (unsigned int)std::stoi(data[1]);
 		parent(data[2]);
 		_name = data[3];
-		_p1.x = std::stof(data[4]);
-		_p1.y = std::stof(data[5]);
-		_p2.x = std::stof(data[6]);
-		_p2.y = std::stof(data[7]);
+		_p1.x = std::stod(data[4]);
+		_p1.y = std::stod(data[5]);
+		_p2.x = std::stod(data[6]);
+		_p2.y = std::stod(data[7]);
 		RS(_block, 8);
 
 		done(true);

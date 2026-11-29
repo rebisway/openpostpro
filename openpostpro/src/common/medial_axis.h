@@ -43,8 +43,8 @@ namespace medial
 	// a point of the axis: position and radius of the biggest circle inside of the region centered there
 	struct Point
 	{
-		glm::vec2 position;
-		float radius = 0;
+		glm::dvec2 position;
+		double radius = 0;
 	};
 	typedef std::vector<Point> Branch;
 
@@ -227,7 +227,7 @@ namespace medial
 	}
 
 	// inside of the region: an odd number of contours around the point (holes and islands)
-	inline bool inside(const std::vector<std::vector<glm::vec2>>& contours, glm::vec2 p)
+	inline bool inside(const std::vector<std::vector<glm::dvec2>>& contours, glm::dvec2 p)
 	{
 		bool result = false;
 		for (const auto& c : contours)
@@ -239,7 +239,7 @@ namespace medial
 
 	// The branches made ready for a toolpath: the small waves of the points are smoothed (the ends do not move), then the points which
 	// are less than `tolerance` from the straight line between their neighbours are dropped, in space: `depth` gives the height of a radius.
-	inline std::vector<Branch> refine(std::vector<Branch> branches, float tolerance, const std::function<float(float)>& depth)
+	inline std::vector<Branch> refine(std::vector<Branch> branches, double tolerance, const std::function<double(double)>& depth)
 	{
 		for (Branch& b : branches)
 		{
@@ -250,8 +250,8 @@ namespace medial
 				const Branch before = b;
 				for (size_t i = 1; i + 1 < b.size(); i++)
 				{
-					b[i].position = (before[i - 1].position + before[i].position * 2.0f + before[i + 1].position) * 0.25f;
-					b[i].radius = (before[i - 1].radius + before[i].radius * 2 + before[i + 1].radius) * 0.25f;
+					b[i].position = (before[i - 1].position + before[i].position * 2.0 + before[i + 1].position) * 0.25;
+					b[i].radius = (before[i - 1].radius + before[i].radius * 2 + before[i + 1].radius) * 0.25;
 				}
 			}
 			// Douglas and Peucker, with a stack
@@ -262,16 +262,16 @@ namespace medial
 			{
 				const auto range = stack.back();
 				stack.pop_back();
-				const glm::vec3 from(b[range.first].position, depth(b[range.first].radius)), to(b[range.second].position, depth(b[range.second].radius));
-				const glm::vec3 e = to - from;
-				const float length = glm::dot(e, e);
-				float worst = tolerance;
+				const glm::dvec3 from(b[range.first].position, depth(b[range.first].radius)), to(b[range.second].position, depth(b[range.second].radius));
+				const glm::dvec3 e = to - from;
+				const double length = glm::dot(e, e);
+				double worst = tolerance;
 				size_t at = 0;
 				for (size_t i = range.first + 1; i < range.second; i++)
 				{
-					const glm::vec3 p(b[i].position, depth(b[i].radius));
-					const float t = length > 0 ? glm::clamp(glm::dot(p - from, e) / length, 0.0f, 1.0f) : 0.0f;
-					const float d = glm::distance(p, from + e * t);
+					const glm::dvec3 p(b[i].position, depth(b[i].radius));
+					const double t = length > 0 ? glm::clamp(glm::dot(p - from, e) / length, 0.0, 1.0) : 0.0;
+					const double d = glm::distance(p, from + e * t);
 					if (d > worst)
 					{
 						worst = d;
@@ -300,18 +300,18 @@ namespace medial
 	{
 	private:
 		int _nx = 0, _ny = 0;
-		float _cell = 0;
-		glm::vec2 _low = glm::vec2(0);
-		std::vector<float> _value;
-		float _biggest = 0;
+		double _cell = 0;
+		glm::dvec2 _low = glm::dvec2(0);
+		std::vector<double> _value;
+		double _biggest = 0;
 
 	public:
-		float biggest() const { return _biggest; }	// the radius of the biggest circle inside of the region (on the grid)
+		double biggest() const { return _biggest; }	// the radius of the biggest circle inside of the region (on the grid)
 
-		Field(const std::vector<std::vector<glm::vec2>>& contours, float cell)
+		Field(const std::vector<std::vector<glm::dvec2>>& contours, double cell)
 		{
-			glm::vec2 low(1e30f), high(-1e30f);
-			std::vector<std::pair<glm::vec2, glm::vec2>> segments;
+			glm::dvec2 low(1e30), high(-1e30);
+			std::vector<std::pair<glm::dvec2, glm::dvec2>> segments;
 			for (const auto& c : contours)
 				for (size_t i = 0; i < c.size(); i++)
 				{
@@ -322,19 +322,19 @@ namespace medial
 			if (segments.empty() || cell <= 0)
 				return;
 			_cell = cell;
-			_low = low - glm::vec2(cell * 1.37f);	// the grid does not go exactly along the sides of the drawing
+			_low = low - glm::dvec2(cell * 1.37);	// the grid does not go exactly along the sides of the drawing
 			_nx = (int)((high.x - _low.x) / cell) + 3;
 			_ny = (int)((high.y - _low.y) / cell) + 3;
-			_value.assign((size_t)_nx * _ny, -1.0f);
+			_value.assign((size_t)_nx * _ny, -1.0);
 
 			// the segments by square buckets of 8 cells
-			const float size = cell * 8;
+			const double size = cell * 8;
 			const int bx = (int)(_nx * cell / size) + 1, by = (int)(_ny * cell / size) + 1;
 			std::vector<std::vector<int>> buckets((size_t)bx * by);
-			auto bucket = [&](float v, float origin, int count) { return (std::min)(count - 1, (std::max)(0, (int)((v - origin) / size))); };
+			auto bucket = [&](double v, double origin, int count) { return (std::min)(count - 1, (std::max)(0, (int)((v - origin) / size))); };
 			for (int s = 0; s < (int)segments.size(); s++)
 			{
-				const glm::vec2 a = glm::min(segments[s].first, segments[s].second), b = glm::max(segments[s].first, segments[s].second);
+				const glm::dvec2 a = glm::min(segments[s].first, segments[s].second), b = glm::max(segments[s].first, segments[s].second);
 				for (int y = bucket(a.y, _low.y, by); y <= bucket(b.y, _low.y, by); y++)
 					for (int x = bucket(a.x, _low.x, bx); x <= bucket(b.x, _low.x, bx); x++)
 						buckets[(size_t)y * bx + x].push_back(s);
@@ -342,9 +342,9 @@ namespace medial
 
 			for (int j = 0; j < _ny; j++)
 			{
-				const float y = _low.y + j * cell;
+				const double y = _low.y + j * cell;
 				// the places where the line of the grid crosses the contours: inside between the first and the second one, etc.
-				std::vector<float> crossings;
+				std::vector<double> crossings;
 				for (const auto& s : segments)
 					if ((s.first.y > y) != (s.second.y > y))
 						crossings.push_back(s.first.x + (y - s.first.y) * (s.second.x - s.first.x) / (s.second.y - s.first.y));
@@ -352,14 +352,14 @@ namespace medial
 				size_t passed = 0;
 				for (int i = 0; i < _nx; i++)
 				{
-					const glm::vec2 p(_low.x + i * cell, y);
+					const glm::dvec2 p(_low.x + i * cell, y);
 					while (passed < crossings.size() && crossings[passed] < p.x)
 						passed++;
 					if (passed % 2 == 0)
 						continue;
 					// the closest segment: the buckets around, ring after ring, until none can be closer
 					const int cx = bucket(p.x, _low.x, bx), cy = bucket(p.y, _low.y, by);
-					float best = 1e30f;
+					double best = 1e30;
 					for (int ring = 0; ring <= (std::max)(bx, by); ring++)
 					{
 						if (best <= (ring - 1) * size)
@@ -371,8 +371,8 @@ namespace medial
 									continue;
 								for (int s : buckets[(size_t)v * bx + u])
 								{
-									const glm::vec2 a = segments[s].first, e = segments[s].second - a;
-									const float l = glm::dot(e, e), t = l > 0 ? glm::clamp(glm::dot(p - a, e) / l, 0.0f, 1.0f) : 0.0f;
+									const glm::dvec2 a = segments[s].first, e = segments[s].second - a;
+									const double l = glm::dot(e, e), t = l > 0 ? glm::clamp(glm::dot(p - a, e) / l, 0.0, 1.0) : 0.0;
 									best = (std::min)(best, glm::distance(p, a + e * t));
 								}
 							}
@@ -384,7 +384,7 @@ namespace medial
 		}
 
 		// the closed lines which are at `distance` of the contours, inside of the region (squares of the grid cut by interpolation)
-		std::vector<Branch> lines(float distance) const
+		std::vector<Branch> lines(double distance) const
 		{
 			std::vector<Branch> result;
 			if (_value.empty() || distance <= 0 || distance >= _biggest)
@@ -395,9 +395,9 @@ namespace medial
 			auto place = [&](long long e)
 			{
 				const int along = (int)(e % 2), i = (int)((e / 2) % _nx), j = (int)((e / 2) / _nx);
-				const float a = _value[(size_t)j * _nx + i], b = _value[(size_t)(j + along) * _nx + i + 1 - along];
-				const float t = glm::clamp((distance - a) / (b - a), 0.0f, 1.0f);
-				return _low + glm::vec2(i + (along ? 0.0f : t), j + (along ? t : 0.0f)) * _cell;
+				const double a = _value[(size_t)j * _nx + i], b = _value[(size_t)(j + along) * _nx + i + 1 - along];
+				const double t = glm::clamp((distance - a) / (b - a), 0.0, 1.0);
+				return _low + glm::dvec2(i + (along ? 0.0 : t), j + (along ? t : 0.0)) * _cell;
 			};
 			std::map<long long, std::vector<long long>> links;
 			for (int j = 0; j + 1 < _ny; j++)
@@ -451,7 +451,7 @@ namespace medial
 	};
 
 	// the parts of the branches whose radius is at most `limit`, cut where it is crossed
-	inline std::vector<Branch> below(const std::vector<Branch>& branches, float limit)
+	inline std::vector<Branch> below(const std::vector<Branch>& branches, double limit)
 	{
 		std::vector<Branch> result;
 		for (const Branch& b : branches)
@@ -462,7 +462,7 @@ namespace medial
 			{
 				if (i > 0 && (b[i - 1].radius <= limit) != (b[i].radius <= limit))
 				{
-					const float t = (limit - b[i - 1].radius) / (b[i].radius - b[i - 1].radius);
+					const double t = (limit - b[i - 1].radius) / (b[i].radius - b[i - 1].radius);
 					part.push_back({ glm::mix(b[i - 1].position, b[i].position, t), limit });
 					if (b[i].radius > limit)
 						close();
@@ -478,12 +478,12 @@ namespace medial
 	// The branches which meet are chained into paths, so that the tool stays in the material: at the end of a branch it goes back
 	// along what it has just carved to the last fork which has branches left, if this way is not longer than `longest_return`
 	// (else a new path starts: the tool goes up). Every branch is in one path.
-	inline std::vector<Branch> join(const std::vector<Branch>& branches, float longest_return)
+	inline std::vector<Branch> join(const std::vector<Branch>& branches, double longest_return)
 	{
-		typedef std::pair<float, float> Key;
+		typedef std::pair<double, double> Key;
 		auto key = [](const Point& p) { return Key(p.position.x, p.position.y); };
 		std::map<Key, std::vector<size_t>> at;
-		std::vector<float> length(branches.size(), 0);
+		std::vector<double> length(branches.size(), 0);
 		for (size_t i = 0; i < branches.size(); i++)
 		{
 			if (branches[i].size() < 2)
@@ -540,7 +540,7 @@ namespace medial
 						continue;
 					}
 					// back to a fork which has something left
-					float back = 0;
+					double back = 0;
 					size_t keep = way.size();
 					bool fork = false;
 					while (keep > 0 && !fork)
@@ -570,18 +570,18 @@ namespace medial
 	class Region
 	{
 	private:
-		std::vector<std::vector<std::pair<glm::vec2, glm::vec2>>> _bands;
-		float _low = 0, _scale = 0;
+		std::vector<std::vector<std::pair<glm::dvec2, glm::dvec2>>> _bands;
+		double _low = 0, _scale = 0;
 
-		int band(float y) const { return (std::min)((int)_bands.size() - 1, (std::max)(0, (int)((y - _low) * _scale))); }
+		int band(double y) const { return (std::min)((int)_bands.size() - 1, (std::max)(0, (int)((y - _low) * _scale))); }
 
 	public:
-		explicit Region(const std::vector<std::vector<glm::vec2>>& contours)
+		explicit Region(const std::vector<std::vector<glm::dvec2>>& contours)
 		{
-			float low = 1e30f, high = -1e30f;
+			double low = 1e30, high = -1e30;
 			size_t count = 0;
 			for (const auto& c : contours)
-				for (glm::vec2 p : c)
+				for (glm::dvec2 p : c)
 				{
 					low = (std::min)(low, p.y);
 					high = (std::max)(high, p.y);
@@ -589,14 +589,14 @@ namespace medial
 				}
 			_bands.resize((std::min)((size_t)4096, (std::max)((size_t)1, count / 4)));
 			_low = low;
-			_scale = high > low ? _bands.size() / (high - low) : 0.0f;
+			_scale = high > low ? _bands.size() / (high - low) : 0.0;
 			for (const auto& c : contours)
 				for (size_t i = 0, j = c.size() - 1; i < c.size(); j = i++)
 					for (int b = band((std::min)(c[i].y, c[j].y)); b <= band((std::max)(c[i].y, c[j].y)); b++)
 						_bands[b].push_back({ c[i], c[j] });
 		}
 
-		bool holds(glm::vec2 p) const
+		bool holds(glm::dvec2 p) const
 		{
 			bool result = false;
 			if (!_bands.empty())
@@ -609,25 +609,25 @@ namespace medial
 
 	// The branches of the medial axis. contours: closed polygons (the last point may repeat the first one). step: distance between
 	// the points of the contours, it gives the precision. corner: a branch goes into the corners sharper than this angle, in degrees.
-	inline std::vector<Branch> axis(const std::vector<std::vector<glm::vec2>>& contours, float step, float corner = 150.0f)
+	inline std::vector<Branch> axis(const std::vector<std::vector<glm::dvec2>>& contours, double step, double corner = 150.0)
 	{
 		using namespace detail;
 		std::vector<Branch> result;
 
 		// the contours without repeated points
-		std::vector<std::vector<glm::vec2>> shapes;
-		glm::vec2 low(1e30f), high(-1e30f);
+		std::vector<std::vector<glm::dvec2>> shapes;
+		glm::dvec2 low(1e30), high(-1e30);
 		for (const auto& c : contours)
 		{
-			std::vector<glm::vec2> s;
-			for (glm::vec2 p : c)
-				if (s.empty() || glm::distance(s.back(), p) > step * 0.01f)
+			std::vector<glm::dvec2> s;
+			for (glm::dvec2 p : c)
+				if (s.empty() || glm::distance(s.back(), p) > step * 0.01)
 					s.push_back(p);
-			if (s.size() > 1 && glm::distance(s.front(), s.back()) <= step * 0.01f)
+			if (s.size() > 1 && glm::distance(s.front(), s.back()) <= step * 0.01)
 				s.pop_back();
 			if (s.size() < 3)
 				continue;
-			for (glm::vec2 p : s)
+			for (glm::dvec2 p : s)
 			{
 				low = glm::min(low, p);
 				high = glm::max(high, p);
@@ -640,10 +640,10 @@ namespace medial
 		const double scale = (1 << 20) / extent;
 
 		// the points of the contours: their place along the contour tells which ones are neighbours
-		struct Sample { glm::vec2 p; int contour; float along; };
+		struct Sample { glm::dvec2 p; int contour; double along; };
 		std::vector<Sample> samples;
-		std::vector<float> lengths;
-		std::vector<glm::vec2> corners;
+		std::vector<double> lengths;
+		std::vector<glm::dvec2> corners;
 		std::map<std::pair<int64_t, int64_t>, bool> used;
 		std::vector<Node> where;
 		for (int c = 0; c < (int)shapes.size(); c++)
@@ -653,24 +653,24 @@ namespace medial
 			double area = 0;
 			for (size_t i = 0; i < n; i++)
 				area += (double)s[i].x * s[(i + 1) % n].y - (double)s[(i + 1) % n].x * s[i].y;
-			float along = 0;
+			double along = 0;
 			for (size_t i = 0; i < n; i++)
 			{
-				const glm::vec2 a = s[i], b = s[(i + 1) % n], previous = s[(i + n - 1) % n];
+				const glm::dvec2 a = s[i], b = s[(i + 1) % n], previous = s[(i + n - 1) % n];
 				// a corner which points out of the region (convex seen from inside) takes a branch
-				const glm::vec2 u = glm::normalize(previous - a), v = glm::normalize(b - a);
-				const float angle = std::acos(glm::clamp(glm::dot(u, v), -1.0f, 1.0f)) * 57.29578f;
+				const glm::dvec2 u = glm::normalize(previous - a), v = glm::normalize(b - a);
+				const double angle = std::acos(glm::clamp(glm::dot(u, v), -1.0, 1.0)) * 57.29578;
 				if (angle < corner)
 				{
-					const glm::vec2 towards = u + v;
-					if (glm::length(towards) > 1e-5f && inside(shapes, a + glm::normalize(towards) * (step * 0.05f)))
+					const glm::dvec2 towards = u + v;
+					if (glm::length(towards) > 1e-5 && inside(shapes, a + glm::normalize(towards) * (step * 0.05)))
 						corners.push_back(a);
 				}
-				const float length = glm::distance(a, b);
+				const double length = glm::distance(a, b);
 				const int pieces = (std::max)(1, (int)std::ceil(length / step));
 				for (int k = 0; k < pieces; k++)
 				{
-					const glm::vec2 p = glm::mix(a, b, (float)k / pieces);
+					const glm::dvec2 p = glm::mix(a, b, (double)k / pieces);
 					const Node node{ (int64_t)std::llround((p.x - low.x) * scale), (int64_t)std::llround((p.y - low.y) * scale) };
 					if (used.emplace(std::make_pair(node.x, node.y), true).second)
 					{
@@ -713,16 +713,16 @@ namespace medial
 			if (std::abs(d) < 1e-12)
 				continue;
 			const glm::dvec2 o((v.y * glm::dot(u, u) - u.y * glm::dot(v, v)) / d, (u.x * glm::dot(v, v) - v.x * glm::dot(u, u)) / d);
-			const glm::vec2 center(a + o);
+			const glm::dvec2 center(a + o);
 			if (!region.holds(center))
 				continue;
 			point_of[t] = (int)points.size();
-			points.push_back({ center, (float)glm::length(o) });
+			points.push_back({ center, (double)glm::length(o) });
 		}
 
 		// two neighbour triangles share two points of the contour: their centers are joined, unless these points are neighbours
 		// along a smooth contour (the segment would only go from the axis towards the contour)
-		const float keep = 1.0f / std::sin(corner * 0.5f / 57.29578f);
+		const double keep = 1.0 / std::sin(corner * 0.5 / 57.29578);
 		std::vector<std::vector<int>> links(points.size());
 		for (size_t t = 0; t < mesh.triangles.size(); t++)
 		{
@@ -738,9 +738,9 @@ namespace medial
 				const Sample& b = samples[sample_of[tri.v[(i + 2) % 3]]];
 				if (a.contour == b.contour)
 				{
-					float around = std::abs(a.along - b.along);
+					double around = std::abs(a.along - b.along);
 					around = (std::min)(around, lengths[a.contour] - around);
-					if (around <= glm::distance(a.p, b.p) * keep + step * 0.05f)
+					if (around <= glm::distance(a.p, b.p) * keep + step * 0.05)
 						continue;
 				}
 				links[point_of[t]].push_back(point_of[n]);
@@ -749,15 +749,15 @@ namespace medial
 		}
 
 		// the sharp corners: the closest end of the axis goes on to the corner, where the radius is zero
-		for (glm::vec2 c : corners)
+		for (glm::dvec2 c : corners)
 		{
 			int best = -1;
-			float distance = step * 4;
+			double distance = step * 4;
 			for (int i = 0; i < (int)links.size(); i++)
 			{
 				if (links[i].empty())
 					continue;
-				const float d = glm::distance(points[i].position, c) + (links[i].size() == 1 ? 0.0f : step);
+				const double d = glm::distance(points[i].position, c) + (links[i].size() == 1 ? 0.0 : step);
 				if (d < distance)
 				{
 					distance = d;
@@ -767,7 +767,7 @@ namespace medial
 			if (best < 0)
 				continue;
 			links[best].push_back((int)points.size());
-			points.push_back({ c, 0.0f });
+			points.push_back({ c, 0.0 });
 			links.push_back({ best });
 		}
 

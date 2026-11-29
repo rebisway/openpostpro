@@ -25,36 +25,36 @@
 struct FeedMaterial
 {
 	const char* key;			// name for the translation (lang file: MATERIAL_<key>)
-	float cutting_speed;		// Vc, in m/min
-	float fz[4];				// feed per tooth in mm, for the diameters of FeedTable::diameters
-	float pass_ratio;			// depth of a pass, as a part of the diameter
-	float plunge_ratio;			// plunge feed, as a part of the cutting feed
+	double cutting_speed;		// Vc, in m/min
+	double fz[4];				// feed per tooth in mm, for the diameters of FeedTable::diameters
+	double pass_ratio;			// depth of a pass, as a part of the diameter
+	double plunge_ratio;			// plunge feed, as a part of the cutting feed
 	CoolingType cooling;
 };
 
 namespace feeds
 {
 	// diameters of the columns of fz
-	extern const float diameters[4];
+	extern const double diameters[4];
 
 	const std::vector<FeedMaterial>& materials();
 
 	// the result of the computation
 	struct Result
 	{
-		float spindle_speed = 0;	// rpm
-		float feed = 0;				// mm/min
-		float plunge_feed = 0;
-		float pass = 0;				// mm
+		double spindle_speed = 0;	// rpm
+		double feed = 0;				// mm/min
+		double plunge_feed = 0;
+		double pass = 0;				// mm
 		CoolingType cooling = CoolingType::None;
 		bool limited = false;		// the speed of the spindle was limited by the maximum of the machine
 	};
 
 	// feed per tooth for a diameter (linear between the columns, the first and the last one outside)
-	float feed_per_tooth(const FeedMaterial& material, float diameter);
+	double feed_per_tooth(const FeedMaterial& material, double diameter);
 
 	// n = Vc * 1000 / (pi * D) limited to max_rpm, F = n * z * fz. A diameter or a number of teeth which is not positive gives zeros.
-	Result compute(const FeedMaterial& material, float diameter, int flutes, float max_rpm = 24000);
+	Result compute(const FeedMaterial& material, double diameter, int flutes, double max_rpm = 24000);
 
 	// applies the result to a tool (type mill)
 	void apply(const Result& result, Tool& tool);

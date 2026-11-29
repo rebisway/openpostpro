@@ -288,7 +288,7 @@ void ModCad::selecting(Shape* shape)
 
 bool ModCad::polyline_click_repeated()
 {
-	glm::vec2 last;
+	glm::dvec2 last;
 	return ((Polyline*)_construction_shape)->last_placed(last) && glm::distance(last, _magnet_point) < 0.0001f;
 }
 
@@ -423,7 +423,7 @@ void ModCad::document_loaded()
 void ModCad::apply_view()
 {
 	_view_pending = false;
-	_camera->view(_document->view_scale(), _document->view_zoom(), _document->view_middle());
+	_camera->view((float)_document->view_scale(), _document->view_zoom(), _document->view_middle());
 	view_changed();
 }
 
@@ -440,16 +440,16 @@ void ModCad::view_changed()
 
 // The box of a shape, when it has one: a shape which was never computed has the empty box (-max, -max), and a box which is being
 // built has its corners the wrong way round. Such a box must not be used (it would be out of every area, and would spoil a fit).
-static bool shape_box(Shape* shape, glm::vec2& low, glm::vec2& high)
+static bool shape_box(Shape* shape, glm::dvec2& low, glm::dvec2& high)
 {
 	// the box of a text is the one of the mouse: it holds the insertion point too, which is far from a text on an arc. The letters give the box
 	if (shape->type() == GraphicType::Text)
 	{
 		bool any = false;
-		low = glm::vec2((std::numeric_limits<float>::max)());
-		high = glm::vec2(-(std::numeric_limits<float>::max)());
+		low = glm::dvec2((std::numeric_limits<float>::max)());
+		high = glm::dvec2(-(std::numeric_limits<float>::max)());
 		for (const auto& polygon : ((Text*)shape)->coordinates())
-			for (const glm::vec2& p : polygon)
+			for (const glm::dvec2& p : polygon)
 			{
 				if (!std::isfinite(p.x) || !std::isfinite(p.y))
 					continue;
@@ -468,8 +468,8 @@ static bool shape_box(Shape* shape, glm::vec2& low, glm::vec2& high)
 	// the top left corner is at the left and at the top
 	if (b.top_left.x > b.bottom_right.x || b.top_left.y < b.bottom_right.y)
 		return false;
-	low = glm::vec2(b.top_left.x, b.bottom_right.y);
-	high = glm::vec2(b.bottom_right.x, b.top_left.y);
+	low = glm::dvec2(b.top_left.x, b.bottom_right.y);
+	high = glm::dvec2(b.bottom_right.x, b.top_left.y);
 	return true;
 }
 
@@ -487,7 +487,7 @@ static double open_length(Curve& curve)
 // the length of what a shape draws
 static double shape_length(Shape* shape)
 {
-	auto line = [](const std::vector<glm::vec2>& points)
+	auto line = [](const std::vector<glm::dvec2>& points)
 	{
 		double length = 0;
 		for (size_t i = 1; i < points.size(); i++)
@@ -530,7 +530,7 @@ void ModCad::selection_measure()
 {
 	SelectionInfo info;
 	std::vector<Toolpath*> toolpaths;
-	glm::vec2 low((std::numeric_limits<float>::max)()), high(-(std::numeric_limits<float>::max)());
+	glm::dvec2 low((std::numeric_limits<float>::max)()), high(-(std::numeric_limits<float>::max)());
 
 	for (Graphic* g : _document->selected())
 	{
@@ -539,7 +539,7 @@ void ModCad::selection_measure()
 			Shape* shape = (Shape*)g;
 			info.shapes++;
 			info.length += shape_length(shape);
-			glm::vec2 a, b;
+			glm::dvec2 a, b;
 			bool known = shape_box(shape, a, b);
 			// the box of a horizontal or vertical line is widened for the mouse: its ends give the exact one
 			if (shape->type() == GraphicType::Line)
@@ -576,7 +576,7 @@ void ModCad::selection_measure()
 		int passes = 1;
 		if (!group->is_torch() && group->pass() > 0)
 		{
-			float z = std::max(group->origin() - group->pass(), group->depth());
+			double z = std::max(group->origin() - group->pass(), group->depth());
 			while (z > group->depth() && passes < 100000)
 			{
 				z = std::max(z - group->pass(), group->depth());
@@ -590,7 +590,7 @@ void ModCad::selection_measure()
 				continue;
 			double length = 0, travel = 0;
 			bool started = false;
-			glm::vec2 last(0);
+			glm::dvec2 last(0);
 			for (Curve& curve : t->coordinates())
 			{
 				if (curve.size() < 2)
@@ -692,12 +692,12 @@ void ModCad::draw_machine()
 	if (_document == nullptr || !_document->has_machine() || _camera->width() <= 0)
 		return;
 	const Machine& machine = _document->machine();
-	glm::vec2 low, high;
+	glm::dvec2 low, high;
 	machine.area(low, high);
 
 	// the coordinates of the drawing in the window: the area of the drawing starts at (_left, _top)
 	const float scale = _camera->scale();
-	auto screen = [&](glm::vec2 p) { return ImVec2(_left + _camera->xcenter() + p.x * scale, _top + _camera->ycenter() - p.y * scale); };
+	auto screen = [&](glm::dvec2 p) { return ImVec2((float)(_left + _camera->xcenter() + p.x * scale), (float)(_top + _camera->ycenter() - p.y * scale)); };
 	ImDrawList* list = ImGui::GetBackgroundDrawList();
 
 	// a shape out of the area makes the outline red: the machine can not reach it
@@ -708,11 +708,11 @@ void ModCad::draw_machine()
 			continue;
 		for (Shape* s : l->shapes())
 		{
-			glm::vec2 box_low, box_high;
+			glm::dvec2 box_low, box_high;
 			if (!shape_box(s, box_low, box_high))
 				continue;
 			// the box of a line which is straight is a little wider than the line (the precision of the mouse): the tolerance is that width
-			const float tolerance = Shape::precision * 2.0f;
+			const double tolerance = Shape::precision * 2.0f;
 			if (box_low.x < low.x - tolerance || box_high.x > high.x + tolerance || box_low.y < low.y - tolerance || box_high.y > high.y + tolerance)
 			{
 				outside = true;
@@ -723,19 +723,19 @@ void ModCad::draw_machine()
 
 	// the top left corner and the bottom right one on the screen (Y goes the other way than on the drawing): ImGui draws nothing
 	// when they are swapped
-	ImVec2 a = screen(glm::vec2(low.x, high.y)), b = screen(glm::vec2(high.x, low.y));
+	ImVec2 a = screen(glm::dvec2(low.x, high.y)), b = screen(glm::dvec2(high.x, low.y));
 	list->AddRectFilled(a, b, IM_COL32(255, 255, 255, 12));
 	list->AddRect(a, b, outside ? IM_COL32(255, 70, 60, 230) : IM_COL32(230, 200, 80, 170), 0.0f, 2.0f);
 	if (outside)
 		list->AddText(ImVec2((std::min)(a.x, b.x) + 6, (std::min)(a.y, b.y) + 4), IM_COL32(255, 90, 80, 255), Lang::l("MACHINE_OUTSIDE"));
 
 	// the zero of the machine, and the directions of X and Y as the operator sees them (reversed axes point to the other side)
-	ImVec2 zero = screen(glm::vec2(0, 0));
+	ImVec2 zero = screen(glm::dvec2(0, 0));
 	const float length = 46.0f, head = 7.0f;
-	auto arrow = [&](glm::vec2 direction, ImU32 color, const char* name)
+	auto arrow = [&](glm::dvec2 direction, ImU32 color, const char* name)
 	{
 		// screen directions: Y goes up on the screen
-		ImVec2 d(direction.x, -direction.y);
+		ImVec2 d((float)direction.x, (float)-direction.y);
 		ImVec2 tip(zero.x + d.x * length, zero.y + d.y * length);
 		list->AddLine(zero, tip, color, 2.0f);
 		ImVec2 n(-d.y, d.x);
@@ -743,8 +743,8 @@ void ModCad::draw_machine()
 			ImVec2(tip.x - d.x * head - n.x * head * 0.5f, tip.y - d.y * head - n.y * head * 0.5f), color);
 		list->AddText(ImVec2(tip.x + d.x * 8 - 4, tip.y + d.y * 8 - 7), color, name);
 	};
-	arrow(glm::vec2(machine.invert_x ? -1.0f : 1.0f, 0.0f), IM_COL32(255, 90, 80, 255), "X");
-	arrow(glm::vec2(0.0f, machine.invert_y ? -1.0f : 1.0f), IM_COL32(100, 220, 110, 255), "Y");
+	arrow(glm::dvec2(machine.invert_x ? -1.0f : 1.0f, 0.0f), IM_COL32(255, 90, 80, 255), "X");
+	arrow(glm::dvec2(0.0f, machine.invert_y ? -1.0f : 1.0f), IM_COL32(100, 220, 110, 255), "Y");
 	list->AddCircleFilled(zero, 4.0f, IM_COL32(255, 255, 255, 255));
 }
 
@@ -762,28 +762,28 @@ void ModCad::fit_view()
 			continue;
 		for (Shape* s : l->shapes())
 		{
-			glm::vec2 box_low, box_high;
+			glm::dvec2 box_low, box_high;
 			if (!shape_box(s, box_low, box_high))
 				continue;
-			min_x = (std::min)(min_x, box_low.x); max_x = (std::max)(max_x, box_high.x);
-			min_y = (std::min)(min_y, box_low.y); max_y = (std::max)(max_y, box_high.y);
+			min_x = (std::min)(min_x, (float)box_low.x); max_x = (std::max)(max_x, (float)box_high.x);
+			min_y = (std::min)(min_y, (float)box_low.y); max_y = (std::max)(max_y, (float)box_high.y);
 		}
 	}
 
 	// the table of the machine is part of what is shown (it is the frame of the drawing)
 	if (_document->has_machine())
 	{
-		glm::vec2 low, high;
+		glm::dvec2 low, high;
 		_document->machine().area(low, high);
-		min_x = (std::min)(min_x, low.x); min_y = (std::min)(min_y, low.y);
-		max_x = (std::max)(max_x, high.x); max_y = (std::max)(max_y, high.y);
+		min_x = (std::min)(min_x, (float)low.x); min_y = (std::min)(min_y, (float)low.y);
+		max_x = (std::max)(max_x, (float)high.x); max_y = (std::max)(max_y, (float)high.y);
 	}
 
 	float scale = 1.0f;
-	glm::vec2 middle(0.0f);
+	glm::dvec2 middle(0.0f);
 	if (min_x <= max_x && min_y <= max_y)
 	{
-		middle = glm::vec2((min_x + max_x) / 2, (min_y + max_y) / 2);
+		middle = glm::dvec2((min_x + max_x) / 2, (min_y + max_y) / 2);
 		// a margin around the drawing; a drawing without width or height (a point, a horizontal line) is fitted by the other side
 		const float margin = 1.12f;
 		float sx = (max_x - min_x) > 1e-6f ? _camera->width() / ((max_x - min_x) * margin) : inf;
@@ -834,7 +834,7 @@ void ModCad::left_button_down() {
 
 	// a double click is two clicks close in time and in position
 	double now = glfwGetTime();
-	glm::vec2 screen(_camera->xpos(), _camera->ypos());
+	glm::dvec2 screen(_camera->xpos(), _camera->ypos());
 	_double_click = now - _last_click_time < 0.4 && glm::distance(screen, _last_click_screen) < 8.0f;
 	_last_click_time = now;
 	_last_click_screen = screen;
@@ -992,8 +992,8 @@ void ModCad::left_button_up() {
 		// described from _left_mous_pos to _last_mouse_pos
 		if (_shape_hovered == nullptr)
 		{
-			auto left_down = glm::vec2(glm::min(_left_mouse_pos.x, _last_mouse_pos.x), glm::max(_left_mouse_pos.y, _last_mouse_pos.y));
-			auto left_up = glm::vec2(glm::max(_left_mouse_pos.x, _last_mouse_pos.x), glm::min(_left_mouse_pos.y, _last_mouse_pos.y));
+			auto left_down = glm::dvec2(glm::min(_left_mouse_pos.x, _last_mouse_pos.x), glm::max(_left_mouse_pos.y, _last_mouse_pos.y));
+			auto left_up = glm::dvec2(glm::max(_left_mouse_pos.x, _last_mouse_pos.x), glm::min(_left_mouse_pos.y, _last_mouse_pos.y));
 			
 			for (Layer* layer : _document->layers())
 			{
@@ -1086,7 +1086,7 @@ void ModCad::mouseMouve(double x_pos, double y_pos)
 			}
 		}
 
-		std::vector<glm::vec2> magnets;
+		std::vector<glm::dvec2> magnets;
 
 		if (config.use_grid)
 		{
@@ -1100,15 +1100,15 @@ void ModCad::mouseMouve(double x_pos, double y_pos)
 				if (cy > _last_mouse_pos.y)
 					cy -= inc_grid;
 				// (cx;cy) represents the ref_point on the grid which is on the bottom_left corner of _last_mouse_pos, so we need to include the four points around
-				magnets.push_back(glm::vec2(cx, cy));
-				magnets.push_back(glm::vec2(cx + inc_grid, cy));
-				magnets.push_back(glm::vec2(cx + inc_grid, cy + inc_grid));
-				magnets.push_back(glm::vec2(cx, cy + inc_grid));
+				magnets.push_back(glm::dvec2(cx, cy));
+				magnets.push_back(glm::dvec2(cx + inc_grid, cy));
+				magnets.push_back(glm::dvec2(cx + inc_grid, cy + inc_grid));
+				magnets.push_back(glm::dvec2(cx, cy + inc_grid));
 			}
 		}
 		else
 		{
-			magnets.push_back(glm::vec2(0.0f, 0.0f)); // origin
+			magnets.push_back(glm::dvec2(0.0f, 0.0f)); // origin
 			for (Shape* ms : _magnet_shapes)
 			{
 				auto p = ms->magnets();
@@ -1123,7 +1123,7 @@ void ModCad::mouseMouve(double x_pos, double y_pos)
 		}
 
 		// now that we have candidates, we test
-		float precision = 2 * PRECISION / _camera->scale(), d_v, d_h, v, h, p_v = _last_mouse_pos.y, p_h = _last_mouse_pos.x;
+		double precision = 2 * PRECISION / _camera->scale(), d_v, d_h, v, h, p_v = _last_mouse_pos.y, p_h = _last_mouse_pos.x;
 		v = h = d_v = d_h = std::numeric_limits<float>::max();
 		
 		for (auto m : magnets)
@@ -1161,7 +1161,7 @@ void ModCad::mouseMouve(double x_pos, double y_pos)
 			}
 		}
 
-		_magnet_point = glm::vec2(p_h, p_v);
+		_magnet_point = glm::dvec2(p_h, p_v);
 	}
 
 
@@ -1197,8 +1197,8 @@ void ModCad::mouseMouve(double x_pos, double y_pos)
 
 		if (found == nullptr)
 		{
-			float best = FLT_MAX;
-			float current = FLT_MAX;
+			double best = FLT_MAX;
+			double current = FLT_MAX;
 			// from the top: at equal distance the shape which is above is kept
 			for (auto itl = _document->layers().rbegin(); itl != _document->layers().rend(); ++itl)
 			{
@@ -1209,7 +1209,7 @@ void ModCad::mouseMouve(double x_pos, double y_pos)
 				{
 					if (!(*its)->bounds().offset(Shape::precision).contains(_last_mouse_pos) || !(*its)->is_over(_last_mouse_pos))
 						continue;
-					const float d = (*its)->distance(_last_mouse_pos);
+					const double d = (*its)->distance(_last_mouse_pos);
 					if (*its == _shape_hovered)
 						current = d;
 					if (found == nullptr || d < best)
@@ -1324,7 +1324,7 @@ void ModCad::restart_line()
 void ModCad::right_button_down() {
 	_right_down = true;
 	_camera->mouseRightDown();
-	_right_down_screen = glm::vec2(_camera->xpos(), _camera->ypos());
+	_right_down_screen = glm::dvec2(_camera->xpos(), _camera->ypos());
 	_mode_selection = false;
 	// a polyline or a chain of segments which is being drawn is not cancelled: the right button ends it (see right_button_up)
 	if (_cad_creation != GraphicType::None && _construction_shape != nullptr && !polyline_in_progress() && !line_in_progress())
@@ -1347,7 +1347,7 @@ void ModCad::right_button_up() {
 		// is dropped). The tool stays active, a second right click ends it. If the mouse moved, it was a move of the view:
 		// the drawing goes on
 		_camera->mouseRightUp();
-		if (glm::distance(glm::vec2(_camera->xpos(), _camera->ypos()), _right_down_screen) < 4.0f)
+		if (glm::distance(glm::dvec2(_camera->xpos(), _camera->ypos()), _right_down_screen) < 4.0f)
 		{
 			if (polyline_in_progress())
 				construct_shape();
@@ -1566,7 +1566,7 @@ void ModCad::render_frame()
 		// a cross in a square for each problem, of a size on the screen
 		float size = 8.0f / _camera->scale();
 		std::vector<glm::vec3> vertices;
-		for (glm::vec2 p : _diag_points)
+		for (glm::dvec2 p : _diag_points)
 		{
 			glm::vec3 c[4] = { { p.x - size, p.y - size, 0 }, { p.x + size, p.y - size, 0 }, { p.x + size, p.y + size, 0 }, { p.x - size, p.y + size, 0 } };
 			for (int i = 0; i < 4; i++)
@@ -2629,7 +2629,7 @@ void ModCad::render_menu()
 					{
 						std::vector<Shape*> splines;
 						auto coordinates = ((Text*)g)->coordinates();
-						for (std::vector<glm::vec2> points : coordinates)
+						for (std::vector<glm::dvec2> points : coordinates)
 						{
 							Spline* s = cad::to_spline(points, _render);
 							if (s->size() > 1)
@@ -2684,7 +2684,7 @@ void ModCad::render_menu()
 			//	if (shapes[0]->type() == GraphicType::Text)
 			//	{
 			//		auto coordinates = ((Text*)shapes[0])->coordinates();
-			//		for (std::vector<glm::vec2> points : coordinates)
+			//		for (std::vector<glm::dvec2> points : coordinates)
 			//		{
 			//			Spline* s = cad::to_spline(points, _render);
 			//			if (s->size() > 1)
@@ -2891,8 +2891,8 @@ void ModCad::updateCursor()
 
 void ModCad::updateGrid()
 {
-	glm::vec2 top_left = _camera->getPosition(0,0);
-	glm::vec2 bottom_right = _camera->getPosition((float)_width, (float)_height);
+	glm::dvec2 top_left = _camera->getPosition(0,0);
+	glm::dvec2 bottom_right = _camera->getPosition((float)_width, (float)_height);
 
 	if (config.use_grid)
 	{
@@ -2954,12 +2954,12 @@ void ModCad::updateMagnet()
 
 	if (_magnet_point_h != _last_mouse_pos)
 	{
-		float start = glm::min(_magnet_point_h.y, _magnet_point.y);
-		float end = glm::max(_magnet_point_h.y, _magnet_point.y);
-		for (float y = start; y < end; y += 2 * precision)
+		float start = (float)(glm::min(_magnet_point_h.y, _magnet_point.y));
+		float end = (float)(glm::max(_magnet_point_h.y, _magnet_point.y));
+		for (float y = start; y < end; y += (float)(2 * precision))
 		{	// makes simple dashed line
 			vertices.push_back(glm::vec3(_magnet_point_h.x, y, 0.0f));
-			vertices.push_back(glm::vec3(_magnet_point_h.x, glm::min(y + precision, end), 0.0f));
+			vertices.push_back(glm::vec3(_magnet_point_h.x, (float)glm::min((double)(y + precision), (double)end), 0.0f));
 		}
 		vertices.push_back(glm::vec3(_magnet_point_h.x - ANCHOR_SIZE / _camera->scale(), _magnet_point_h.y - ANCHOR_SIZE / _camera->scale(), 0.0f));
 		vertices.push_back(glm::vec3(_magnet_point_h.x + ANCHOR_SIZE / _camera->scale(), _magnet_point_h.y + ANCHOR_SIZE / _camera->scale(), 0.0f));
@@ -2969,12 +2969,12 @@ void ModCad::updateMagnet()
 
 	if (_magnet_point_v != _last_mouse_pos)
 	{
-		float start = glm::min(_magnet_point_v.x, _magnet_point.x);
-		float end = glm::max(_magnet_point_v.x, _magnet_point.x);
-		for (float x = start; x < end; x += 2 * precision)
+		float start = (float)(glm::min(_magnet_point_v.x, _magnet_point.x));
+		float end = (float)(glm::max(_magnet_point_v.x, _magnet_point.x));
+		for (float x = start; x < end; x += (float)(2 * precision))
 		{	// makes simple dashed line
 			vertices.push_back(glm::vec3(x, _magnet_point_v.y, 0.0f));
-			vertices.push_back(glm::vec3(glm::min(x + precision, end), _magnet_point_v.y, 0.0f));
+			vertices.push_back(glm::vec3((float)glm::min((double)(x + precision), (double)end), _magnet_point_v.y, 0.0f));
 		}
 		vertices.push_back(glm::vec3(_magnet_point_v.x - ANCHOR_SIZE / _camera->scale(), _magnet_point_v.y - ANCHOR_SIZE / _camera->scale(), 0.0f));
 		vertices.push_back(glm::vec3(_magnet_point_v.x + ANCHOR_SIZE / _camera->scale(), _magnet_point_v.y + ANCHOR_SIZE / _camera->scale(), 0.0f));
@@ -3213,8 +3213,8 @@ void ModCad::paste()
 				}
 				if (g->shape())
 				{
-					x = glm::min(x, ((Shape*)g)->topLeft().x);
-					y = glm::max(y, ((Shape*)g)->topLeft().y);
+					x = glm::min(x, (float)((Shape*)g)->topLeft().x);
+					y = glm::max(y, (float)((Shape*)g)->topLeft().y);
 					// a pasted block is a new block, not more shapes in the block it was copied from
 					Shape* pasted = (Shape*)g;
 					if (!pasted->block().empty())
@@ -3689,7 +3689,7 @@ void ModCad::cut_at_intersections()
 			if (result.size() > 1)
 			{
 				removed.push_back(s);
-				for (std::vector<glm::vec2> points : result)
+				for (std::vector<glm::dvec2> points : result)
 				{
 					Shape* p = nullptr;
 					if (points.size() == 2)
@@ -3713,10 +3713,10 @@ void ModCad::cut_at_intersections()
 			shapes.push_back(s);
 	}
 
-	std::vector<std::vector<glm::vec2>> list_points;
+	std::vector<std::vector<glm::dvec2>> list_points;
 	list_points.reserve(shapes.size());
 	for (size_t i = 0; i < shapes.size(); i++)
-		list_points.push_back(std::vector<glm::vec2>());
+		list_points.push_back(std::vector<glm::dvec2>());
 
 	for (size_t i = 0; i < shapes.size(); i++)
 	{
@@ -3746,7 +3746,7 @@ void ModCad::cut_at_intersections()
 				{
 					if (b->type() == GraphicType::Line)
 					{
-						glm::vec2 p = glm::vec2();
+						glm::dvec2 p = glm::dvec2();
 						if (geometry::segment_segment_intersect(((Line*)a)->p1(), ((Line*)a)->p2(), ((Line*)b)->p1(), ((Line*)b)->p2(), p))
 						{
 							list_points[i].push_back(p);
@@ -3755,7 +3755,7 @@ void ModCad::cut_at_intersections()
 					}
 					else if (b->type() == GraphicType::Circle)
 					{
-						glm::vec2 p[2] = { glm::vec2(),glm::vec2() };
+						glm::dvec2 p[2] = { glm::dvec2(),glm::dvec2() };
 						int count = geometry::segment_circle_intersect(((Line*)a)->p1(), ((Line*)a)->p2(), ((Circle*)b)->center(), ((Circle*)b)->radius(), p);
 						if (count > 0)
 						{
@@ -3769,7 +3769,7 @@ void ModCad::cut_at_intersections()
 					else if (b->type() == GraphicType::Arc)
 					{
 						Arc* s = (Arc*)b;
-						glm::vec2 p[2] = { glm::vec2(),glm::vec2() };
+						glm::dvec2 p[2] = { glm::dvec2(),glm::dvec2() };
 						bool reversed = false;
 						if (reversed = s->cw())
 							s->reverse();
@@ -3788,10 +3788,10 @@ void ModCad::cut_at_intersections()
 					else if (b->type() == GraphicType::Ellipse || b->type() == GraphicType::Polyline)
 					{
 						auto coordinates = b->type() == GraphicType::Ellipse ? ((Ellipse*)b)->coordinates() : ((Polyline*)b)->coordinates();
-						std::vector<glm::vec2> points = std::vector<glm::vec2>();
+						std::vector<glm::dvec2> points = std::vector<glm::dvec2>();
 						if (geometry::segment_polyline_intersect(((Line*)a)->p1(), ((Line*)a)->p2(), coordinates, points))
 						{
-							for (glm::vec2 p : points)
+							for (glm::dvec2 p : points)
 							{
 								list_points[i].push_back(p);
 								list_points[j].push_back(p);
@@ -3805,7 +3805,7 @@ void ModCad::cut_at_intersections()
 					{
 						Circle* c1 = (Circle*)a;
 						Circle* c2 = (Circle*)b;
-						glm::vec2 p[2] = { glm::vec2(),glm::vec2() };
+						glm::dvec2 p[2] = { glm::dvec2(),glm::dvec2() };
 						int count = geometry::circle_circle_intersect(c1->center(), c1->radius(), c2->center(), c2->radius(), p);
 						if (count > 0)
 						{
@@ -3823,7 +3823,7 @@ void ModCad::cut_at_intersections()
 						bool reversed = false;
 						if (reversed = s->cw())
 							s->reverse();
-						glm::vec2 p[2] = { glm::vec2(),glm::vec2() };
+						glm::dvec2 p[2] = { glm::dvec2(),glm::dvec2() };
 						int count = geometry::arc_circle_intersect(s->start_angle(), s->center(), s->stop_angle(), s->radius(), s->cw(), c->center(), c->radius(), p);
 						if (count > 0)
 						{
@@ -3839,10 +3839,10 @@ void ModCad::cut_at_intersections()
 					else if (b->type() == GraphicType::Ellipse || b->type() == GraphicType::Polyline)
 					{
 						auto coordinates = b->type() == GraphicType::Ellipse ? ((Ellipse*)b)->coordinates() : ((Polyline*)b)->coordinates();
-						std::vector<glm::vec2> points = std::vector<glm::vec2>();
+						std::vector<glm::dvec2> points = std::vector<glm::dvec2>();
 						if (geometry::circle_polyline_intersect(((Circle*)a)->center(), ((Circle*)a)->radius(), coordinates, points))
 						{
-							for (glm::vec2 p : points)
+							for (glm::dvec2 p : points)
 							{
 								list_points[i].push_back(p);
 								list_points[j].push_back(p);
@@ -3862,7 +3862,7 @@ void ModCad::cut_at_intersections()
 						bool reversed2 = false;
 						if (reversed2 = c2->cw())
 							c2->reverse();
-						glm::vec2 p[2] = { glm::vec2(),glm::vec2() };
+						glm::dvec2 p[2] = { glm::dvec2(),glm::dvec2() };
 						int count = geometry::arc_arc_intersect(c1->start_angle(),c1->center(),  c1->stop_angle(), c1->radius(), c1->cw(), c2->start_angle(), c2->center(), c2->stop_angle(), c2->radius(), c2->cw(), p);
 						if (count > 0)
 						{
@@ -3883,10 +3883,10 @@ void ModCad::cut_at_intersections()
 						if (reversed = ((Arc*)a)->cw())
 							((Arc*)a)->reverse();
 						auto coordinates = b->type() == GraphicType::Ellipse ? ((Ellipse*)b)->coordinates() : ((Polyline*)b)->coordinates();
-						std::vector<glm::vec2> points = std::vector<glm::vec2>();
+						std::vector<glm::dvec2> points = std::vector<glm::dvec2>();
 						if (geometry::arc_polyline_intersect(((Arc*)a)->start_angle(), ((Arc*)a)->center(), ((Arc*)a)->stop_angle(), ((Arc*)a)->radius(), ((Arc*)a)->cw(), coordinates, points))
 						{
-							for (glm::vec2 p : points)
+							for (glm::dvec2 p : points)
 							{
 								list_points[i].push_back(p);
 								list_points[j].push_back(p);
@@ -3902,10 +3902,10 @@ void ModCad::cut_at_intersections()
 					{
 						auto coord1 = a->type() == GraphicType::Ellipse ? ((Ellipse*)a)->coordinates() : ((Polyline*)a)->coordinates();
 						auto coord2 = b->type() == GraphicType::Ellipse ? ((Ellipse*)b)->coordinates() : ((Polyline*)b)->coordinates();
-						std::vector<glm::vec2> points = std::vector<glm::vec2>();
+						std::vector<glm::dvec2> points = std::vector<glm::dvec2>();
 						if (geometry::polyline_polyline_intersect(coord1, coord2, points))
 						{
-							for (glm::vec2 p : points)
+							for (glm::dvec2 p : points)
 							{
 								list_points[i].push_back(p);
 								list_points[j].push_back(p);
@@ -3981,10 +3981,10 @@ void ModCad::link_text(Text* t, Shape* s)
 		return;
 
 	auto before = t->write();
-	t->reference_path(std::vector<glm::vec2>(), false);
+	t->reference_path(std::vector<glm::dvec2>(), false);
 
 	bool closed = false;
-	std::vector<glm::vec2> coordinates = chain_coordinates(s, closed);
+	std::vector<glm::dvec2> coordinates = chain_coordinates(s, closed);
 
 	t->reference(s->id());
 	t->reference_path(coordinates, closed);
@@ -3997,10 +3997,10 @@ void ModCad::link_text(Text* t, Shape* s)
 	select(std::vector<Shape*>({ t }));
 }
 
-std::vector<glm::vec2> ModCad::chain_coordinates(Shape* s, bool& closed)
+std::vector<glm::dvec2> ModCad::chain_coordinates(Shape* s, bool& closed)
 {
 	std::vector<Shape*> shapes = look_for_siblings(s);
-	std::vector<glm::vec2> coordinates = cad::get_raw_coordinates(shapes);
+	std::vector<glm::dvec2> coordinates = cad::get_raw_coordinates(shapes);
 
 	closed = false;
 	if (shapes.size() == 1)
@@ -4047,7 +4047,7 @@ int ModCad::refresh_texts(const std::vector<Text*>& only)
 		auto coordinates = chain_coordinates(s, closed);
 		if (coordinates.size() < 2)
 			continue;
-		float position = t->reference_pos();
+		double position = t->reference_pos();
 		t->reference_path(coordinates, closed);
 		t->reference_pos(position);
 		t->compute();
@@ -4078,7 +4078,7 @@ std::vector<Shape*> ModCad::look_for_siblings(Shape* s)
 	{
 		// two ends are the same point under this distance: the drawings imported from a DXF are rarely exact (a gap of 0.001
 		// is common), and a contour which does not close can not be machined. The ends of the lines are moved onto each other.
-		const float tolerance = geometry::ERR_FLOAT2;
+		const double tolerance = geometry::ERR_FLOAT2;
 
 		std::vector<Shape*> shapes;
 		for (Shape* shape : _document->layer_of(s)->shapes())
@@ -4087,7 +4087,7 @@ std::vector<Shape*> ModCad::look_for_siblings(Shape* s)
 
 		if (shapes.size() > 0)
 		{
-			glm::vec2 left = s->first(), right = s->last();
+			glm::dvec2 left = s->first(), right = s->last();
 
 			std::vector<Shape*>::iterator it = shapes.begin();
 			while(it != shapes.end())
@@ -4144,7 +4144,7 @@ void ModCad::debug_offset()
 	{
 		auto coordinates = ((Text*)shapes[0])->coordinates();
 		int count = 0;
-		for (std::vector<glm::vec2> points : coordinates)
+		for (std::vector<glm::dvec2> points : coordinates)
 		{
 			Spline* s = cad::to_spline(points, _render);
 			if (s->size() > 1 && count == 3)
@@ -4205,7 +4205,7 @@ void ModCad::debug_convert_toolpath_to_spline()
 
 void ModCad::connect_shapes()
 {
-	float precision = geometry::ERR_FLOAT3;
+	double precision = geometry::ERR_FLOAT3;
 
 	for (Layer* l : _document->layers())
 	{
@@ -4289,7 +4289,7 @@ void ModCad::connect_shapes()
 	}
 }
 
-bool ModCad::are_shapes_connected(Shape* s1, Shape* s2, float precision, bool reverse)
+bool ModCad::are_shapes_connected(Shape* s1, Shape* s2, double precision, bool reverse)
 {
 
 	if (s1->last() == s2->first())
@@ -4366,7 +4366,7 @@ TreeCurve* ModCad::cad_tree()
 			auto coordinates = ((Text*)shapes[0])->coordinates();
 			if (!coordinates.empty())
 			{
-				for (std::vector<glm::vec2> points : coordinates)
+				for (std::vector<glm::dvec2> points : coordinates)
 				{
 					Curve c = cad::to_curve(points);
 					// the strokes of a shape font are open: only a contour which comes back to its start is closed
@@ -4565,16 +4565,16 @@ void ModCad::cad_weiler(int code)
 
 // what a click at this point would extend: 0 if there is no line or arc under the point, 1 if nothing stops the
 // prolongation, 2 if found (see cad_extend::find)
-int ModCad::extend_find(glm::vec2 point, Shape*& target, bool& at_start, glm::vec2& result)
+int ModCad::extend_find(glm::dvec2 point, Shape*& target, bool& at_start, glm::dvec2& result)
 {
 	return cad_extend::find(_document->layers(), point, target, at_start, result);
 }
 
-void ModCad::cad_extend(glm::vec2 point)
+void ModCad::cad_extend(glm::dvec2 point)
 {
 	Shape* target = nullptr;
 	bool at_start = false;
-	glm::vec2 result;
+	glm::dvec2 result;
 	int status = extend_find(point, target, at_start, result);
 
 	_extend_preview = false;
@@ -4610,11 +4610,11 @@ void ModCad::cad_extend(glm::vec2 point)
 }
 
 // preview of the prolongation under the mouse: the part which would be added, drawn over the drawing
-void ModCad::extend_preview(glm::vec2 point)
+void ModCad::extend_preview(glm::dvec2 point)
 {
 	Shape* target = nullptr;
 	bool at_start = false;
-	glm::vec2 result;
+	glm::dvec2 result;
 
 	// the same line or arc, with the same end, gives the same preview: it is not computed again at each mouse move
 	if (_extend_target != nullptr && _extend_target->is_over(point))
@@ -4632,7 +4632,7 @@ void ModCad::extend_preview(glm::vec2 point)
 		return;
 
 	std::vector<glm::vec3> vertices;
-	std::vector<glm::vec2> path;
+	std::vector<glm::dvec2> path;
 	if (target->type() == GraphicType::Line)
 		path = { at_start ? target->first() : target->last(), result };
 	else
@@ -4647,7 +4647,7 @@ void ModCad::extend_preview(glm::vec2 point)
 	}
 
 	// a cross on the point reached
-	float size = ANCHOR_SIZE / _camera->scale();
+	double size = ANCHOR_SIZE / _camera->scale();
 	vertices.push_back(glm::vec3(result.x - size, result.y - size, 0.0f));
 	vertices.push_back(glm::vec3(result.x + size, result.y + size, 0.0f));
 	vertices.push_back(glm::vec3(result.x - size, result.y + size, 0.0f));
@@ -4660,7 +4660,7 @@ void ModCad::extend_preview(glm::vec2 point)
 }
 
 // cut the shapes under the click into two at the clicked point (or at their crossing, when the click aims at one)
-void ModCad::cad_cut(glm::vec2 mouse, glm::vec2 snapped)
+void ModCad::cad_cut(glm::dvec2 mouse, glm::dvec2 snapped)
 {
 	std::vector<Shape*> removed, created;
 	for (cad_cut::Cut& cut : cad_cut::find(_document->layers(), mouse, snapped))
@@ -4845,9 +4845,9 @@ void ModCad::cad_fillet(float value)
 }
 
 // helpers reading the parameters of the commands sent by the scripts
-static glm::vec2 cmd_point(const std::vector<std::string>& d, size_t i)
+static glm::dvec2 cmd_point(const std::vector<std::string>& d, size_t i)
 {
-	return glm::vec2((float)std::atof(d[i].c_str()), (float)std::atof(d[i + 1].c_str()));
+	return glm::dvec2((float)std::atof(d[i].c_str()), (float)std::atof(d[i + 1].c_str()));
 }
 
 static float cmd_float(const std::vector<std::string>& d, size_t i)
@@ -4913,7 +4913,7 @@ static bool cmd_apply(Shape* s, const std::string& kind, const std::vector<std::
 		}
 		if (mode < 0) return false;
 
-		std::vector<glm::vec2> points;
+		std::vector<glm::dvec2> points;
 		for (size_t i = o + 1; i + 1 < d.size(); i += 2)
 			points.push_back(cmd_point(d, i));
 
@@ -5242,13 +5242,13 @@ static nesting::Ring nest_ring(Curve& curve)
 		bool circle = s.type == SegmentType::Circle;
 		if (!circle && i + 1 >= count)
 			break;
-		float radius = s.radius;
-		float step = radius > 0.2f ? 2 * std::acos(std::max(0.0f, 1 - 0.1f / radius)) : pi / 4;
+		double radius = s.radius;
+		float step = radius > 0.2 ? (float)(2 * std::acos(std::max(0.0, 1 - 0.1 / radius))) : pi / 4;
 		step = std::clamp(step, 0.035f, 0.26f);
-		glm::vec2 end = circle ? s.point : curve[i + 1].point;
-		float a1 = std::atan2(s.point.y - s.center.y, s.point.x - s.center.x);
-		float a2 = std::atan2(end.y - s.center.y, end.x - s.center.x);
-		float sweep = s.cw ? a1 - a2 : a2 - a1;
+		glm::dvec2 end = circle ? s.point : curve[i + 1].point;
+		double a1 = std::atan2(s.point.y - s.center.y, s.point.x - s.center.x);
+		double a2 = std::atan2(end.y - s.center.y, end.x - s.center.x);
+		double sweep = s.cw ? a1 - a2 : a2 - a1;
 		while (sweep < 0)
 			sweep += 2 * pi;
 		if (circle || sweep < 1e-6f)
@@ -5256,8 +5256,8 @@ static nesting::Ring nest_ring(Curve& curve)
 		int n = std::max(2, (int)std::ceil(sweep / step));
 		for (int k = 0; k < n; k++)
 		{
-			float a = a1 + (s.cw ? -1 : 1) * sweep * k / n;
-			ring.push_back(s.center + glm::vec2(std::cos(a), std::sin(a)) * radius);
+			double a = a1 + (s.cw ? -1 : 1) * sweep * k / n;
+			ring.push_back(s.center + glm::dvec2(std::cos(a), std::sin(a)) * (double)radius);
 		}
 		if (circle)
 			break;
@@ -5362,14 +5362,14 @@ void ModCad::cad_nesting()
 			};
 			inside(outline, 1);
 
-			glm::vec2 mn(1e30f), mx(-1e30f);
-			for (glm::vec2 p : nest_ring(info.curves[0]))
+			glm::dvec2 mn(1e30f), mx(-1e30f);
+			for (glm::dvec2 p : nest_ring(info.curves[0]))
 			{
 				mn = glm::min(mn, p);
 				mx = glm::max(mx, p);
 			}
-			info.width = mx.x - mn.x;
-			info.height = mx.y - mn.y;
+			info.width = (float)(mx.x - mn.x);
+			info.height = (float)(mx.y - mn.y);
 			_nest_parts.push_back(info);
 		}
 		delete tree;
@@ -5429,8 +5429,8 @@ void ModCad::draw_nesting_wait()
 	if (ImGui::BeginPopupModal((std::string(Lang::l("NESTING_WAIT_TITLE")) + popup).c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove))
 	{
 		ImGui::TextUnformatted(Lang::l("NESTING_WAIT"));
-		ImGui::ProgressBar(_nest_progress.done, ImVec2(320, 0));
-		float length = _nest_progress.length;
+		ImGui::ProgressBar((float)_nest_progress.done, ImVec2(320, 0));
+		float length = (float)_nest_progress.length;
 		if (length > 0)
 			ImGui::Text("%s : %.1f", Lang::l("NESTING_BEST"), length);
 		if (_nest_job_options.algorithm != nesting::Algorithm::Greedy)
@@ -5525,7 +5525,7 @@ void ModCad::draw_nesting()
 }
 
 // the copy of the shapes, moved by the offset, on the layer of each one: a group is copied as a new group
-std::vector<Graphic*> ModCad::cad_copy(const std::vector<Shape*>& source, glm::vec2 offset)
+std::vector<Graphic*> ModCad::cad_copy(const std::vector<Shape*>& source, glm::dvec2 offset)
 {
 	std::vector<Graphic*> created;
 	std::map<std::string, std::string> blocks;
@@ -5562,7 +5562,7 @@ void ModCad::cad_array(int columns, int rows, float dx, float dy)
 		{
 			if (i == 0 && j == 0)
 				continue;
-			std::vector<Graphic*> cell = cad_copy(source, glm::vec2(i * dx, j * dy));
+			std::vector<Graphic*> cell = cad_copy(source, glm::dvec2(i * dx, j * dy));
 			created.insert(created.end(), cell.begin(), cell.end());
 		}
 	if (created.empty())
@@ -5578,7 +5578,7 @@ void ModCad::cad_array(int columns, int rows, float dx, float dy)
 void ModCad::duplicate()
 {
 	std::vector<Shape*> source = get_selection();
-	std::vector<Graphic*> created = cad_copy(source, glm::vec2(10.0f, 10.0f));
+	std::vector<Graphic*> created = cad_copy(source, glm::dvec2(10.0f, 10.0f));
 	if (created.empty())
 		return;
 	History::begin_undo_record();
@@ -5654,9 +5654,9 @@ void ModCad::draw_rectangle()
 }
 
 // four lines from the corner (a negative size goes to the left or downwards), gathered in a block
-void ModCad::cad_rectangle(glm::vec2 corner, float width, float length)
+void ModCad::cad_rectangle(glm::dvec2 corner, float width, float length)
 {
-	const glm::vec2 points[4] = { corner, corner + glm::vec2(width, 0), corner + glm::vec2(width, length), corner + glm::vec2(0, length) };
+	const glm::dvec2 points[4] = { corner, corner + glm::dvec2(width, 0), corner + glm::dvec2(width, length), corner + glm::dvec2(0, length) };
 
 	auto names = _document->blocks();
 	std::string name;
@@ -5770,7 +5770,7 @@ void ModCad::cad_nesting_end()
 			sheet = _document->layer(sheet_name);
 			if (draw_sheet)
 			{
-				glm::vec2 corner[4] = { glm::vec2(0, 0), glm::vec2(_nest_width, 0), glm::vec2(_nest_width, _nest_height), glm::vec2(0, _nest_height) };
+				glm::dvec2 corner[4] = { glm::dvec2(0, 0), glm::dvec2(_nest_width, 0), glm::dvec2(_nest_width, _nest_height), glm::dvec2(0, _nest_height) };
 				for (int i = 0; i < 4; i++)
 				{
 					Line* line = new Line(_render);
@@ -5806,7 +5806,7 @@ void ModCad::cad_nesting_end()
 		placed++;
 		// the copy of a part is a group, like the part
 		std::string group_name = _document->unique_block(_nest_parts[p.part].name);
-		glm::mat4 m = glm::translate(glm::vec3(p.offset.x, p.offset.y, 0.0f)) * glm::rotate(glm::radians(p.angle), glm::vec3(0, 0, 1.0f));
+		glm::dmat4 m = glm::translate(glm::dvec3(p.offset.x, p.offset.y, 0.0)) * glm::rotate(glm::radians(p.angle), glm::dvec3(0, 0, 1.0));
 		for (Shape* shape : _nest_parts[p.part].shapes)
 		{
 			Shape* s = shape->clone();

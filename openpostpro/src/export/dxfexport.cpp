@@ -36,7 +36,7 @@
 namespace
 {
 	const char* EOL = "\r\n";
-	const float EPS = 0.0001f;
+	const double EPS = 0.0001;
 
 	// a number with 6 decimals at most, always with a dot
 	std::string num(double value)
@@ -87,7 +87,7 @@ namespace
 	struct Writer
 	{
 		std::string out;
-		float min_x = 0, min_y = 0, max_x = 0, max_y = 0;
+		double min_x = 0, min_y = 0, max_x = 0, max_y = 0;
 		bool has_bounds = false;
 
 		void code(int c, const std::string& value)
@@ -100,7 +100,7 @@ namespace
 		void code(int c, double value) { code(c, num(value)); }
 		void code(int c, int value) { code(c, std::to_string(value)); }
 
-		void track(glm::vec2 p, float margin = 0)
+		void track(glm::dvec2 p, double margin = 0)
 		{
 			if (!has_bounds)
 			{
@@ -112,7 +112,7 @@ namespace
 			min_y = std::min(min_y, p.y - margin); max_y = std::max(max_y, p.y + margin);
 		}
 
-		void point(int first, glm::vec2 p)
+		void point(int first, glm::dvec2 p)
 		{
 			code(first, p.x);
 			code(first + 10, p.y);
@@ -125,7 +125,7 @@ namespace
 			code(8, layer);
 		}
 
-		void line(const std::string& layer, glm::vec2 p1, glm::vec2 p2)
+		void line(const std::string& layer, glm::dvec2 p1, glm::dvec2 p2)
 		{
 			entity("LINE", layer);
 			point(10, p1);
@@ -134,7 +134,7 @@ namespace
 			track(p2);
 		}
 
-		void circle(const std::string& layer, glm::vec2 center, float radius)
+		void circle(const std::string& layer, glm::dvec2 center, double radius)
 		{
 			entity("CIRCLE", layer);
 			point(10, center);
@@ -143,11 +143,11 @@ namespace
 		}
 
 		// the arc of DXF goes counter clockwise from its start angle to its end angle: a clockwise arc is written from its stop point
-		void arc(const std::string& layer, glm::vec2 start, glm::vec2 center, glm::vec2 stop, bool cw)
+		void arc(const std::string& layer, glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, bool cw)
 		{
 			if (cw)
 				std::swap(start, stop);
-			auto degrees = [&](glm::vec2 p)
+			auto degrees = [&](glm::dvec2 p)
 			{
 				double a = std::atan2(p.y - center.y, p.x - center.x) * 180.0 / glm::pi<double>();
 				return a < 0 ? a + 360.0 : a;
@@ -160,38 +160,38 @@ namespace
 			track(center, glm::distance(start, center));
 		}
 
-		void point_entity(const std::string& layer, glm::vec2 p)
+		void point_entity(const std::string& layer, glm::dvec2 p)
 		{
 			entity("POINT", layer);
 			point(10, p);
 			track(p);
 		}
 
-		void text(const std::string& layer, glm::vec2 p, float height, const std::string& value)
+		void text(const std::string& layer, glm::dvec2 p, double height, const std::string& value)
 		{
 			entity("TEXT", layer);
 			point(10, p);
 			code(40, height);
 			code(1, text_value(value));
 			track(p);
-			track(glm::vec2(p.x + height * (float)value.size() * 0.6f, p.y + height));
+			track(glm::dvec2(p.x + height * (double)value.size() * 0.6, p.y + height));
 		}
 
 		// a polyline: points with the bulge of the move which starts at each point (tangent of a quarter of the angle, positive counter clockwise)
-		void polyline(const std::string& layer, const std::vector<glm::vec2>& points, const std::vector<float>& bulges, bool closed)
+		void polyline(const std::string& layer, const std::vector<glm::dvec2>& points, const std::vector<double>& bulges, bool closed)
 		{
 			if (points.size() < 2)
 				return;
 			entity("POLYLINE", layer);
 			code(66, 1);
-			point(10, glm::vec2(0));
+			point(10, glm::dvec2(0));
 			code(70, closed ? 1 : 0);
 			for (size_t i = 0; i < points.size(); i++)
 			{
 				entity("VERTEX", layer);
 				point(10, points[i]);
-				float bulge = i < bulges.size() ? bulges[i] : 0.0f;
-				if (std::fabs(bulge) > 1e-9f)
+				double bulge = i < bulges.size() ? bulges[i] : 0.0;
+				if (std::fabs(bulge) > 1e-9)
 					code(42, bulge);
 				track(points[i]);
 			}
@@ -199,7 +199,7 @@ namespace
 		}
 
 		// a polyline without bulges, the closing point is not repeated: the polyline is closed
-		void polyline(const std::string& layer, std::vector<glm::vec2> points)
+		void polyline(const std::string& layer, std::vector<glm::dvec2> points)
 		{
 			bool closed = false;
 			if (points.size() > 2 && glm::distance(points.front(), points.back()) < EPS)
@@ -207,12 +207,12 @@ namespace
 				points.pop_back();
 				closed = true;
 			}
-			polyline(layer, points, std::vector<float>(), closed);
+			polyline(layer, points, std::vector<double>(), closed);
 		}
 	};
 
 	// bulge of the arc from p0 to p1 around the center
-	float bulge(glm::vec2 p0, glm::vec2 p1, glm::vec2 center, bool cw)
+	double bulge(glm::dvec2 p0, glm::dvec2 p1, glm::dvec2 center, bool cw)
 	{
 		double a0 = std::atan2(p0.y - center.y, p0.x - center.x);
 		double a1 = std::atan2(p1.y - center.y, p1.x - center.x);
@@ -228,7 +228,7 @@ namespace
 			while (sweep < 0) sweep += two_pi;
 			if (sweep < 1e-9) sweep = two_pi;
 		}
-		return (float)std::tan(sweep / 4.0);
+		return (double)std::tan(sweep / 4.0);
 	}
 
 	// the shapes made of lines and arcs: one polyline with bulges
@@ -239,31 +239,31 @@ namespace
 			return;
 
 		bool closed = curve.closed();
-		std::vector<glm::vec2> points;
-		std::vector<float> bulges;
+		std::vector<glm::dvec2> points;
+		std::vector<double> bulges;
 		size_t count = curve.size() - 1;		// the last element is the end point of the last move
 		for (size_t i = 0; i < count; i++)
 		{
 			Segment& seg = curve[i];
-			glm::vec2 next = curve[i + 1].point;
+			glm::dvec2 next = curve[i + 1].point;
 
 			if (seg.type == SegmentType::Circle)
 			{
 				w.circle(layer, seg.center, seg.radius);
 				continue;
 			}
-			float b = 0;
+			double b = 0;
 			if (seg.type == SegmentType::Arc)
 			{
 				b = bulge(seg.point, next, seg.center, seg.cw);
 				// a full turn has no bulge: it is cut in two half turns
-				if (std::fabs(b) > 1e6f || glm::distance(seg.point, next) < EPS)
+				if (std::fabs(b) > 1e6 || glm::distance(seg.point, next) < EPS)
 				{
-					glm::vec2 opposite = seg.center + (seg.center - seg.point);
+					glm::dvec2 opposite = seg.center + (seg.center - seg.point);
 					points.push_back(seg.point);
-					bulges.push_back(seg.cw ? -1.0f : 1.0f);
+					bulges.push_back(seg.cw ? -1.0 : 1.0);
 					points.push_back(opposite);
-					bulges.push_back(seg.cw ? -1.0f : 1.0f);
+					bulges.push_back(seg.cw ? -1.0 : 1.0);
 					continue;
 				}
 			}
@@ -276,16 +276,16 @@ namespace
 		if (!closed)
 		{
 			points.push_back(curve.back().point);
-			bulges.push_back(0.0f);
+			bulges.push_back(0.0);
 		}
 		// an arc to the center of the polyline can have been cut in two: the bounds follow the vertices and the arcs
 		for (size_t i = 0; i < points.size(); i++)
 		{
-			if (std::fabs(bulges[i]) > 1e-9f && (i + 1 < points.size() || closed))
+			if (std::fabs(bulges[i]) > 1e-9 && (i + 1 < points.size() || closed))
 			{
-				glm::vec2 a = points[i], b = points[(i + 1) % points.size()];
-				float sagitta = glm::distance(a, b) * std::fabs(bulges[i]) / 2.0f;
-				w.track(glm::vec2((a.x + b.x) / 2, (a.y + b.y) / 2), sagitta);
+				glm::dvec2 a = points[i], b = points[(i + 1) % points.size()];
+				double sagitta = glm::distance(a, b) * std::fabs(bulges[i]) / 2.0;
+				w.track(glm::dvec2((a.x + b.x) / 2, (a.y + b.y) / 2), sagitta);
 			}
 		}
 		w.polyline(layer, points, bulges, closed);
@@ -359,14 +359,14 @@ std::string DxfExport::layer_name(const std::string& name)
 int DxfExport::aci_color(glm::vec4 color)
 {
 	// the 9 first colors of AutoCAD
-	static const float table[9][3] = {
+	static const double table[9][3] = {
 		{ 255, 0, 0 }, { 255, 255, 0 }, { 0, 255, 0 }, { 0, 255, 255 }, { 0, 0, 255 }, { 255, 0, 255 }, { 255, 255, 255 }, { 128, 128, 128 }, { 192, 192, 192 } };
-	float r = glm::clamp(color.r, 0.0f, 1.0f) * 255, g = glm::clamp(color.g, 0.0f, 1.0f) * 255, b = glm::clamp(color.b, 0.0f, 1.0f) * 255;
+	double r = glm::clamp((double)color.r, 0.0, 1.0) * 255, g = glm::clamp((double)color.g, 0.0, 1.0) * 255, b = glm::clamp((double)color.b, 0.0, 1.0) * 255;
 	int best = 7;
-	float best_d = 1e30f;
+	double best_d = 1e30;
 	for (int i = 0; i < 9; i++)
 	{
-		float d = (r - table[i][0]) * (r - table[i][0]) + (g - table[i][1]) * (g - table[i][1]) + (b - table[i][2]) * (b - table[i][2]);
+		double d = (r - table[i][0]) * (r - table[i][0]) + (g - table[i][1]) * (g - table[i][1]) + (b - table[i][2]) * (b - table[i][2]);
 		if (d < best_d)
 		{
 			best_d = d;
@@ -416,9 +416,9 @@ std::string DxfExport::to_string(const std::vector<Layer*>& all_layers, Unit uni
 	if (entities.has_bounds)
 	{
 		w.code(9, "$EXTMIN");
-		w.point(10, glm::vec2(entities.min_x, entities.min_y));
+		w.point(10, glm::dvec2(entities.min_x, entities.min_y));
 		w.code(9, "$EXTMAX");
-		w.point(10, glm::vec2(entities.max_x, entities.max_y));
+		w.point(10, glm::dvec2(entities.max_x, entities.max_y));
 	}
 	bool mm = unit == Unit::Millimeter;
 	w.code(9, "$INSUNITS");

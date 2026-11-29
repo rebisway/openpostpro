@@ -30,12 +30,12 @@ namespace cad_extend
 	// Prolongs the line from `fixed` through `end`, beyond `end`, until the nearest intersection with the boundaries.
 	// An intersection at `end` itself (the entity already touches it) is ignored.
 	// result: the new end of the line. Returns false if nothing is met.
-	bool line(glm::vec2 fixed, glm::vec2 end, std::vector<Curve>& boundaries, glm::vec2& result);
+	bool line(glm::dvec2 fixed, glm::dvec2 end, std::vector<Curve>& boundaries, glm::dvec2& result);
 
 	// Prolongs the arc described from `start` to `stop` around `center` (clockwise if cw), beyond `stop`, in the same
 	// direction, until the nearest intersection with the boundaries. To prolong the start, give the arc reversed
 	// (start and stop swapped, cw inverted). result: the new stop of the arc. Returns false if nothing is met.
-	bool arc(glm::vec2 start, glm::vec2 center, glm::vec2 stop, bool cw, std::vector<Curve>& boundaries, glm::vec2& result);
+	bool arc(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, bool cw, std::vector<Curve>& boundaries, glm::dvec2& result);
 }
 
 #endif

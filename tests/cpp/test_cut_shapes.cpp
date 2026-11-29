@@ -20,10 +20,10 @@
 
 static int g_fail = 0, g_run = 0;
 #define CHECK(cond, msg) do { g_run++; if (!(cond)) { g_fail++; std::printf("  FAIL line %d: %s\n", __LINE__, msg); } } while (0)
-static void check_point(int line, glm::vec2 got, float ex, float ey, const char* msg)
+static void check_point(int line, glm::dvec2 got, float ex, float ey, const char* msg)
 {
 	g_run++;
-	if (glm::distance(got, glm::vec2(ex, ey)) > 0.02f)
+	if (glm::distance(got, glm::dvec2(ex, ey)) > 0.02f)
 	{
 		g_fail++;
 		std::printf("  FAIL line %d: %s (got %g,%g expected %g,%g)\n", line, msg, got.x, got.y, ex, ey);
@@ -40,16 +40,16 @@ struct TestRenderer : Renderer
 static Line* line(Renderer* r, float x1, float y1, float x2, float y2)
 {
 	Line* l = new Line(r);
-	l->set(glm::vec2(x1, y1), glm::vec2(x2, y2));
+	l->set(glm::dvec2(x1, y1), glm::dvec2(x2, y2));
 	return l;
 }
-static Arc* arc(Renderer* r, glm::vec2 center, glm::vec2 start, glm::vec2 stop, bool cw)
+static Arc* arc(Renderer* r, glm::dvec2 center, glm::dvec2 start, glm::dvec2 stop, bool cw)
 {
 	Arc* a = new Arc(r);
 	a->set(start, center, stop, cw);
 	return a;
 }
-static Circle* circle(Renderer* r, glm::vec2 center, float radius)
+static Circle* circle(Renderer* r, glm::dvec2 center, float radius)
 {
 	Circle* c = new Circle(r);
 	c->center(center);
@@ -71,21 +71,21 @@ int main()
 		Line* l = line(&renderer, 0, 0, 10, 0);
 		layer.add(l);
 
-		auto cuts = cad_cut::find(layers, glm::vec2(4, 0), glm::vec2(4, 0));
+		auto cuts = cad_cut::find(layers, glm::dvec2(4, 0), glm::dvec2(4, 0));
 		CHECK(cuts.size() == 1 && cuts[0].shape == l, "a click on the line cuts it");
 		if (cuts.size() == 1)
 			CHECK_POINT(cuts[0].point, 4, 0, "cut at the click");
 
 		// the magnet (grid) moved the click off the line: the cut is on the line
-		cuts = cad_cut::find(layers, glm::vec2(4.1f, 0.05f), glm::vec2(4, 3));
+		cuts = cad_cut::find(layers, glm::dvec2(4.1f, 0.05f), glm::dvec2(4, 3));
 		CHECK(cuts.size() == 1, "a click moved off the line by the magnet still cuts it");
 		if (cuts.size() == 1)
 			CHECK_POINT(cuts[0].point, 4, 0, "the cut point is projected onto the line");
 
-		cuts = cad_cut::find(layers, glm::vec2(10, 0), glm::vec2(10, 0));
+		cuts = cad_cut::find(layers, glm::dvec2(10, 0), glm::dvec2(10, 0));
 		CHECK(cuts.empty(), "a click on an end of the line cuts nothing");
 
-		cuts = cad_cut::find(layers, glm::vec2(50, 50), glm::vec2(50, 50));
+		cuts = cad_cut::find(layers, glm::dvec2(50, 50), glm::dvec2(50, 50));
 		CHECK(cuts.empty(), "nothing under the click");
 	}
 
@@ -95,13 +95,13 @@ int main()
 		std::vector<Layer*> layers = { &layer };
 		layer.add(line(&renderer, 0, 0, 10, 10));
 		layer.add(line(&renderer, 0, 10, 10, 0));
-		auto cuts = cad_cut::find(layers, glm::vec2(5.1f, 5.1f), glm::vec2(5.1f, 5.1f));
+		auto cuts = cad_cut::find(layers, glm::dvec2(5.1f, 5.1f), glm::dvec2(5.1f, 5.1f));
 		CHECK(cuts.size() == 2, "both lines are cut");
 		for (auto& c : cuts)
 			CHECK_POINT(c.point, 5, 5, "both are cut at the crossing");
 
 		// a magnet point on one line only, near the crossing: the crossing is still what is aimed at
-		cuts = cad_cut::find(layers, glm::vec2(5.05f, 5.0f), glm::vec2(5.5f, 5.5f));
+		cuts = cad_cut::find(layers, glm::dvec2(5.05f, 5.0f), glm::dvec2(5.5f, 5.5f));
 		CHECK(cuts.size() == 2, "the crossing is found from a point near it");
 	}
 
@@ -109,10 +109,10 @@ int main()
 	{
 		Layer layer(&renderer);
 		std::vector<Layer*> layers = { &layer };
-		layer.add(arc(&renderer, glm::vec2(0, 0), glm::vec2(10, 0), glm::vec2(0, 10), false));
+		layer.add(arc(&renderer, glm::dvec2(0, 0), glm::dvec2(10, 0), glm::dvec2(0, 10), false));
 		layer.add(line(&renderer, 0, 0, 20, 20));
 		float r = 10.0f * std::sqrt(0.5f);
-		auto cuts = cad_cut::find(layers, glm::vec2(r, r), glm::vec2(r, r));
+		auto cuts = cad_cut::find(layers, glm::dvec2(r, r), glm::dvec2(r, r));
 		CHECK(cuts.size() == 2, "line and arc are cut");
 		for (auto& c : cuts)
 			CHECK_POINT(c.point, r, r, "both are cut at the crossing");
@@ -122,21 +122,21 @@ int main()
 	{
 		Layer layer(&renderer);
 		std::vector<Layer*> layers = { &layer };
-		Arc* a = arc(&renderer, glm::vec2(0, 0), glm::vec2(10, 0), glm::vec2(0, 10), false);
+		Arc* a = arc(&renderer, glm::dvec2(0, 0), glm::dvec2(10, 0), glm::dvec2(0, 10), false);
 		layer.add(a);
 		float r = 10.0f * std::sqrt(0.5f);
-		auto cuts = cad_cut::find(layers, glm::vec2(r, r), glm::vec2(r, r));
+		auto cuts = cad_cut::find(layers, glm::dvec2(r, r), glm::dvec2(r, r));
 		CHECK(cuts.size() == 1 && cuts[0].shape == a, "a click on the arc cuts it");
 		if (cuts.size() == 1)
 			CHECK_POINT(cuts[0].point, r, r, "cut on the arc");
-		cuts = cad_cut::find(layers, glm::vec2(10, 0), glm::vec2(10, 0));
+		cuts = cad_cut::find(layers, glm::dvec2(10, 0), glm::dvec2(10, 0));
 		CHECK(cuts.empty(), "the start of the arc can not be cut");
 
 		Layer second(&renderer);
 		std::vector<Layer*> layers2 = { &second };
-		Circle* c = circle(&renderer, glm::vec2(0, 0), 10);
+		Circle* c = circle(&renderer, glm::dvec2(0, 0), 10);
 		second.add(c);
-		cuts = cad_cut::find(layers2, glm::vec2(0, 10), glm::vec2(0, 10));
+		cuts = cad_cut::find(layers2, glm::dvec2(0, 10), glm::dvec2(0, 10));
 		CHECK(cuts.size() == 1 && cuts[0].shape == c, "a click on a circle");
 		if (cuts.size() == 1)
 			CHECK_POINT(cuts[0].point, 0, 10, "cut on the circle");
@@ -144,8 +144,8 @@ int main()
 
 	std::puts("polyline pieces");
 	{
-		std::vector<glm::vec2> open = { {0, 0}, {10, 0}, {10, 10} };
-		auto r = cad_cut::split_points(open, glm::vec2(5, 0));
+		std::vector<glm::dvec2> open = { {0, 0}, {10, 0}, {10, 10} };
+		auto r = cad_cut::split_points(open, glm::dvec2(5, 0));
 		CHECK(r.size() == 2, "an open polyline cut inside a segment gives two pieces");
 		if (r.size() == 2)
 		{
@@ -155,33 +155,33 @@ int main()
 		}
 
 		// the common case with the magnet: the click is on a vertex, shared by two segments
-		r = cad_cut::split_points(open, glm::vec2(10, 0));
+		r = cad_cut::split_points(open, glm::dvec2(10, 0));
 		CHECK(r.size() == 2, "a cut on a vertex gives two pieces");
 		if (r.size() == 2)
 			CHECK(r[0].size() == 2 && r[1].size() == 2, "no duplicated vertex");
 
-		CHECK(cad_cut::split_points(open, glm::vec2(0, 0)).empty(), "the start of an open polyline can not be cut");
-		CHECK(cad_cut::split_points(open, glm::vec2(10, 10)).empty(), "the end of an open polyline can not be cut");
-		CHECK(cad_cut::split_points(open, glm::vec2(5, 5)).empty(), "a point which is not on the polyline cuts nothing");
+		CHECK(cad_cut::split_points(open, glm::dvec2(0, 0)).empty(), "the start of an open polyline can not be cut");
+		CHECK(cad_cut::split_points(open, glm::dvec2(10, 10)).empty(), "the end of an open polyline can not be cut");
+		CHECK(cad_cut::split_points(open, glm::dvec2(5, 5)).empty(), "a point which is not on the polyline cuts nothing");
 
-		std::vector<glm::vec2> square = { {0, 0}, {10, 0}, {10, 10}, {0, 10}, {0, 0} };
-		r = cad_cut::split_points(square, glm::vec2(5, 0));
+		std::vector<glm::dvec2> square = { {0, 0}, {10, 0}, {10, 10}, {0, 10}, {0, 0} };
+		r = cad_cut::split_points(square, glm::dvec2(5, 0));
 		CHECK(r.size() == 1 && r[0].size() == 6, "a closed polyline is opened at the cut");
 		if (r.size() == 1 && r[0].size() == 6)
 		{
 			CHECK_POINT(r[0].front(), 5, 0, "the opened polyline starts at the cut");
 			CHECK_POINT(r[0].back(), 5, 0, "the opened polyline ends at the cut");
 		}
-		r = cad_cut::split_points(square, glm::vec2(10, 0));
+		r = cad_cut::split_points(square, glm::dvec2(10, 0));
 		CHECK(r.size() == 1 && r[0].size() == 5, "a closed polyline is opened at a vertex");
-		CHECK(cad_cut::split_points(square, glm::vec2(0, 0)).empty(), "a closed polyline is already open at its start");
+		CHECK(cad_cut::split_points(square, glm::dvec2(0, 0)).empty(), "a closed polyline is already open at its start");
 	}
 
 	std::puts("shapes cut");
 	{
 		// line
 		Line* l = line(&renderer, 0, 0, 10, 0);
-		auto p = cad_cut::split_shape(l, glm::vec2(4, 0));
+		auto p = cad_cut::split_shape(l, glm::dvec2(4, 0));
 		CHECK(p.size() == 2, "a line gives two lines");
 		if (p.size() == 2)
 		{
@@ -190,14 +190,14 @@ int main()
 			CHECK_POINT(((Line*)p[1])->p1(), 4, 0, "second line starts at the cut");
 			CHECK_POINT(((Line*)p[1])->p2(), 10, 0, "second line keeps the end");
 		}
-		CHECK(cad_cut::split_shape(l, glm::vec2(10, 0)).empty(), "no cut on an end of a line");
+		CHECK(cad_cut::split_shape(l, glm::dvec2(10, 0)).empty(), "no cut on an end of a line");
 
 		// arc, both directions: the pieces keep the center and the direction
 		for (bool cw : { false, true })
 		{
-			Arc* a = cw ? arc(&renderer, glm::vec2(0, 0), glm::vec2(0, 10), glm::vec2(10, 0), true) : arc(&renderer, glm::vec2(0, 0), glm::vec2(10, 0), glm::vec2(0, 10), false);
+			Arc* a = cw ? arc(&renderer, glm::dvec2(0, 0), glm::dvec2(0, 10), glm::dvec2(10, 0), true) : arc(&renderer, glm::dvec2(0, 0), glm::dvec2(10, 0), glm::dvec2(0, 10), false);
 			float r = 10.0f * std::sqrt(0.5f);
-			auto pieces = cad_cut::split_shape(a, glm::vec2(r, r));
+			auto pieces = cad_cut::split_shape(a, glm::dvec2(r, r));
 			CHECK(pieces.size() == 2, "an arc gives two arcs");
 			if (pieces.size() == 2)
 			{
@@ -213,8 +213,8 @@ int main()
 		}
 
 		// circle: one click opens it, a second click cuts the arc which goes all the way around
-		Circle* c = circle(&renderer, glm::vec2(0, 0), 10);
-		auto opened = cad_cut::split_shape(c, glm::vec2(0, 10));
+		Circle* c = circle(&renderer, glm::dvec2(0, 0), 10);
+		auto opened = cad_cut::split_shape(c, glm::dvec2(0, 10));
 		CHECK(opened.size() == 1 && opened[0]->type() == GraphicType::Arc, "a circle becomes one arc");
 		if (opened.size() == 1)
 		{
@@ -222,13 +222,13 @@ int main()
 			CHECK_POINT(full->start(), 0, 10, "it starts at the cut");
 			CHECK_POINT(full->stop(), 0, 10, "it ends at the cut");
 			CHECK(!full->cw(), "counter-clockwise");
-			CHECK(cad_cut::split_shape(full, glm::vec2(0, 10)).empty(), "no second cut on the open point");
+			CHECK(cad_cut::split_shape(full, glm::dvec2(0, 10)).empty(), "no second cut on the open point");
 
 			// second cut, found as the tool does: the point of the full arc nearest to the click
 			Layer layer(&renderer);
 			layer.add(full);
 			std::vector<Layer*> layers = { &layer };
-			auto cuts = cad_cut::find(layers, glm::vec2(10, 0), glm::vec2(10, 0));
+			auto cuts = cad_cut::find(layers, glm::dvec2(10, 0), glm::dvec2(10, 0));
 			CHECK(cuts.size() == 1, "the open circle can be cut again");
 			if (cuts.size() == 1)
 			{
@@ -261,10 +261,10 @@ int main()
 		alone.add(line(&renderer, 0, 0, 100, 0));
 		alone.locked(true);
 		std::vector<Layer*> alone_layers = { &alone };
-		CHECK(cad_cut::find(alone_layers, glm::vec2(40, 0), glm::vec2(40, 0)).empty(), "a locked line is not cut");
+		CHECK(cad_cut::find(alone_layers, glm::dvec2(40, 0), glm::dvec2(40, 0)).empty(), "a locked line is not cut");
 
 		// but it gives the crossing: the free line is cut there
-		auto cuts = cad_cut::find(layers, glm::vec2(5.1f, 5.1f), glm::vec2(5.1f, 5.1f));
+		auto cuts = cad_cut::find(layers, glm::dvec2(5.1f, 5.1f), glm::dvec2(5.1f, 5.1f));
 		CHECK(cuts.size() == 1 && cuts[0].shape == free, "only the free line is cut at the crossing");
 		if (cuts.size() == 1)
 			CHECK_POINT(cuts[0].point, 5, 5, "at the crossing with the locked line");
@@ -276,7 +276,7 @@ int main()
 		layer.add(line(&renderer, 0, 0, 10, 0));
 		layer.visible(false);
 		std::vector<Layer*> layers = { &layer };
-		CHECK(cad_cut::find(layers, glm::vec2(4, 0), glm::vec2(4, 0)).empty(), "a hidden layer is ignored");
+		CHECK(cad_cut::find(layers, glm::dvec2(4, 0), glm::dvec2(4, 0)).empty(), "a hidden layer is ignored");
 	}
 
 	std::printf("%d checks, %d failed\n", g_run, g_fail);

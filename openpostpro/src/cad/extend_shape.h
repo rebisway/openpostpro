@@ -34,7 +34,7 @@ namespace cad_extend
 	// What a click at `point` would extend: the visible line or arc under the point, the end of it which is nearest to
 	// the point (at_start), and the point where this end stops (result).
 	// Returns 0 if there is no line or arc under the point, 1 if nothing stops the prolongation, 2 if found.
-	int find(std::vector<Layer*>& layers, glm::vec2 point, Shape*& target, bool& at_start, glm::vec2& result);
+	int find(std::vector<Layer*>& layers, glm::dvec2 point, Shape*& target, bool& at_start, glm::dvec2& result);
 }
 
 #endif

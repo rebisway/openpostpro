@@ -29,14 +29,14 @@
 #define WF(a) stringex::to_string(a) + ';'
 #define WS(a) stringex::replace(a, ";", "U003B") + ';'
 #define WC(a) geometry::to_string(a, 0, ':')  + ';'
-#define WPOINT(a) std::to_string(a.x) + ',' + std::to_string(a.y) + ';'
-#define WSEGMENT(a) std::to_string((int)a.type) + ':' + std::to_string(a.point.x) + ',' + std::to_string(a.point.y) + (a.type == SegmentType::Arc || a.type == SegmentType::Circle ? ':' + std::to_string(a.center.x) + ',' + std::to_string(a.center.y) + ':' + std::to_string(a.cw) : "") + ';'
+#define WPOINT(a) stringex::to_string(a.x) + ',' + stringex::to_string(a.y) + ';'
+#define WSEGMENT(a) std::to_string((int)a.type) + ':' + stringex::to_string(a.point.x) + ',' + stringex::to_string(a.point.y) + (a.type == SegmentType::Arc || a.type == SegmentType::Circle ? ':' + stringex::to_string(a.center.x) + ',' + stringex::to_string(a.center.y) + ':' + std::to_string(a.cw) : "") + ';'
 
 /* MACRO for reading from file*/
 #define RS(a, b)  if (b < data.size()) a = stringex::replace(data[b], "U003B", ";");
 #define RC(a, b)  if (b < data.size()) a = geometry::from_string(data[b], ':');
 #define RI(a, b)  if (b < data.size()) a = std::stoi(data[b]);
-#define RF(a, b)  if (b < data.size()) a = std::stof(data[b]);
+#define RF(a, b)  if (b < data.size()) a = std::stod(data[b]);
 #define RB(a, b)  if (b < data.size()) a = (bool)std::stoi(data[b]);
 #define RU(a, b)  if (b < data.size()) a = (unsigned int)std::stoi(data[b]);
 #define RT(b)	  if (b < data.size()) parent(data[b]);
@@ -109,16 +109,16 @@ protected:
 	void display_properties();
 
 	// each helper draws one row (label + input). Return true when the user validated a new value, stored in 'value'
-	bool property_point(const char* label, const char* id, glm::vec2& value);
-	bool property_float(const char* label, const char* id, float& value);
+	bool property_point(const char* label, const char* id, glm::dvec2& value);
+	bool property_float(const char* label, const char* id, double& value);
 	// `reserved`: width left free at the right of the field, for a button on the same line
-	bool property_int(const char* label, const char* id, int& value, float reserved = 0.0f);
+	bool property_int(const char* label, const char* id, int& value, double reserved = 0.0);
 	bool property_bool(const char* label, const char* id, bool& value);
 	bool property_string(const char* label, const char* id, std::string& value);
 	// drop-down list: 'selected' is the index in 'items', returns true when another item is chosen
 	bool property_combo(const char* label, const char* id, int& selected, const std::vector<std::string>& items);
 	// slider: returns true while the value moves; the undo step is pushed by the helper, once per drag (do not call modify())
-	bool property_slider(const char* label, const char* id, float& value, float min, float max);
+	bool property_slider(const char* label, const char* id, double& value, double min, double max);
 	// read only row
 	void property_text(const char* label, const std::string& value);
 
@@ -143,7 +143,7 @@ public:
 
 	Graphic(Renderer* r) { _id = environment::next_id(); _render = r; }
 
-	virtual void transform(glm::tmat4x4<float> mat) {}
+	virtual void transform(glm::tmat4x4<double> mat) {}
 
 	// change renderer
 	virtual void reset(Renderer* r) { _render = r; }
@@ -169,7 +169,7 @@ public:
 	virtual std::string write() { return ""; }
 
 	// serialize
-	virtual void read(std::string value, float version=0) {}
+	virtual void read(std::string value, double version=0) {}
 
 protected:
 	// the label of a line of the properties: the control of the line is drawn after it

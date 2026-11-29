@@ -30,26 +30,26 @@ namespace nesting
 {
 	namespace
 	{
-		const float EPS = 1e-4f;
+		const double EPS = 1e-4;
 
 		struct Box
 		{
-			glm::vec2 min = glm::vec2(1e30f);
-			glm::vec2 max = glm::vec2(-1e30f);
-			void add(glm::vec2 p) { min = glm::min(min, p); max = glm::max(max, p); }
+			glm::dvec2 min = glm::dvec2(1e30);
+			glm::dvec2 max = glm::dvec2(-1e30);
+			void add(glm::dvec2 p) { min = glm::min(min, p); max = glm::max(max, p); }
 			bool separate(const Box& b) const { return max.x <= b.min.x || b.max.x <= min.x || max.y <= b.min.y || b.max.y <= min.y; }
 		};
 
 		// a part turned by one angle, its lower left corner of bounds at the origin
 		struct Variant
 		{
-			float angle = 0;
-			glm::vec2 offset = glm::vec2();	// to apply after the rotation to bring the bounds corner to the origin
+			double angle = 0;
+			glm::dvec2 offset = glm::dvec2();	// to apply after the rotation to bring the bounds corner to the origin
 			Ring outer;
 			std::vector<Ring> inner;
 			Box box;
 			std::vector<Box> boxes;	// bounds of each ring: the outer one, then the inner ones
-			glm::vec2 size = glm::vec2();
+			glm::dvec2 size = glm::dvec2();
 
 			// The grid of the cells (see Occupancy): the cells of the bounds, the ones whose centre is in the material, and the core of the
 			// material (the cell and its 8 neighbours are in the material). cells[k] gives the core as offsets in the grid of the sheet.
@@ -66,84 +66,84 @@ namespace nesting
 		struct Placed
 		{
 			const Variant* variant;
-			glm::vec2 position;
+			glm::dvec2 position;
 			Box box;
 		};
 
-		glm::vec2 turn(glm::vec2 p, float c, float s)
+		glm::dvec2 turn(glm::dvec2 p, double c, double s)
 		{
-			return glm::vec2(p.x * c - p.y * s, p.x * s + p.y * c);
+			return glm::dvec2(p.x * c - p.y * s, p.x * s + p.y * c);
 		}
 
-		Ring turned(const Ring& ring, float angle)
+		Ring turned(const Ring& ring, double angle)
 		{
-			float a = glm::radians(angle);
-			float c = std::cos(a), s = std::sin(a);
-			c = std::fabs(c) < 1e-6f ? 0.0f : c;
-			s = std::fabs(s) < 1e-6f ? 0.0f : s;
+			double a = glm::radians(angle);
+			double c = std::cos(a), s = std::sin(a);
+			c = std::fabs(c) < 1e-6 ? 0.0 : c;
+			s = std::fabs(s) < 1e-6 ? 0.0 : s;
 			Ring r;
 			r.reserve(ring.size());
-			for (glm::vec2 p : ring)
+			for (glm::dvec2 p : ring)
 				r.push_back(turn(p, c, s));
 			return r;
 		}
 
-		Variant make_variant(const Part& part, float angle)
+		Variant make_variant(const Part& part, double angle)
 		{
 			Variant v;
 			v.angle = angle;
 			v.outer = turned(part.outer, angle);
 			for (const Ring& h : part.inner)
 				v.inner.push_back(turned(h, angle));
-			for (glm::vec2 p : v.outer)
+			for (glm::dvec2 p : v.outer)
 				v.box.add(p);
 			v.offset = -v.box.min;
-			for (glm::vec2& p : v.outer)
+			for (glm::dvec2& p : v.outer)
 				p += v.offset;
 			for (Ring& h : v.inner)
-				for (glm::vec2& p : h)
+				for (glm::dvec2& p : h)
 					p += v.offset;
 			v.boxes.resize(1 + v.inner.size());
-			for (glm::vec2 p : v.outer)
+			for (glm::dvec2 p : v.outer)
 				v.boxes[0].add(p);
 			for (size_t i = 0; i < v.inner.size(); i++)
-				for (glm::vec2 p : v.inner[i])
+				for (glm::dvec2 p : v.inner[i])
 					v.boxes[i + 1].add(p);
 			v.size = v.box.max - v.box.min;
-			v.box.min = glm::vec2();
+			v.box.min = glm::dvec2();
 			v.box.max = v.size;
 			return v;
 		}
 
-		float cross(glm::vec2 o, glm::vec2 a, glm::vec2 b)
+		double cross(glm::dvec2 o, glm::dvec2 a, glm::dvec2 b)
 		{
 			return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 		}
 
 		// the two segments cross each other strictly (touching or lying along each other is not a crossing)
-		bool crossing(glm::vec2 a1, glm::vec2 a2, glm::vec2 b1, glm::vec2 b2)
+		bool crossing(glm::dvec2 a1, glm::dvec2 a2, glm::dvec2 b1, glm::dvec2 b2)
 		{
-			float d1 = cross(a1, a2, b1), d2 = cross(a1, a2, b2);
-			float d3 = cross(b1, b2, a1), d4 = cross(b1, b2, a2);
+			double d1 = cross(a1, a2, b1), d2 = cross(a1, a2, b2);
+			double d3 = cross(b1, b2, a1), d4 = cross(b1, b2, a2);
 			return ((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS)) && ((d3 > EPS && d4 < -EPS) || (d3 < -EPS && d4 > EPS));
 		}
 
-		float distance_segment(glm::vec2 p, glm::vec2 a, glm::vec2 b)
+		double distance_segment(glm::dvec2 p, glm::dvec2 a, glm::dvec2 b)
 		{
-			glm::vec2 ab = b - a;
-			float l = glm::dot(ab, ab);
-			float t = l > 0 ? glm::clamp(glm::dot(p - a, ab) / l, 0.0f, 1.0f) : 0;
+			glm::dvec2 ab = b - a;
+			double l = glm::dot(ab, ab);
+			double t = l > 0 ? glm::clamp(glm::dot(p - a, ab) / l, 0.0, 1.0) : 0;
 			return glm::length(p - (a + ab * t));
 		}
 
 		// -1 on the ring, 0 outside, 1 inside
-		int point_in_ring(glm::vec2 p, const Ring& ring, glm::vec2 shift)
+		int point_in_ring(glm::dvec2 p, const Ring& ring, glm::dvec2 shift)
 		{
 			bool in = false;
 			size_t n = ring.size();
 			for (size_t i = 0, j = n - 1; i < n; j = i++)
 			{
-				glm::vec2 a = ring[i] + shift, b = ring[j] + shift;
+				glm::dvec2 a = ring[i] + shift, b = ring[j] + shift;
 				if (distance_segment(p, a, b) < EPS * 10)
 					return -1;
 				if ((a.y > p.y) != (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x)
@@ -154,7 +154,7 @@ namespace nesting
 
 		// the point is strictly inside the material of the variant placed at shift: it is inside the outer ring and an even number of
 		// inner rings (none, or the hole and its island...), and on no ring
-		bool in_material(glm::vec2 p, const Variant& v, glm::vec2 shift)
+		bool in_material(glm::dvec2 p, const Variant& v, glm::dvec2 shift)
 		{
 			if (point_in_ring(p, v.outer, shift) != 1)
 				return false;
@@ -169,18 +169,18 @@ namespace nesting
 			return depth % 2 == 0;
 		}
 
-		bool rings_cross(const Ring& ra, glm::vec2 sa, const Ring& rb, glm::vec2 sb, const Box& ba, const Box& bb)
+		bool rings_cross(const Ring& ra, glm::dvec2 sa, const Ring& rb, glm::dvec2 sb, const Box& ba, const Box& bb)
 		{
 			size_t na = ra.size(), nb = rb.size();
 			for (size_t i = 0, j = na - 1; i < na; j = i++)
 			{
-				glm::vec2 a1 = ra[j] + sa, a2 = ra[i] + sa;
-				float x0 = std::min(a1.x, a2.x), x1 = std::max(a1.x, a2.x), y0 = std::min(a1.y, a2.y), y1 = std::max(a1.y, a2.y);
+				glm::dvec2 a1 = ra[j] + sa, a2 = ra[i] + sa;
+				double x0 = std::min(a1.x, a2.x), x1 = std::max(a1.x, a2.x), y0 = std::min(a1.y, a2.y), y1 = std::max(a1.y, a2.y);
 				if (x1 < bb.min.x || x0 > bb.max.x || y1 < bb.min.y || y0 > bb.max.y)
 					continue;
 				for (size_t k = 0, l = nb - 1; k < nb; l = k++)
 				{
-					glm::vec2 b1 = rb[l] + sb, b2 = rb[k] + sb;
+					glm::dvec2 b1 = rb[l] + sb, b2 = rb[k] + sb;
 					if (std::max(b1.x, b2.x) < x0 || std::min(b1.x, b2.x) > x1 || std::max(b1.y, b2.y) < y0 || std::min(b1.y, b2.y) > y1)
 						continue;
 					if (crossing(a1, a2, b1, b2))
@@ -191,7 +191,7 @@ namespace nesting
 		}
 
 		// shared material of two placed variants
-		bool overlap_variants(const Variant& a, glm::vec2 pa, const Variant& b, glm::vec2 pb)
+		bool overlap_variants(const Variant& a, glm::dvec2 pa, const Variant& b, glm::dvec2 pb)
 		{
 			Box ba{ pa, pa + a.size }, bb{ pb, pb + b.size };
 			if (ba.separate(bb))
@@ -222,17 +222,17 @@ namespace nesting
 			}
 
 			// no crossing: one outer ring can still be inside the material of the other one
-			for (glm::vec2 p : b.outer)
+			for (glm::dvec2 p : b.outer)
 				if (in_material(p + pb, a, pa))
 					return true;
-			for (glm::vec2 p : a.outer)
+			for (glm::dvec2 p : a.outer)
 				if (in_material(p + pa, b, pb))
 					return true;
 			// Outlines put on each other, or edges which lie along each other (a ring of one part on a ring of the other one, the arm of an L
 			// on the arm of another L): nothing crosses and no vertex is strictly inside. Beside the middle of some edges of each ring, on each
 			// side, a point which is in the material of both parts is an overlap. The edges are spread along the ring (all of them for a ring
 			// with few edges).
-			auto probe = [&](const Variant& owner, glm::vec2 po)
+			auto probe = [&](const Variant& owner, glm::dvec2 po)
 			{
 				for (size_t k = 0; k <= owner.inner.size(); k++)
 				{
@@ -242,14 +242,14 @@ namespace nesting
 					size_t gap = std::max<size_t>(1, ring.size() / 8);
 					for (size_t e = 0; e < ring.size(); e += gap)
 					{
-						glm::vec2 from = ring[e], to = ring[(e + 1) % ring.size()];
-						glm::vec2 d = to - from;
-						float l = glm::length(d);
+						glm::dvec2 from = ring[e], to = ring[(e + 1) % ring.size()];
+						glm::dvec2 d = to - from;
+						double l = glm::length(d);
 						if (l <= 0)
 							continue;
-						glm::vec2 m = (from + to) * 0.5f + po;
-						glm::vec2 n = glm::vec2(-d.y, d.x) / l * 0.05f;
-						for (glm::vec2 q : { m - n, m + n })
+						glm::dvec2 m = (from + to) * 0.5 + po;
+						glm::dvec2 n = glm::dvec2(-d.y, d.x) / l * 0.05;
+						for (glm::dvec2 q : { m - n, m + n })
 							if (in_material(q, a, pa) && in_material(q, b, pb))
 								return true;
 					}
@@ -262,7 +262,7 @@ namespace nesting
 		}
 
 		// blocker: the part which stopped the previous position, tried first (the next position is likely stopped by the same one)
-		bool fits(const Variant& v, glm::vec2 position, const std::vector<Placed>& placed, size_t& blocker)
+		bool fits(const Variant& v, glm::dvec2 position, const std::vector<Placed>& placed, size_t& blocker)
 		{
 			Box box{ position, position + v.size };
 			if (blocker < placed.size())
@@ -287,19 +287,19 @@ namespace nesting
 			return true;
 		}
 
-		float ring_area(const Ring& r)
+		double ring_area(const Ring& r)
 		{
 			double s = 0;
 			for (size_t i = 0, j = r.size() - 1; i < r.size(); j = i++)
 				s += (double)r[j].x * r[i].y - (double)r[i].x * r[j].y;
-			return (float)std::fabs(s * 0.5);
+			return (double)std::fabs(s * 0.5);
 		}
 	}
 
-	Ring transform(const Ring& ring, float angle, glm::vec2 offset)
+	Ring transform(const Ring& ring, double angle, glm::dvec2 offset)
 	{
 		Ring r = turned(ring, angle);
-		for (glm::vec2& p : r)
+		for (glm::dvec2& p : r)
 			p += offset;
 		return r;
 	}
@@ -308,19 +308,19 @@ namespace nesting
 	{
 		Variant va = make_variant(a, pa.angle), vb = make_variant(b, pb.angle);
 		// the placement offset is given for the rotated part: the position of the bounds corner follows
-		glm::vec2 qa = pa.offset - va.offset, qb = pb.offset - vb.offset;
+		glm::dvec2 qa = pa.offset - va.offset, qb = pb.offset - vb.offset;
 		return overlap_variants(va, qa, vb, qb);
 	}
 
-	float area(const Part& part)
+	double area(const Part& part)
 	{
-		float a = ring_area(part.outer);
+		double a = ring_area(part.outer);
 		for (size_t i = 0; i < part.inner.size(); i++)
 		{
 			// a ring inside an even number of other inner rings is a hole, inside an odd number an island
 			int around = 0;
 			for (size_t j = 0; j < part.inner.size(); j++)
-				if (j != i && point_in_ring(part.inner[i][0], part.inner[j], glm::vec2()) == 1)
+				if (j != i && point_in_ring(part.inner[i][0], part.inner[j], glm::dvec2()) == 1)
 					around++;
 			a += around % 2 == 0 ? -ring_area(part.inner[i]) : ring_area(part.inner[i]);
 		}
@@ -331,24 +331,24 @@ namespace nesting
 	{
 		// The cells of a variant: the grid has the origin at the corner of the bounds. A scan line gives the cells whose centre is in the material
 		// (the rings together: inside of an odd number of them).
-		std::vector<unsigned char> rasterize(const Variant& v, float cell, int& cols, int& rows)
+		std::vector<unsigned char> rasterize(const Variant& v, double cell, int& cols, int& rows)
 		{
 			cols = (int)std::ceil(v.size.x / cell);
 			rows = (int)std::ceil(v.size.y / cell);
 			std::vector<unsigned char> in((size_t)cols * rows, 0);
-			std::vector<float> xs;
-			auto edges = [&](const Ring& r, float y)
+			std::vector<double> xs;
+			auto edges = [&](const Ring& r, double y)
 			{
 				for (size_t e = 0; e < r.size(); e++)
 				{
-					glm::vec2 a = r[e], b = r[(e + 1) % r.size()];
+					glm::dvec2 a = r[e], b = r[(e + 1) % r.size()];
 					if ((a.y > y) != (b.y > y))
 						xs.push_back(a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y));
 				}
 			};
 			for (int j = 0; j < rows; j++)
 			{
-				float y = (j + 0.5f) * cell;
+				double y = (j + 0.5) * cell;
 				xs.clear();
 				edges(v.outer, y);
 				for (const Ring& r : v.inner)
@@ -356,7 +356,7 @@ namespace nesting
 				std::sort(xs.begin(), xs.end());
 				for (size_t k = 0; k + 1 < xs.size(); k += 2)
 				{
-					int first = std::max(0, (int)std::ceil(xs[k] / cell - 0.5f)), last = std::min(cols - 1, (int)std::floor(xs[k + 1] / cell - 0.5f));
+					int first = std::max(0, (int)std::ceil(xs[k] / cell - 0.5)), last = std::min(cols - 1, (int)std::floor(xs[k + 1] / cell - 0.5));
 					for (int i = first; i <= last; i++)
 						in[(size_t)j * cols + i] = 1;
 				}
@@ -365,7 +365,7 @@ namespace nesting
 		}
 
 		// the core of the material (the cell and its 8 neighbours are in the material): the occupancy grid of the greedy algorithm
-		void fill_cells(Variant& v, float cell, int stride)
+		void fill_cells(Variant& v, double cell, int stride)
 		{
 			std::vector<unsigned char> in = rasterize(v, cell, v.cols, v.rows);
 			v.core.assign(in.size(), 0);
@@ -396,7 +396,7 @@ namespace nesting
 		// which are on each other, 64 at a time), and the same cells with the ones which are at one cell from them. The origin of the bits is
 		// one cell before the corner of the bounds. Two parts overlap when the dilated cells of the first are on cells of the second one: the
 		// parts which do not overlap are at one cell from each other at least, which leaves room for what the cells do not see.
-		void fill_mask(Variant& v, float cell)
+		void fill_mask(Variant& v, double cell)
 		{
 			int cols = 0, rows = 0;
 			std::vector<unsigned char> in = rasterize(v, cell, cols, rows);
@@ -421,13 +421,13 @@ namespace nesting
 			const std::vector<Part>& parts;
 			const Options& options;
 			std::vector<std::vector<Variant>> variants;
-			glm::vec2 lo, hi;
+			glm::dvec2 lo, hi;
 			// the grid of the sheet: its cell, a multiple of which is the step of the search, and its size in cells
-			float cell = 1;
+			double cell = 1;
 			int stride = 0, height = 0;
 			// the cell of the masks of the algorithm which minimizes the overlap
-			float mask_cell = 1;
-			std::vector<float> angles;
+			double mask_cell = 1;
+			std::vector<double> angles;
 
 			Context(const std::vector<Part>& p, const Options& o) : parts(p), options(o), variants(p.size()),
 				lo(o.margin), hi(o.width - o.margin, o.height - o.margin)
@@ -440,15 +440,15 @@ namespace nesting
 				// the algorithm which minimizes the overlap keeps the masks of all the variants: not more than 36 rotations
 				if (options.algorithm == Algorithm::Overlap && angles.size() > 36)
 				{
-					std::vector<float> thinned;
+					std::vector<double> thinned;
 					for (size_t k = 0; k < 36; k++)
 						thinned.push_back(angles[k * angles.size() / 36]);
 					angles = thinned;
 				}
-				mask_cell = std::min(1.0f, cell);
+				mask_cell = std::min(1.0, cell);
 				std::vector<Variant*> all;
 				for (size_t i = 0; i < parts.size(); i++)
-					for (float a : angles)
+					for (double a : angles)
 						variants[i].push_back(make_variant(parts[i], a));
 				for (auto& list : variants)
 					for (Variant& v : list)
@@ -474,7 +474,7 @@ namespace nesting
 
 			// the part is at this position: the cells which it covers for sure are taken (its position is not on the cells: a cell of the
 			// grid is covered by the two cells of the part which are on it)
-			void add(const Variant& v, glm::vec2 position)
+			void add(const Variant& v, glm::dvec2 position)
 			{
 				int bx = (int)std::floor((position.x - c.lo.x) / c.cell), by = (int)std::floor((position.y - c.lo.y) / c.cell);
 				for (int j = 0; j + 1 < v.rows; j++)
@@ -501,8 +501,8 @@ namespace nesting
 		struct Spot
 		{
 			const Variant* variant = nullptr;
-			glm::vec2 position = glm::vec2();
-			float score = 1e30f;
+			glm::dvec2 position = glm::dvec2();
+			double score = 1e30;
 		};
 
 		// the best place of one variant of a part among the parts already placed: the first column from the left which has a free
@@ -514,30 +514,30 @@ namespace nesting
 			if (v.size.x > c.hi.x - c.lo.x + EPS || v.size.y > c.hi.y - c.lo.y + EPS)
 				return best;
 			size_t blocker = 0;
-			for (float x = c.lo.x; x + v.size.x <= c.hi.x + EPS; x += c.options.step)
+			for (double x = c.lo.x; x + v.size.x <= c.hi.x + EPS; x += c.options.step)
 			{
 				bool found = false;
-				for (float y = c.lo.y; y + v.size.y <= c.hi.y + EPS; y += c.options.step)
+				for (double y = c.lo.y; y + v.size.y <= c.hi.y + EPS; y += c.options.step)
 				{
 					// the position is on the grid: a taken cell refuses it at once
 					if (occupancy.hits(v, (int)std::lround((x - c.lo.x) / c.cell), (int)std::lround((y - c.lo.y) / c.cell)))
 						continue;
-					if (!fits(v, glm::vec2(x, y), placed, blocker))
+					if (!fits(v, glm::dvec2(x, y), placed, blocker))
 						continue;
-					glm::vec2 p(x, y);
-					for (float s = c.options.step * 0.5f; s >= c.options.precision; s *= 0.5f)
+					glm::dvec2 p(x, y);
+					for (double s = c.options.step * 0.5; s >= c.options.precision; s *= 0.5)
 					{
 						bool moved = true;
 						while (moved)
 						{
 							moved = false;
-							glm::vec2 left(p.x - s, p.y), down(p.x, p.y - s);
+							glm::dvec2 left(p.x - s, p.y), down(p.x, p.y - s);
 							if (left.x >= c.lo.x && fits(v, left, placed, blocker)) { p = left; moved = true; }
 							else if (down.y >= c.lo.y && fits(v, down, placed, blocker)) { p = down; moved = true; }
 						}
 					}
 					// the right edge: a part is placed where the used length grows the least (measured: 1 to 2 % shorter than the left edge)
-					float score = p.x + v.size.x + p.y * 0.001f;
+					double score = p.x + v.size.x + p.y * 0.001;
 					if (score < best.score)
 					{
 						best.score = score;
@@ -568,12 +568,12 @@ namespace nesting
 
 		// Places the parts in this order. cutoff: a length which has to be beaten, the run ends as soon as it is reached (a part added
 		// never shortens the sheet used). Returns false if the run was stopped, or cut.
-		bool run(const Context& c, const std::vector<int>& order, std::vector<Placement>& result, Progress* progress, float cutoff, bool report)
+		bool run(const Context& c, const std::vector<int>& order, std::vector<Placement>& result, Progress* progress, double cutoff, bool report)
 		{
 			std::vector<Placed> placed;
 			Occupancy occupancy(c);
 			result.clear();
-			float right = 0;
+			double right = 0;
 			for (size_t k = 0; k < order.size(); k++)
 			{
 				if (progress != nullptr && progress->stop)
@@ -594,7 +594,7 @@ namespace nesting
 				if (cutoff > 0 && right >= cutoff)
 					return false;
 				if (report && progress != nullptr)
-					progress->done = (float)(k + 1) / (float)order.size();
+					progress->done = (double)(k + 1) / (double)order.size();
 			}
 			return true;
 		}
@@ -602,7 +602,7 @@ namespace nesting
 		// the parts of the quantities, the biggest first: the small ones then fill the holes and the gaps
 		std::vector<int> by_area(const std::vector<Part>& parts)
 		{
-			struct Item { int part; float area; };
+			struct Item { int part; double area; };
 			std::vector<Item> items;
 			for (size_t i = 0; i < parts.size(); i++)
 				for (int q = 0; q < parts[i].quantity; q++)
@@ -615,7 +615,7 @@ namespace nesting
 		}
 
 		// the unplaced parts first (the fewer the better), then the length
-		bool better(int missing_a, float length_a, int missing_b, float length_b)
+		bool better(int missing_a, double length_a, int missing_b, double length_b)
 		{
 			return missing_a != missing_b ? missing_a < missing_b : length_a < length_b;
 		}
@@ -640,7 +640,7 @@ namespace nesting
 		struct Item
 		{
 			int part = 0, variant = 0;
-			glm::vec2 position = glm::vec2();	// the corner of the bounds, exact
+			glm::dvec2 position = glm::dvec2();	// the corner of the bounds, exact
 			int cx = 0, cy = 0;					// the same, on the grid of the masks
 		};
 
@@ -683,16 +683,16 @@ namespace nesting
 		struct Packing
 		{
 			const Context& c;
-			float cell;
-			float length;
+			double cell;
+			double length;
 			std::vector<Item> items;
-			std::vector<float> weight;
+			std::vector<double> weight;
 			std::mt19937& random;
 
-			Packing(const Context& context, float cell_size, float sheet_length, std::vector<Item> parts, std::mt19937& generator)
+			Packing(const Context& context, double cell_size, double sheet_length, std::vector<Item> parts, std::mt19937& generator)
 				: c(context), cell(cell_size), length(sheet_length), items(std::move(parts)), random(generator)
 			{
-				weight.assign(items.size() * items.size(), 1.0f);
+				weight.assign(items.size() * items.size(), 1.0);
 			}
 
 			const Variant& variant(const Item& item) const { return c.variants[item.part][item.variant]; }
@@ -702,8 +702,8 @@ namespace nesting
 			{
 				return v.size.x <= length - c.lo.x + EPS && v.size.y <= c.hi.y - c.lo.y + EPS;
 			}
-			int max_cx(const Variant& v) const { return std::max(0, (int)std::floor((length - c.lo.x - v.size.x) / cell + 1e-4f)); }
-			int max_cy(const Variant& v) const { return std::max(0, (int)std::floor((c.hi.y - c.lo.y - v.size.y) / cell + 1e-4f)); }
+			int max_cx(const Variant& v) const { return std::max(0, (int)std::floor((length - c.lo.x - v.size.x) / cell + 1e-4)); }
+			int max_cy(const Variant& v) const { return std::max(0, (int)std::floor((c.hi.y - c.lo.y - v.size.y) / cell + 1e-4)); }
 
 			// the weighted overlap of the part i if it was at this place; the sum stops as soon as it is not smaller than the cutoff
 			double value(int i, const Variant& v, int cx, int cy, double cutoff) const
@@ -735,7 +735,7 @@ namespace nesting
 				item.variant = variant_index;
 				item.cx = cx;
 				item.cy = cy;
-				item.position = c.lo + glm::vec2(cx * cell, cy * cell);
+				item.position = c.lo + glm::dvec2(cx * cell, cy * cell);
 			}
 
 			// The part i goes to the place where it overlaps the least: places taken at random in the sheet with any rotation, places
@@ -873,11 +873,11 @@ namespace nesting
 					int biggest = 1;
 					for (const Pair& p : pairs)
 						biggest = std::max(biggest, p.count);
-					for (float& w : weight)
-						w = std::max(1.0f, w * 0.97f);
+					for (double& w : weight)
+						w = std::max(1.0, w * 0.97);
 					for (const Pair& p : pairs)
 					{
-						float grow = 1.3f + (float)p.count / (float)biggest;
+						double grow = 1.3 + (double)p.count / (double)biggest;
 						weight[(size_t)p.a * n + p.b] *= grow;
 						weight[(size_t)p.b * n + p.a] *= grow;
 					}
@@ -886,7 +886,7 @@ namespace nesting
 		};
 
 		// the parts as they are placed: a part, its variant and its exact place
-		std::vector<Item> items_of(const Context& c, const std::vector<Placement>& result, float cell)
+		std::vector<Item> items_of(const Context& c, const std::vector<Placement>& result, double cell)
 		{
 			std::vector<Item> items;
 			for (const Placement& p : result)
@@ -921,9 +921,9 @@ namespace nesting
 			return result;
 		}
 
-		float length_of(const Context& c, const std::vector<Item>& items)
+		double length_of(const Context& c, const std::vector<Item>& items)
 		{
-			float right = 0;
+			double right = 0;
 			for (const Item& item : items)
 				right = std::max(right, item.position.x + c.variants[item.part][item.variant].size.x);
 			return right;
@@ -931,7 +931,7 @@ namespace nesting
 
 		// The cells of the masks are not the polygons: two parts which do not overlap on the grid can overlap a little. Each part is looked
 		// at with the exact test; the one which overlaps is moved by small steps in every direction to the nearest place which is free.
-		bool make_exact(const Context& c, std::vector<Item>& items, float length, float cell)
+		bool make_exact(const Context& c, std::vector<Item>& items, double length, double cell)
 		{
 			size_t blocker = 0;
 			for (size_t i = 0; i < items.size(); i++)
@@ -947,11 +947,11 @@ namespace nesting
 				if (fits(v, items[i].position, others, blocker))
 					continue;
 				bool repaired = false;
-				for (float radius = cell * 0.25f; radius <= cell * 4 && !repaired; radius += cell * 0.25f)
+				for (double radius = cell * 0.25; radius <= cell * 4 && !repaired; radius += cell * 0.25)
 					for (int d = 0; d < 8 && !repaired; d++)
 					{
-						static const float dx[8] = { 1, -1, 0, 0, 0.7071f, 0.7071f, -0.7071f, -0.7071f }, dy[8] = { 0, 0, 1, -1, 0.7071f, -0.7071f, 0.7071f, -0.7071f };
-						glm::vec2 p = items[i].position + glm::vec2(dx[d], dy[d]) * radius;
+						static const double dx[8] = { 1, -1, 0, 0, 0.7071, 0.7071, -0.7071, -0.7071 }, dy[8] = { 0, 0, 1, -1, 0.7071, -0.7071, 0.7071, -0.7071 };
+						glm::dvec2 p = items[i].position + glm::dvec2(dx[d], dy[d]) * radius;
 						if (p.x < c.lo.x || p.y < c.lo.y || p.x + v.size.x > length + EPS || p.y + v.size.y > c.hi.y + EPS)
 							continue;
 						if (fits(v, p, others, blocker))
@@ -984,14 +984,14 @@ namespace nesting
 						others.push_back({ &v, items[j].position, Box{ items[j].position, items[j].position + v.size } });
 					}
 				const Variant& v = c.variants[items[i].part][items[i].variant];
-				glm::vec2 p = items[i].position;
-				for (float s = c.options.step * 0.5f; s >= c.options.precision; s *= 0.5f)
+				glm::dvec2 p = items[i].position;
+				for (double s = c.options.step * 0.5; s >= c.options.precision; s *= 0.5)
 				{
 					bool moved = true;
 					while (moved)
 					{
 						moved = false;
-						glm::vec2 left(p.x - s, p.y), down(p.x, p.y - s);
+						glm::dvec2 left(p.x - s, p.y), down(p.x, p.y - s);
 						if (left.x >= c.lo.x && fits(v, left, others, blocker)) { p = left; moved = true; }
 						else if (down.y >= c.lo.y && fits(v, down, others, blocker)) { p = down; moved = true; }
 					}
@@ -1006,15 +1006,15 @@ namespace nesting
 		{
 			if (missing(first) != 0 || first.size() < 2)
 				return first;
-			const float cell = c.mask_cell;
+			const double cell = c.mask_cell;
 			std::mutex lock;
 			std::vector<Item> best = items_of(c, first, cell);
-			float best_length = length_of(c, best);
+			double best_length = length_of(c, best);
 			if (progress != nullptr)
 				progress->length = best_length;
 			const auto begin = std::chrono::steady_clock::now();
 			const auto deadline = begin + std::chrono::milliseconds((long long)(c.options.time * 1000));
-			auto elapsed = [&]() { return std::chrono::duration<float>(std::chrono::steady_clock::now() - begin).count(); };
+			auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count(); };
 			std::atomic<int> tries{ 0 };
 
 			parallel_for(std::max(1u, std::thread::hardware_concurrency()), [&](size_t worker)
@@ -1023,7 +1023,7 @@ namespace nesting
 				while (std::chrono::steady_clock::now() < deadline && !(progress != nullptr && progress->stop))
 				{
 					std::vector<Item> start;
-					float from = 0;
+					double from = 0;
 					{
 						std::lock_guard<std::mutex> guard(lock);
 						start = best;
@@ -1032,8 +1032,8 @@ namespace nesting
 					// From 2 % longer to 1 % shorter (measured: the tries which are only longer do not find anything, the ones which are only
 					// shorter almost never work). The parts are on the grid, with a space between them: once they are separated, they are
 					// brought back together by the exact test, which is where the length is won.
-					float shrink = -0.02f + 0.03f * (float)(random() % 1000) / 1000.0f;
-					float target = from * (1 - shrink);
+					double shrink = -0.02 + 0.03 * (double)(random() % 1000) / 1000.0;
+					double target = from * (1 - shrink);
 					if (target <= c.lo.x)
 						break;
 
@@ -1052,14 +1052,14 @@ namespace nesting
 					if (progress != nullptr)
 					{
 						progress->tries = tries.load();
-						progress->done = std::min(1.0f, elapsed() / c.options.time);
+						progress->done = std::min(1.0, elapsed() / c.options.time);
 					}
 					if (!done || !make_exact(c, packing.items, target, cell))
 						continue;
 					compact(c, packing.items);
-					float length = length_of(c, packing.items);
+					double length = length_of(c, packing.items);
 					std::lock_guard<std::mutex> guard(lock);
-					if (length < best_length - 1e-3f)
+					if (length < best_length - 1e-3)
 					{
 						best = packing.items;
 						best_length = length;
@@ -1091,7 +1091,7 @@ namespace nesting
 			}
 			return first;
 		}
-		float best_length = length(parts, first);
+		double best_length = length(parts, first);
 		if (progress != nullptr)
 			progress->length = best_length;
 		if (options.algorithm == Algorithm::Overlap)
@@ -1106,7 +1106,7 @@ namespace nesting
 		std::vector<Placement> best = first;
 		int best_missing = missing(first);
 		const auto begin = std::chrono::steady_clock::now();
-		auto elapsed = [&]() { return std::chrono::duration<float>(std::chrono::steady_clock::now() - begin).count(); };
+		auto elapsed = [&]() { return std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count(); };
 		std::atomic<int> tries{ 0 };
 
 		parallel_for(std::max(1u, std::thread::hardware_concurrency()), [&](size_t worker)
@@ -1115,7 +1115,7 @@ namespace nesting
 			while (elapsed() < options.time && !(progress != nullptr && progress->stop))
 			{
 				std::vector<int> candidate;
-				float cutoff = 0;
+				double cutoff = 0;
 				{
 					std::lock_guard<std::mutex> guard(lock);
 					candidate = best_order;
@@ -1155,11 +1155,11 @@ namespace nesting
 				if (progress != nullptr)
 				{
 					progress->tries = tries.load();
-					progress->done = std::min(1.0f, elapsed() / options.time);
+					progress->done = std::min(1.0, elapsed() / options.time);
 				}
 				if (!complete)
 					continue;
-				float len = length(parts, result);
+				double len = length(parts, result);
 				int miss = missing(result);
 				std::lock_guard<std::mutex> guard(lock);
 				if (better(miss, len, best_missing, best_length))
@@ -1178,22 +1178,22 @@ namespace nesting
 		return best;
 	}
 
-	float length(const std::vector<Part>& parts, const std::vector<Placement>& placements)
+	double length(const std::vector<Part>& parts, const std::vector<Placement>& placements)
 	{
-		float right = 0;
+		double right = 0;
 		for (const Placement& p : placements)
 			if (p.placed)
-				for (glm::vec2 q : transform(parts[p.part].outer, p.angle, p.offset))
+				for (glm::dvec2 q : transform(parts[p.part].outer, p.angle, p.offset))
 					right = std::max(right, q.x);
 		return right;
 	}
 
-	float utilisation(const std::vector<Part>& parts, const std::vector<Placement>& placements, const Options& options)
+	double utilisation(const std::vector<Part>& parts, const std::vector<Placement>& placements, const Options& options)
 	{
 		double used = 0;
 		for (const Placement& p : placements)
 			if (p.placed)
 				used += area(parts[p.part]);
-		return (float)(used / ((double)options.width * options.height));
+		return (double)(used / ((double)options.width * options.height));
 	}
 }

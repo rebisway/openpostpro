@@ -27,14 +27,14 @@ static int g_fail = 0, g_run = 0;
 static Curve rect(float x, float y, float w, float h, bool cw = false)
 {
 	Curve c;
-	c.add(glm::vec2(x, y)); c.add(glm::vec2(x + w, y)); c.add(glm::vec2(x + w, y + h)); c.add(glm::vec2(x, y + h)); c.add(glm::vec2(x, y));
+	c.add(glm::dvec2(x, y)); c.add(glm::dvec2(x + w, y)); c.add(glm::dvec2(x + w, y + h)); c.add(glm::dvec2(x, y + h)); c.add(glm::dvec2(x, y));
 	c.cw(cw);
 	return c;
 }
 static Curve circle(float cx, float cy, float r)
 {
 	Curve c;
-	c.add(glm::vec2(cx, cy), r, false);
+	c.add(glm::dvec2(cx, cy), r, false);
 	return c;
 }
 static float total_area(std::vector<Curve>& v) { float s = 0; for (auto& c : v) s += std::fabs(c.area()); return s; }
@@ -46,8 +46,8 @@ static void test_basic()
 	CHECK(r.closed(), "rect closed");
 	NEAR(std::fabs(r.area()), 40, 1e-3, "rect area");
 	NEAR(r.length(), 28, 1e-3, "rect perimeter");
-	CHECK(r.inside(glm::vec2(5, 2)), "point inside");
-	CHECK(!r.inside(glm::vec2(15, 2)), "point outside");
+	CHECK(r.inside(glm::dvec2(5, 2)), "point inside");
+	CHECK(!r.inside(glm::dvec2(15, 2)), "point outside");
 	Curve c = circle(0, 0, 5);
 	NEAR(std::fabs(c.area()), 3.14159265 * 25, 0.01, "circle area");
 	NEAR(c.length(), 2 * 3.14159265 * 5, 0.05, "circle perimeter");

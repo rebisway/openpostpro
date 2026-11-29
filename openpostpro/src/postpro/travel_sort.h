@@ -25,7 +25,7 @@
 // the tool, and is set at the end of the last curve.
 // before[i], if it is given, holds the curves which must be done before the curve i (the holes of a contour are cut before it): the
 // curve i is only taken when they all are done. The curves which wait for others are not an obstacle for the others.
-inline std::vector<int> sort_by_travel(const std::vector<glm::vec2>& starts, const std::vector<glm::vec2>& ends, glm::vec2& cursor,
+inline std::vector<int> sort_by_travel(const std::vector<glm::dvec2>& starts, const std::vector<glm::dvec2>& ends, glm::dvec2& cursor,
 	const std::vector<std::vector<int>>& before = std::vector<std::vector<int>>())
 {
 	const int n = (int)starts.size();
@@ -35,7 +35,7 @@ inline std::vector<int> sort_by_travel(const std::vector<glm::vec2>& starts, con
 	for (int k = 0; k < n; k++)
 	{
 		int best = -1;
-		float best_distance = std::numeric_limits<float>::max();
+		double best_distance = std::numeric_limits<double>::max();
 		for (int i = 0; i < n; i++)
 		{
 			if (used[i])
@@ -50,7 +50,7 @@ inline std::vector<int> sort_by_travel(const std::vector<glm::vec2>& starts, con
 					}
 			if (!ready)
 				continue;
-			float d = glm::distance(cursor, starts[i]);
+			double d = glm::distance(cursor, starts[i]);
 			if (d < best_distance)
 			{
 				best_distance = d;

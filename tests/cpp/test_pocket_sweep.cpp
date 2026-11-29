@@ -30,38 +30,38 @@ struct TestRenderer : Renderer
 
 // The part of the pocket (in percent) which no pass reaches: points of the pocket where the center of the tool can go, farther than
 // the radius from every pass
-static double uncovered(Pocket& pocket, std::vector<Curve>& curves, float radius)
+static double uncovered(Pocket& pocket, std::vector<Curve>& curves, double radius)
 {
 	const auto contours = pocket.boundaries();
-	glm::vec2 low(1e30f), high(-1e30f);
+	glm::dvec2 low(1e30), high(-1e30);
 	for (const auto& line : contours)
-		for (glm::vec2 p : line)
+		for (glm::dvec2 p : line)
 		{
 			low = glm::min(low, p);
 			high = glm::max(high, p);
 		}
 	// the points of the passes, by squares of the size of the radius
-	std::unordered_map<long long, std::vector<glm::vec2>> squares;
+	std::unordered_map<long long, std::vector<glm::dvec2>> squares;
 	auto key = [&](int x, int y) { return (long long)x * 1000003 + y; };
 	for (Curve& c : curves)
 	{
 		const auto line = rest_machining::outline(c);
 		for (size_t i = 0; i + 1 < line.size(); i++)
 		{
-			const int n = (std::max)(1, (int)std::ceil(glm::distance(line[i], line[i + 1]) / (radius * 0.25f)));
+			const int n = (std::max)(1, (int)std::ceil(glm::distance(line[i], line[i + 1]) / (radius * 0.25)));
 			for (int k = 0; k <= n; k++)
 			{
-				const glm::vec2 p = glm::mix(line[i], line[i + 1], (float)k / n);
+				const glm::dvec2 p = glm::mix(line[i], line[i + 1], (double)k / n);
 				squares[key((int)std::floor(p.x / radius), (int)std::floor(p.y / radius))].push_back(p);
 			}
 		}
 	}
-	const float spacing = (std::max)(high.x - low.x, high.y - low.y) / 300;
+	const double spacing = (std::max)(high.x - low.x, high.y - low.y) / 300;
 	size_t inside = 0, missed = 0;
-	for (float y = low.y; y < high.y; y += spacing)
-		for (float x = low.x; x < high.x; x += spacing)
+	for (double y = low.y; y < high.y; y += spacing)
+		for (double x = low.x; x < high.x; x += spacing)
 		{
-			const glm::vec2 p(x, y);
+			const glm::dvec2 p(x, y);
 			const int cx = (int)std::floor(x / radius), cy = (int)std::floor(y / radius);
 			bool reached = false;
 			for (int dx = -2; dx <= 2 && !reached; dx++)
@@ -69,21 +69,21 @@ static double uncovered(Pocket& pocket, std::vector<Curve>& curves, float radius
 				{
 					auto found = squares.find(key(cx + dx, cy + dy));
 					if (found != squares.end())
-						for (glm::vec2 q : found->second)
-							reached = reached || glm::distance(p, q) <= radius * 1.15f;
+						for (glm::dvec2 q : found->second)
+							reached = reached || glm::distance(p, q) <= radius * 1.15;
 				}
 			bool in = false, clear = true;
 			for (const auto& line : contours)
 				for (size_t k = 0; k + 1 < line.size(); k++)
 				{
-					const glm::vec2 a = line[k], b = line[k + 1];
+					const glm::dvec2 a = line[k], b = line[k + 1];
 					if ((a.y > p.y) != (b.y > p.y) && p.x < a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y))
 						in = !in;
 					if (!reached && clear && (std::min)(a.x, b.x) - radius * 2 < p.x && (std::max)(a.x, b.x) + radius * 2 > p.x)
 					{
-						const glm::vec2 e = b - a;
-						const float l = glm::dot(e, e), t = l > 0 ? glm::clamp(glm::dot(p - a, e) / l, 0.0f, 1.0f) : 0.0f;
-						clear = glm::distance(p, a + e * t) > radius * 1.5f;
+						const glm::dvec2 e = b - a;
+						const double l = glm::dot(e, e), t = l > 0 ? glm::clamp(glm::dot(p - a, e) / l, 0.0, 1.0) : 0.0;
+						clear = glm::distance(p, a + e * t) > radius * 1.5;
 					}
 				}
 			if (in)
@@ -104,12 +104,12 @@ int main(int argc, char** argv)
 		std::puts("usage: test_pocket_sweep <file.opp> [from to step]");
 		return 2;
 	}
-	const float from = argc > 2 ? (float)std::atof(argv[2]) : 0.5f, to = argc > 3 ? (float)std::atof(argv[3]) : 2.0f;
-	const float step = argc > 4 ? (float)std::atof(argv[4]) : 0.05f;
+	const double from = argc > 2 ? (double)std::atof(argv[2]) : 0.5, to = argc > 3 ? (double)std::atof(argv[3]) : 2.0;
+	const double step = argc > 4 ? (double)std::atof(argv[4]) : 0.05;
 	static TestRenderer renderer;
 	static Camera camera;
 	renderer.camera(&camera);
-	if (const char* v = std::getenv("REF")) Curve::offset_reference = (float)std::atof(v);
+	if (const char* v = std::getenv("REF")) Curve::offset_reference = (double)std::atof(v);
 
 	std::ifstream in(argv[1]);
 	std::string line;
@@ -120,11 +120,11 @@ int main(int argc, char** argv)
 		if (line.rfind("205;", 0) != 0) continue;
 		Pocket pocket(&renderer);
 		pocket.read(line);
-		struct Row { float radius; size_t curves; double area; };
+		struct Row { double radius; size_t curves; double area; };
 		std::vector<Row> rows;
-		for (int i = 0; from + i * step <= to + step * 0.01f; i++)
+		for (int i = 0; from + i * step <= to + step * 0.01; i++)
 		{
-			const float r = from + i * step;
+			const double r = from + i * step;
 			pocket.radius(r);
 			pocket.update();
 			auto curves = pocket.coordinates();

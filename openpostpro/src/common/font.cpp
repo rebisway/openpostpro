@@ -130,14 +130,14 @@ bool Font::render_cells(const std::string& path, int index, const std::vector<un
 				continue;
 			const ShapeFont::Character c = shape.character(cells[i]);
 			const int cell_x = (i % 16) * cell, cell_y = (i / 16) * cell;
-			const float origin_x = cell_x + (cell - c.advance.x * scale) / 2, origin_y = cell_y + cell * 0.75f;
+			const float origin_x = cell_x + (float)((cell - c.advance.x * scale) / 2), origin_y = cell_y + cell * 0.75f;
 			for (const auto& stroke : c.strokes)
 				for (size_t k = 1; k < stroke.size(); k++)
 				{
 					const int steps = 1 + (int)(glm::distance(stroke[k - 1], stroke[k]) * scale * 2);
 					for (int s = 0; s <= steps; s++)
 					{
-						const glm::vec2 q = glm::mix(stroke[k - 1], stroke[k], (float)s / steps);
+						const glm::dvec2 q = glm::mix(stroke[k - 1], stroke[k], (float)s / steps);
 						const int x = (int)(origin_x + q.x * scale), y = (int)(origin_y - q.y * scale);
 						if (x < cell_x || x >= cell_x + cell || y < cell_y || y >= cell_y + cell)
 							continue;
@@ -206,10 +206,10 @@ Glyph* Font::get_glyph(unsigned int character)
 			float low = 0, high = 0;
 			const ShapeFont::Character c = _shape->character(character);
 			for (const auto& stroke : c.strokes)
-				for (glm::vec2 q : stroke)
+				for (glm::dvec2 q : stroke)
 				{
-					low = glm::min(low, q.y);
-					high = glm::max(high, q.y);
+					low = glm::min(low, (float)q.y);
+					high = glm::max(high, (float)q.y);
 				}
 			g->sizes((int)((high - low) * _shape_scale), (int)(c.advance.x * _shape_scale));
 		}
@@ -220,7 +220,7 @@ Glyph* Font::get_glyph(unsigned int character)
 	}
 }
 
-std::vector<std::vector<glm::vec2>> Font::get_glyph_coordinates(unsigned int character, float height)
+std::vector<std::vector<glm::dvec2>> Font::get_glyph_coordinates(unsigned int character, float height)
 {
 	Glyph* g = get_glyph(character);
 	g->extract(*_face, character, height);
@@ -232,12 +232,12 @@ float Font::shape_advance(unsigned int character, float scale) const
 {
 	// a character which the font does not have leaves the place of a space
 	const unsigned int code = _shape->has(character) ? character : 32;
-	const float advance = _shape->has(code) ? _shape->character(code).advance.x : _shape->above() * 0.6f;
+	const float advance = (float)(_shape->has(code) ? _shape->character(code).advance.x : _shape->above() * 0.6f);
 	return advance * scale;
 }
 
 // the text of a shape font: the strokes, and as for the other fonts, the last stroke of each character (-1: none) or its box
-std::vector<std::vector<glm::vec2>> Font::shape_text(const std::string& text, std::vector<int>* indices, std::vector<geometry::rectangle>* bounds, float height, float inter_char) const
+std::vector<std::vector<glm::dvec2>> Font::shape_text(const std::string& text, std::vector<int>* indices, std::vector<geometry::rectangle>* bounds, float height, float inter_char) const
 {
 	std::u32string wc = stringex::to_utf32(text);
 	if (wc.empty())
@@ -245,7 +245,7 @@ std::vector<std::vector<glm::vec2>> Font::shape_text(const std::string& text, st
 	const float scale = height / (_shape->above() + _shape->below());
 	_shape_scale = scale;
 
-	std::vector<std::vector<glm::vec2>> result;
+	std::vector<std::vector<glm::dvec2>> result;
 	float advance = 0, line = 0;
 	for (char32_t c : wc)
 	{
@@ -257,8 +257,8 @@ std::vector<std::vector<glm::vec2>> Font::shape_text(const std::string& text, st
 				for (const auto& stroke : _shape->character(c).strokes)
 				{
 					result.push_back(stroke);
-					for (glm::vec2& q : result.back())
-						q = q * scale + glm::vec2(advance, line);
+					for (glm::dvec2& q : result.back())
+						q = q * (double)scale + glm::dvec2(advance, line);
 				}
 			advance += shape_advance(c, scale) + inter_char;
 		}
@@ -275,7 +275,7 @@ std::vector<std::vector<glm::vec2>> Font::shape_text(const std::string& text, st
 	return result;
 }
 
-std::vector<std::vector<glm::vec2>> Font::get_text_coordinates(std::string text, std::vector<int>& indices, float height, float inter_char)
+std::vector<std::vector<glm::dvec2>> Font::get_text_coordinates(std::string text, std::vector<int>& indices, float height, float inter_char)
 {
 	if (_shape != nullptr)
 	{
@@ -291,8 +291,8 @@ std::vector<std::vector<glm::vec2>> Font::get_text_coordinates(std::string text,
 	auto previous = get_glyph(wc[0]);
 	_height = 0; // glm::max(_height, (float)(*_face)->bbox.yMax); /*(float)previous->vertiAdvance()*/
 	auto scale = height / (float)((*_face)->bbox.yMax-(*_face)->bbox.yMin);
-	std::vector<std::vector<glm::vec2>> vertices;
-	std::vector<std::vector<glm::vec2>> first = get_glyph_coordinates(wc[0], scale);
+	std::vector<std::vector<glm::dvec2>> vertices;
+	std::vector<std::vector<glm::dvec2>> first = get_glyph_coordinates(wc[0], scale);
 	vertices.insert(vertices.end(), first.begin(), first.end());
 
 
@@ -307,7 +307,7 @@ std::vector<std::vector<glm::vec2>> Font::get_text_coordinates(std::string text,
 		if (c > 31)
 		{
 			auto next = get_glyph(c);
-			std::vector<std::vector<glm::vec2>> g = get_glyph_coordinates(c, scale);
+			std::vector<std::vector<glm::dvec2>> g = get_glyph_coordinates(c, scale);
 
 			FT_Vector akerning;
 			FT_Get_Kerning(*_face, previous->index(), next->index(), 0, &akerning);
@@ -371,7 +371,7 @@ std::vector<geometry::rectangle> Font::get_text_bounds(std::string text, float h
 
 	for (size_t i = 1; i < wc.size(); i++)
 	{
-		result.back().bottom_right = glm::vec2(advance, height);
+		result.back().bottom_right = glm::dvec2(advance, height);
 		result.push_back(geometry::rectangle(advance, height, 0, 0));
 
 		char32_t c = wc[i];
@@ -395,20 +395,20 @@ std::vector<geometry::rectangle> Font::get_text_bounds(std::string text, float h
 			line -= (*_face)->height;
 		}
 	}
-	result.back().bottom_right = glm::vec2(advance, height);
+	result.back().bottom_right = glm::dvec2(advance, height);
 
 	return result;
 }
 
-glm::vec2 Font::get_face_size(float height)
+glm::dvec2 Font::get_face_size(float height)
 {
 	if (_shape != nullptr)
-		return glm::vec2(height, height);
+		return glm::dvec2(height, height);
 
 	auto scale = height / (float)((*_face)->bbox.yMax - (*_face)->bbox.yMin);
 	auto width = scale * (float)((*_face)->bbox.xMax - (*_face)->bbox.xMin);
 
-	return glm::vec2(width, height);
+	return glm::dvec2(width, height);
 }
 
 
@@ -455,17 +455,17 @@ void Glyph::extract(FT_Face& face, unsigned int character, float scale)
 	close();
 }
 
-void Glyph::append(glm::vec2 point)
+void Glyph::append(glm::dvec2 point)
 {
 	_construction.push_back(point);
 };
 
-void Glyph::append(std::vector<glm::vec2> vertices)
+void Glyph::append(std::vector<glm::dvec2> vertices)
 {
 	_construction.insert(_construction.end(), vertices.begin()+1, vertices.end());
 };
 
-void Glyph::move(glm::vec2 point) 
+void Glyph::move(glm::dvec2 point) 
 { 
 	close(); 
 	_construction.push_back(point); 
@@ -474,35 +474,35 @@ void Glyph::move(glm::vec2 point)
 void Glyph::close()
 {
 	if (_construction.size() > 2 && _construction.front() != _construction.back())
-		_construction.push_back(glm::vec2(_construction.front()));
+		_construction.push_back(glm::dvec2(_construction.front()));
 	if (_construction.size() > 0)
-		_contours.push_back(std::vector<glm::vec2>(_construction));
+		_contours.push_back(std::vector<glm::dvec2>(_construction));
 	_construction.clear();
 }
 
 int Glyph::move_to(const FT_Vector* to, void* user)
 {
-	((Glyph*)user)->move(glm::vec2(to->x, to->y) * ((Glyph*)user)->scale());
+	((Glyph*)user)->move(glm::dvec2(to->x, to->y) * (double)((Glyph*)user)->scale());
 	return 0;
 }
 
 int Glyph::line_to(const FT_Vector* to, void* user)
 {
-	((Glyph*)user)->append(glm::vec2(to->x * ((Glyph*)user)->scale(), to->y * ((Glyph*)user)->scale()));
+	((Glyph*)user)->append(glm::dvec2(to->x * (double)((Glyph*)user)->scale(), to->y * (double)((Glyph*)user)->scale()));
 	return 0;
 }
 
 int Glyph::conic_to(const FT_Vector* control, const FT_Vector* to, void* user)
 {
 	Glyph* g = ((Glyph*)user);
-	g->append(geometry::quadratic(g->current(), glm::vec2(control->x, control->y) * ((Glyph*)user)->scale(), glm::vec2(to->x, to->y) * ((Glyph*)user)->scale()));
+	g->append(geometry::quadratic(g->current(), glm::dvec2(control->x, control->y) * (double)((Glyph*)user)->scale(), glm::dvec2(to->x, to->y) * (double)((Glyph*)user)->scale()));
 	return 0;
 }
 
 int Glyph::cubic_to(const FT_Vector* control1, const FT_Vector* control2, const FT_Vector* to, void* user)
 {
 	Glyph* g = ((Glyph*)user);
-	g->append(geometry::cubic(g->current(), glm::vec2(control1->x, control1->y) * ((Glyph*)user)->scale(), glm::vec2(control2->x, control2->y) * ((Glyph*)user)->scale(), glm::vec2(to->x, to->y) * ((Glyph*)user)->scale()));
+	g->append(geometry::cubic(g->current(), glm::dvec2(control1->x, control1->y) * (double)((Glyph*)user)->scale(), glm::dvec2(control2->x, control2->y) * (double)((Glyph*)user)->scale(), glm::dvec2(to->x, to->y) * (double)((Glyph*)user)->scale()));
 	return 0;
 }
 

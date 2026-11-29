@@ -27,7 +27,7 @@
 
 namespace
 {
-	bool same(glm::vec2 a, glm::vec2 b, float tolerance)
+	bool same(glm::dvec2 a, glm::dvec2 b, double tolerance)
 	{
 		return glm::distance(a, b) <= tolerance;
 	}
@@ -52,29 +52,29 @@ namespace
 		}
 	}
 
-	glm::vec2 first_of(Shape* s)
+	glm::dvec2 first_of(Shape* s)
 	{
 		return s->type() == GraphicType::Ellipse ? ((Ellipse*)s)->coordinates().front() : s->first();
 	}
 
-	glm::vec2 last_of(Shape* s)
+	glm::dvec2 last_of(Shape* s)
 	{
 		return s->type() == GraphicType::Ellipse ? ((Ellipse*)s)->coordinates().back() : s->last();
 	}
 
 	// the line which a shape draws, the arcs and circles cut finely enough to stay within half of the tolerance (empty: a text,
 	// a point)
-	std::vector<glm::vec2> outline(Shape* s, float tolerance)
+	std::vector<glm::dvec2> outline(Shape* s, double tolerance)
 	{
-		std::vector<glm::vec2> result;
-		auto arc = [&](glm::vec2 center, float radius, float start, float sweep)
+		std::vector<glm::dvec2> result;
+		auto arc = [&](glm::dvec2 center, double radius, double start, double sweep)
 		{
-			const float step = 2 * std::acos((std::max)(-1.0f, 1 - tolerance * 0.5f / radius));
-			const int pieces = (std::max)(8, (std::min)(4000, (int)std::ceil(std::fabs(sweep) / (std::max)(step, 0.0001f))));
+			const double step = 2 * std::acos((std::max)(-1.0, 1 - tolerance * 0.5 / radius));
+			const int pieces = (std::max)(8, (std::min)(4000, (int)std::ceil(std::fabs(sweep) / (std::max)(step, 0.0001))));
 			for (int i = 0; i <= pieces; i++)
 			{
-				const float a = start + sweep * i / pieces;
-				result.push_back(center + radius * glm::vec2(std::cos(a), std::sin(a)));
+				const double a = start + sweep * i / pieces;
+				result.push_back(center + radius * glm::dvec2(std::cos(a), std::sin(a)));
 			}
 		};
 		switch (s->type())
@@ -85,12 +85,12 @@ namespace
 		case GraphicType::Arc:
 		{
 			Arc* a = (Arc*)s;
-			const glm::vec2 u = a->first() - a->center(), v = a->last() - a->center();
-			float sweep = std::atan2(u.x * v.y - u.y * v.x, glm::dot(u, v));
+			const glm::dvec2 u = a->first() - a->center(), v = a->last() - a->center();
+			double sweep = std::atan2(u.x * v.y - u.y * v.x, glm::dot(u, v));
 			if (a->cw() && sweep >= 0)
-				sweep -= 6.28318530718f;
+				sweep -= 6.28318530718;
 			if (!a->cw() && sweep <= 0)
-				sweep += 6.28318530718f;
+				sweep += 6.28318530718;
 			arc(a->center(), a->radius(), std::atan2(u.y, u.x), sweep);
 			// the ends exactly where the shape says
 			result.front() = a->first();
@@ -98,7 +98,7 @@ namespace
 			break;
 		}
 		case GraphicType::Circle:
-			arc(((Circle*)s)->center(), ((Circle*)s)->radius(), 0, 6.28318530718f);
+			arc(((Circle*)s)->center(), ((Circle*)s)->radius(), 0, 6.28318530718);
 			result.back() = result.front();
 			break;
 		case GraphicType::Polyline:
@@ -110,7 +110,7 @@ namespace
 		case GraphicType::Spline:
 		{
 			Curve curve = ((Spline*)s)->curve();
-			for (const glm::vec2& q : curve.coordinates())
+			for (const glm::dvec2& q : curve.coordinates())
 				result.push_back(q);
 			break;
 		}
@@ -120,27 +120,27 @@ namespace
 		return result;
 	}
 
-	float segment_distance(glm::vec2 a, glm::vec2 b, glm::vec2 p)
+	double segment_distance(glm::dvec2 a, glm::dvec2 b, glm::dvec2 p)
 	{
-		const glm::vec2 e = b - a;
-		const float l = glm::dot(e, e), t = l > 0 ? glm::clamp(glm::dot(p - a, e) / l, 0.0f, 1.0f) : 0.0f;
+		const glm::dvec2 e = b - a;
+		const double l = glm::dot(e, e), t = l > 0 ? glm::clamp(glm::dot(p - a, e) / l, 0.0, 1.0) : 0.0;
 		return glm::distance(p, a + e * t);
 	}
 
 	// where the segments a b and c d cross; a point exactly on the other line counts for one side only, so a crossing through a
 	// vertex of a line is found once
-	bool cross_point(glm::dvec2 a, glm::dvec2 b, glm::dvec2 c, glm::dvec2 d, glm::vec2& where)
+	bool cross_point(glm::dvec2 a, glm::dvec2 b, glm::dvec2 c, glm::dvec2 d, glm::dvec2& where)
 	{
 		auto side = [](glm::dvec2 p, glm::dvec2 q, glm::dvec2 r) { return (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); };
 		const double c_side = side(a, b, c), d_side = side(a, b, d), a_side = side(c, d, a), b_side = side(c, d, b);
 		if ((c_side >= 0) == (d_side >= 0) || (a_side >= 0) == (b_side >= 0))
 			return false;
-		where = glm::vec2(a + (b - a) * (a_side / (a_side - b_side)));
+		where = glm::dvec2(a + (b - a) * (a_side / (a_side - b_side)));
 		return true;
 	}
 
 	// the points of a shape, to compare two shapes
-	std::vector<glm::vec2> points_of(Shape* s)
+	std::vector<glm::dvec2> points_of(Shape* s)
 	{
 		switch (s->type())
 		{
@@ -149,11 +149,11 @@ namespace
 		case GraphicType::Ellipse:
 			return ((Ellipse*)s)->coordinates();
 		default:
-			return std::vector<glm::vec2>();
+			return std::vector<glm::dvec2>();
 		}
 	}
 
-	bool same_points(const std::vector<glm::vec2>& a, const std::vector<glm::vec2>& b, float tolerance)
+	bool same_points(const std::vector<glm::dvec2>& a, const std::vector<glm::dvec2>& b, double tolerance)
 	{
 		if (a.size() != b.size() || a.empty())
 			return false;
@@ -167,7 +167,7 @@ namespace
 		return forward || backward;
 	}
 
-	bool zero_length(Shape* s, float tolerance)
+	bool zero_length(Shape* s, double tolerance)
 	{
 		switch (s->type())
 		{
@@ -180,7 +180,7 @@ namespace
 		case GraphicType::Polyline:
 		{
 			auto points = ((Polyline*)s)->coordinates();
-			for (glm::vec2 p : points)
+			for (glm::dvec2 p : points)
 				if (!same(p, points.front(), tolerance))
 					return false;
 			return true;
@@ -191,7 +191,7 @@ namespace
 	}
 
 	// are the two shapes the same shape, at the same place?
-	bool duplicate(Shape* a, Shape* b, float tolerance)
+	bool duplicate(Shape* a, Shape* b, double tolerance)
 	{
 		if (a->type() != b->type())
 			return false;
@@ -225,7 +225,7 @@ namespace
 	}
 }
 
-std::vector<cad_diag::Issue> cad_diag::check(std::vector<Layer*>& layers, float tolerance)
+std::vector<cad_diag::Issue> cad_diag::check(std::vector<Layer*>& layers, double tolerance)
 {
 	std::vector<Issue> result;
 
@@ -273,7 +273,7 @@ std::vector<cad_diag::Issue> cad_diag::check(std::vector<Layer*>& layers, float 
 	struct End
 	{
 		Shape* shape;
-		glm::vec2 point;
+		glm::dvec2 point;
 	};
 	std::vector<End> ends;
 	for (size_t i = 0; i < valid.size(); i++)
@@ -292,11 +292,11 @@ std::vector<cad_diag::Issue> cad_diag::check(std::vector<Layer*>& layers, float 
 	struct Piece
 	{
 		size_t shape, index;
-		glm::vec2 a, b;
-		float left, right;
+		glm::dvec2 a, b;
+		double left, right;
 	};
 	std::vector<Piece> pieces;
-	std::vector<std::vector<glm::vec2>> lines(valid.size());
+	std::vector<std::vector<glm::dvec2>> lines(valid.size());
 	for (size_t i = 0; i < valid.size(); i++)
 	{
 		if (is_duplicate[i])
@@ -307,7 +307,7 @@ std::vector<cad_diag::Issue> cad_diag::check(std::vector<Layer*>& layers, float 
 	}
 	std::sort(pieces.begin(), pieces.end(), [](const Piece& a, const Piece& b) { return a.left < b.left; });
 
-	auto report = [&](IssueType type, Shape* shape, glm::vec2 point)
+	auto report = [&](IssueType type, Shape* shape, glm::dvec2 point)
 	{
 		Issue issue;
 		issue.type = type;
@@ -337,11 +337,11 @@ std::vector<cad_diag::Issue> cad_diag::check(std::vector<Layer*>& layers, float 
 	}
 
 	// two free ends close to each other are one gap, the closest pairs first
-	std::vector<std::pair<float, std::pair<size_t, size_t>>> near_ends;
+	std::vector<std::pair<double, std::pair<size_t, size_t>>> near_ends;
 	for (size_t i = 0; i < free_ends.size(); i++)
 		for (size_t j = i + 1; j < free_ends.size(); j++)
 		{
-			const float d = glm::distance(free_ends[i].point, free_ends[j].point);
+			const double d = glm::distance(free_ends[i].point, free_ends[j].point);
 			if (d <= tolerance * 100)
 				near_ends.push_back({ d, { i, j } });
 		}
@@ -353,19 +353,19 @@ std::vector<cad_diag::Issue> cad_diag::check(std::vector<Layer*>& layers, float 
 		if (paired[i] || paired[j])
 			continue;
 		paired[i] = paired[j] = true;
-		report(IssueType::Gap, free_ends[i].shape, (free_ends[i].point + free_ends[j].point) * 0.5f);
+		report(IssueType::Gap, free_ends[i].shape, (free_ends[i].point + free_ends[j].point) * 0.5);
 	}
 	for (size_t i = 0; i < free_ends.size(); i++)
 		if (!paired[i])
 			report(IssueType::FreeEnd, free_ends[i].shape, free_ends[i].point);
 
 	// the crossings: not at an end of one of the two open shapes (a junction, or an end on a shape, already said)
-	auto at_an_end = [&](size_t shape, glm::vec2 point)
+	auto at_an_end = [&](size_t shape, glm::dvec2 point)
 	{
-		const std::vector<glm::vec2>& line = lines[shape];
+		const std::vector<glm::dvec2>& line = lines[shape];
 		return !same(line.front(), line.back(), tolerance) && (same(point, line.front(), tolerance) || same(point, line.back(), tolerance));
 	};
-	std::vector<std::pair<std::pair<size_t, size_t>, glm::vec2>> found;
+	std::vector<std::pair<std::pair<size_t, size_t>, glm::dvec2>> found;
 	for (size_t i = 0; i < pieces.size(); i++)
 		for (size_t j = i + 1; j < pieces.size() && pieces[j].left <= pieces[i].right; j++)
 		{
@@ -378,7 +378,7 @@ std::vector<cad_diag::Issue> cad_diag::check(std::vector<Layer*>& layers, float 
 				if (apart <= 1 || (apart == count - 1 && same(lines[a.shape].front(), lines[a.shape].back(), tolerance)))
 					continue;
 			}
-			glm::vec2 where;
+			glm::dvec2 where;
 			if (!cross_point(a.a, a.b, b.a, b.b, where))
 				continue;
 			if (a.shape != b.shape && (at_an_end(a.shape, where) || at_an_end(b.shape, where)))
@@ -399,7 +399,7 @@ std::vector<cad_diag::Issue> cad_diag::check(std::vector<Layer*>& layers, float 
 	return result;
 }
 
-std::vector<Shape*> cad_diag::contour(const std::vector<Shape*>& selection, std::vector<Layer*>& layers, float tolerance)
+std::vector<Shape*> cad_diag::contour(const std::vector<Shape*>& selection, std::vector<Layer*>& layers, double tolerance)
 {
 	std::vector<Shape*> result = selection;
 

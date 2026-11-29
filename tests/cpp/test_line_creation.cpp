@@ -18,10 +18,10 @@
 
 static int g_fail = 0, g_run = 0;
 #define CHECK(cond, msg) do { g_run++; if (!(cond)) { g_fail++; std::printf("  FAIL line %d: %s\n", __LINE__, msg); } } while (0)
-static void check_point(int line, glm::vec2 got, float ex, float ey, const char* msg)
+static void check_point(int line, glm::dvec2 got, float ex, float ey, const char* msg)
 {
 	g_run++;
-	if (glm::distance(got, glm::vec2(ex, ey)) > 0.0001f)
+	if (glm::distance(got, glm::dvec2(ex, ey)) > 0.0001f)
 	{
 		g_fail++;
 		std::printf("  FAIL line %d: %s (got %g,%g expected %g,%g)\n", line, msg, got.x, got.y, ex, ey);
@@ -47,7 +47,7 @@ int main()
 		// what the tool does: a click adds a point, and when the segment is complete a new one is started at the same point
 		std::vector<Line*> created;
 		Line* current = new Line(&renderer);
-		glm::vec2 clicks[] = { {0, 0}, {10, 0}, {10, 10}, {0, 10} };
+		glm::dvec2 clicks[] = { {0, 0}, {10, 0}, {10, 10}, {0, 10} };
 		bool completed[4];
 		for (int i = 0; i < 4; i++)
 		{
@@ -74,7 +74,7 @@ int main()
 
 		// the segment which is being drawn follows the mouse, from the last click
 		CHECK_POINT(current->p1(), 0, 10, "the pending segment starts at the last click");
-		current->move(glm::vec2(5, 12));
+		current->move(glm::dvec2(5, 12));
 		CHECK_POINT(current->p2(), 5, 12, "the pending segment follows the mouse");
 		CHECK(!current->done(), "the pending segment is not created yet");
 	}

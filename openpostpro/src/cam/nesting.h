@@ -31,7 +31,7 @@
 namespace nesting
 {
 	// closed ring: the last point is joined to the first one
-	using Ring = std::vector<glm::vec2>;
+	using Ring = std::vector<glm::dvec2>;
 
 	struct Part
 	{
@@ -55,18 +55,18 @@ namespace nesting
 
 	struct Options
 	{
-		float width = 1000;
-		float height = 500;
+		double width = 1000;
+		double height = 500;
 		// free border all around the sheet
-		float margin = 5;
+		double margin = 5;
 		// distance between two candidate positions of the first scan (the position is then refined down to precision)
-		float step = 8;
-		float precision = 0.1f;
+		double step = 8;
+		double precision = 0.1;
 		// rotations tried for each part, in degrees
-		std::vector<float> angles = { 0, 90, 180, 270 };
+		std::vector<double> angles = { 0, 90, 180, 270 };
 		Algorithm algorithm = Algorithm::Greedy;
 		// time of the search, in seconds (the greedy algorithm ends by itself)
-		float time = 60;
+		double time = 60;
 	};
 
 	// where a part is: a point p of the part goes to R(angle) * p + offset
@@ -74,8 +74,8 @@ namespace nesting
 	{
 		int part = -1;
 		bool placed = false;
-		float angle = 0;
-		glm::vec2 offset = glm::vec2();
+		double angle = 0;
+		glm::dvec2 offset = glm::dvec2();
 	};
 
 	// What the caller and the calculation, which runs in another thread, tell each other.
@@ -84,29 +84,29 @@ namespace nesting
 		// set by the caller: the calculation ends as soon as it can and gives the best result it has
 		std::atomic<bool> stop{ false };
 		// set by the calculation: 0 to 1, the length of the best result so far (0 until there is one), the number of tries
-		std::atomic<float> done{ 0 };
-		std::atomic<float> length{ 0 };
+		std::atomic<double> done{ 0 };
+		std::atomic<double> length{ 0 };
 		std::atomic<int> tries{ 0 };
 	};
 
 	// the placed ring of a part
-	Ring transform(const Ring& ring, float angle, glm::vec2 offset);
+	Ring transform(const Ring& ring, double angle, glm::dvec2 offset);
 
 	// true if the two parts, each placed with its own transformation, share some material
 	bool overlap(const Part& a, const Placement& pa, const Part& b, const Placement& pb);
 
 	// area of the material of a part (the outer ring without its holes, plus its islands...)
-	float area(const Part& part);
+	double area(const Part& part);
 
 	// places each part (as many times as its quantity). One Placement per instance, in the order of placement. progress, if it is given,
 	// is the way to follow the calculation and to stop it.
 	std::vector<Placement> nest(const std::vector<Part>& parts, const Options& options, Progress* progress = nullptr);
 
 	// length of the sheet used: the right edge of the farthest part
-	float length(const std::vector<Part>& parts, const std::vector<Placement>& placements);
+	double length(const std::vector<Part>& parts, const std::vector<Placement>& placements);
 
 	// used area / area of the sheet
-	float utilisation(const std::vector<Part>& parts, const std::vector<Placement>& placements, const Options& options);
+	double utilisation(const std::vector<Part>& parts, const std::vector<Placement>& placements, const Options& options);
 }
 
 #endif

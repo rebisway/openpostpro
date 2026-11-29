@@ -36,9 +36,9 @@ class Drill : public Toolpath
 {
 private:
 	DrillMode _mode = DrillMode::Drilling;
-	float _retract = 0;
+	double _retract = 0;
 	int _pause = 0;
-	float _delta = 0;
+	double _delta = 0;
 
 public:
 	GraphicType type() override { return GraphicType::CamDrill; }
@@ -46,17 +46,17 @@ public:
 	void mode(DrillMode value) { _mode = value; }
 	DrillMode mode() { return _mode; }
 
-	void retract(float value) { _retract = value; }
-	float retract() { return _retract; }
+	void retract(double value) { _retract = value; }
+	double retract() { return _retract; }
 
-	void delta(float value) { _delta = value; }
-	float delta() { return _delta; }
+	void delta(double value) { _delta = value; }
+	double delta() { return _delta; }
 
 	void pause(int value) { _pause = value; }
 	int pause() { return _pause; }
 
-	glm::vec2 point() { return _original[0][0].point; }
-	void point(glm::vec2 value) { _original[0][0].point = value; }
+	glm::dvec2 point() { return _original[0][0].point; }
+	void point(glm::dvec2 value) { _original[0][0].point = value; }
 
 	Drill(Renderer* r);
 	~Drill();
@@ -69,7 +69,7 @@ public:
 
 	// IO
 	std::string write() override;
-	void read(std::string value, float version = 0) override;
+	void read(std::string value, double version = 0) override;
 };
 
 #endif

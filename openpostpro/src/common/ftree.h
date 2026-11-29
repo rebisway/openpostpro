@@ -78,7 +78,7 @@ inline void QuadNode<T>::check_children()
 
 
 //template<class T>
-//inline void QuadNode<T>::create(glm::vec2& top_left, glm::vec2& bottom_right, int index, int depth)
+//inline void QuadNode<T>::create(glm::dvec2& top_left, glm::dvec2& bottom_right, int index, int depth)
 //{
 //	_bounds = geometry::rectangle(top_left, bottom_right);
 //	create(_bounds, index, depth);
@@ -90,8 +90,8 @@ inline void QuadNode<T>::create(geometry::rectangle& bounds, int index, int dept
 	_depth = depth;
 	_bounds = bounds;
 
-	float w = bounds.width() / 2;
-	float h = bounds.height() / 2;
+	double w = bounds.width() / 2;
+	double h = bounds.height() / 2;
 
 	_b0 = geometry::rectangle(bounds.left(), bounds.top(), bounds.left() + w, bounds.bottom() + h);
 	_b1 = geometry::rectangle(bounds.left() + w, bounds.top(), bounds.right(), bounds.bottom() + h);

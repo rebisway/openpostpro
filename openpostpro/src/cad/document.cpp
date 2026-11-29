@@ -103,23 +103,23 @@ Layer* Document::layer(std::string name)
 	}
 
 	glm::vec4 colors[17]{
-		glm::vec4(1.000000f, 1.000000f, 0.000000f, 1.000000f), // yellow
-		glm::vec4(0.000000f, 1.000000f, 1.000000f, 1.000000f), // cyan
-		glm::vec4(0.000000f, 0.000000f, 1.000000f, 1.000000f), // blue
-		glm::vec4(1.000000f, 0.000000f, 1.000000f, 1.000000f), // magenta
-		glm::vec4(0.000000f, 0.000000f, 0.000000f, 1.000000f), // black
-		glm::vec4(0.501961f, 0.501961f, 0.501961f, 1.000000f), // gray
-		glm::vec4(0.647059f, 0.164706f, 0.164706f, 1.000000f), // brown
-		glm::vec4(0.941176f, 0.901961f, 0.549020f, 1.000000f), // khaki
-		glm::vec4(0.000000f, 0.392157f, 0.000000f, 1.000000f), // dark green
-		glm::vec4(0.274510f, 0.509804f, 0.705882f, 1.000000f), // steel blue
-		glm::vec4(0.000000f, 0.000000f, 0.545098f, 1.000000f), // dark blue
-		glm::vec4(0.501961f, 0.000000f, 0.501961f, 1.000000f), // purple
-		glm::vec4(0.662745f, 0.662745f, 0.662745f, 1.000000f), // dark gray
-		glm::vec4(1.000000f, 1.000000f, 1.000000f, 1.000000f), // white
-		glm::vec4(0.827451f, 0.827451f, 0.827451f, 1.000000f), // light gray
-		glm::vec4(1.000000f, 0.000000f, 0.000000f, 1.000000f), // red
-		glm::vec4(0.000000f, 0.501961f, 0.000000f, 1.000000f)  // green
+		glm::vec4(1.000000, 1.000000, 0.000000, 1.000000), // yellow
+		glm::vec4(0.000000, 1.000000, 1.000000, 1.000000), // cyan
+		glm::vec4(0.000000, 0.000000, 1.000000, 1.000000), // blue
+		glm::vec4(1.000000, 0.000000, 1.000000, 1.000000), // magenta
+		glm::vec4(0.000000, 0.000000, 0.000000, 1.000000), // black
+		glm::vec4(0.501961, 0.501961, 0.501961, 1.000000), // gray
+		glm::vec4(0.647059, 0.164706, 0.164706, 1.000000), // brown
+		glm::vec4(0.941176, 0.901961, 0.549020, 1.000000), // khaki
+		glm::vec4(0.000000, 0.392157, 0.000000, 1.000000), // dark green
+		glm::vec4(0.274510, 0.509804, 0.705882, 1.000000), // steel blue
+		glm::vec4(0.000000, 0.000000, 0.545098, 1.000000), // dark blue
+		glm::vec4(0.501961, 0.000000, 0.501961, 1.000000), // purple
+		glm::vec4(0.662745, 0.662745, 0.662745, 1.000000), // dark gray
+		glm::vec4(1.000000, 1.000000, 1.000000, 1.000000), // white
+		glm::vec4(0.827451, 0.827451, 0.827451, 1.000000), // light gray
+		glm::vec4(1.000000, 0.000000, 0.000000, 1.000000), // red
+		glm::vec4(0.000000, 0.501961, 0.000000, 1.000000)  // green
 	};
 	int index = (int)(_layers.size() > 17 ? 0 : _layers.size());
 
@@ -167,11 +167,11 @@ Group* Document::group(std::string name)
 	}
 
 	glm::vec4 colors[5]{
-		glm::vec4(1.000000f, 0.639000f, 0.000000f, 1.000000f), // orange
-		glm::vec4(0.988000f, 0.173000f, 0.000000f, 1.000000f), // red
-		glm::vec4(0.988000f, 0.000000f, 0.290000f, 1.000000f), // light magenta
-		glm::vec4(0.988000f, 0.000000f, 0.514000f, 1.000000f), // fushia
-		glm::vec4(0.988000f, 0.000000f, 0.839000f, 1.000000f), // pink
+		glm::vec4(1.000000, 0.639000, 0.000000, 1.000000), // orange
+		glm::vec4(0.988000, 0.173000, 0.000000, 1.000000), // red
+		glm::vec4(0.988000, 0.000000, 0.290000, 1.000000), // light magenta
+		glm::vec4(0.988000, 0.000000, 0.514000, 1.000000), // fushia
+		glm::vec4(0.988000, 0.000000, 0.839000, 1.000000), // pink
 	};
 	int index = (int)(_groups.size() > 5 ? 0 : _groups.size());
 
@@ -184,9 +184,9 @@ Group* Document::group(std::string name)
 	return g;
 }
 
-std::vector<glm::vec2> Document::reference(Shape* r)
+std::vector<glm::dvec2> Document::reference(Shape* r)
 {
-	std::vector<glm::vec2> vertices;
+	std::vector<glm::dvec2> vertices;
 
 	if (r != nullptr)
 	{
@@ -194,8 +194,8 @@ std::vector<glm::vec2> Document::reference(Shape* r)
 		{
 			auto points = geometry::circle(((Circle*)r)->radius());
 			auto c = ((Circle*)r)->center();
-			for (glm::vec2 v : points)
-				vertices.push_back(glm::vec2(v.x + c.x, v.y + c.y));
+			for (glm::dvec2 v : points)
+				vertices.push_back(glm::dvec2(v.x + c.x, v.y + c.y));
 		}
 	}
 
@@ -580,7 +580,7 @@ void Document::init()
 	}
 }
 
-std::string Document::write(float version)
+std::string Document::write(double version)
 {
 	std::string buffer = "{OPENPOSTPRO}\n"; 
 
@@ -602,7 +602,7 @@ std::string Document::write(float version)
 	// the zoom steps and the point at the middle of the screen: the view does not depend on the size of the screen
 	{
 		Camera* c = _render->camera();
-		glm::vec2 middle = c->getPosition(c->width() / 2.0f, c->height() / 2.0f);
+		glm::dvec2 middle = c->getPosition(c->width() / 2.0f, c->height() / 2.0f);
 		buffer += ";" + std::to_string(c->zoom_step()) + ";" + stringex::to_string(middle.x) + ";" + stringex::to_string(middle.y);
 	}
 	buffer += '\n';
@@ -654,7 +654,7 @@ void Document::read(std::string value)
 	_has_machine = false;
 
 	auto data = stringex::split(value, '\n');
-	float version = 0.0f;
+	double version = 0.0;
 	std::vector<std::shared_future<Graphic*>> futures;
 	unsigned int id = 1;
 
@@ -690,7 +690,7 @@ void Document::read(std::string value)
 			case GraphicType::None:
 				values = stringex::split(s, ';');
 				if (values[1] == "version")
-					version = std::stof(values[2]);
+					version = std::stod(values[2]);
 				// split() drops empty fields: a document without output file ("0;output;") has no third value
 				if (values[1] == "output")
 					_output = values.size() > 2 ? values[2] : std::string();
@@ -712,13 +712,13 @@ void Document::read(std::string value)
 					_render->camera()->zfar(std::stof(values[4]));
 					_render->camera()->xcenter(std::stof(values[5]));
 					_render->camera()->ycenter(std::stof(values[6]));
-					_scale = std::stof(values[2]);
+					_scale = std::stod(values[2]);
 					// the files written before the view was saved have no more than the values above
 					if (values.size() > 9)
 					{
 						_has_view = true;
 						_view_zoom = std::stoi(values[7]);
-						_view_middle = glm::vec2(std::stof(values[8]), std::stof(values[9]));
+						_view_middle = glm::dvec2(std::stod(values[8]), std::stod(values[9]));
 					}
 				}
 				break;

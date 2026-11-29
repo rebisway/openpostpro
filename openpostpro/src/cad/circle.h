@@ -23,8 +23,8 @@
 class Circle : public Shape
 {
 private:
-	glm::vec2 _center = geometry::vec2_empty;	// center coordinates
-	float _radius = 10.0f;					// circle radius
+	glm::dvec2 _center = geometry::vec2_empty;	// center coordinates
+	double _radius = 10.0;					// circle radius
 
 	Anchor* _a1 = nullptr;
 	Anchor* _a2 = nullptr;
@@ -34,11 +34,11 @@ private:
 
 public:
 	// properties
-	glm::vec2 center() { return _center; }
-	void center(glm::vec2 p);
-	float radius() { return _radius; }
-	void radius(float r);
-	void set(glm::vec2 p, float r);
+	glm::dvec2 center() { return _center; }
+	void center(glm::dvec2 p);
+	double radius() { return _radius; }
+	void radius(double r);
+	void set(glm::dvec2 p, double r);
 
 	// constructor/destructor
 	Circle(Renderer* r);
@@ -50,28 +50,28 @@ public:
 	GraphicType type() override { return GraphicType::Circle; }
 
 	// Matrix transformation
-	void transform(glm::tmat4x4<float> mat) override;
+	void transform(glm::tmat4x4<double> mat) override;
 
 	// mouse construction / modification
-	void move(glm::vec2 point) override;
-	bool point(glm::vec2 point) override;
+	void move(glm::dvec2 point) override;
+	bool point(glm::dvec2 point) override;
 
 	// ref_point is over shape
-	bool is_over(glm::vec2 point) override;
-	float distance(glm::vec2 point) override;
+	bool is_over(glm::dvec2 point) override;
+	double distance(glm::dvec2 point) override;
 
 	// return anchor under ref_point
-	Anchor* anchor(glm::vec2 point) override;
+	Anchor* anchor(glm::dvec2 point) override;
 
 	// return anchor under ref_point
 	virtual std::vector<Anchor*> anchors() override;
 
 	// return magnet points
-	std::vector<glm::vec2> magnets() override;
+	std::vector<glm::dvec2> magnets() override;
 
 	// construction
-	Shape* symmetry(glm::vec2 p1, glm::vec2 p2) override;
-	Shape* symmetry(glm::vec2 center) override;
+	Shape* symmetry(glm::dvec2 p1, glm::dvec2 p2) override;
+	Shape* symmetry(glm::dvec2 center) override;
 
 	// display
 	void compute() override;
@@ -82,6 +82,6 @@ public:
 
 	// IO
 	std::string write() override;
-	void read(std::string value, float version = 0) override;
+	void read(std::string value, double version = 0) override;
 };
 

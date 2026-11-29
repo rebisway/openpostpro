@@ -15,13 +15,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#include <imgui_real.h>
 #include "group.h"
 #include <config.h>
 #include "stringex.h"
 #include <lang.h>
 #include <logger.h>
 
-void Group::tool_radius(float value)
+void Group::tool_radius(double value)
 {
 	if (_tool_radius != value)
 	{
@@ -39,7 +40,7 @@ ToolSpecs Group::tool_specs()
 {
 	ToolSpecs specs;
 	specs.radius = _tool_radius;
-	specs.depth = (std::max)(0.0f, _origin - _depth);
+	specs.depth = (std::max)(0.0, _origin - _depth);
 	specs.tip = _tip;
 	specs.corner_radius = _corner_radius;
 	specs.angle = _tool_angle;
@@ -63,9 +64,9 @@ void Group::tip(TipShape value)
 	}
 }
 
-void Group::corner_radius(float value)
+void Group::corner_radius(double value)
 {
-	value = (std::max)(0.0f, value);
+	value = (std::max)(0.0, value);
 	if (_corner_radius != value)
 	{
 		_corner_radius = value;
@@ -73,9 +74,9 @@ void Group::corner_radius(float value)
 	}
 }
 
-void Group::tool_angle(float value)
+void Group::tool_angle(double value)
 {
-	value = value < 1 ? 1.0f : value > 179 ? 179.0f : value;
+	value = value < 1 ? 1.0 : value > 179 ? 179.0 : value;
 	if (_tool_angle != value)
 	{
 		_tool_angle = value;
@@ -83,9 +84,9 @@ void Group::tool_angle(float value)
 	}
 }
 
-void Group::tip_diameter(float value)
+void Group::tip_diameter(double value)
 {
-	value = (std::max)(0.0f, value);
+	value = (std::max)(0.0, value);
 	if (_tip_diameter != value)
 	{
 		_tip_diameter = value;
@@ -115,7 +116,7 @@ void Group::apply_tool(const Tool& tool)
 }
 
 // the depth under the surface follows in the toolpaths when the origin or the depth is changed
-void Group::origin(float value)
+void Group::origin(double value)
 {
 	if (value == _origin)
 		return;
@@ -123,7 +124,7 @@ void Group::origin(float value)
 	send_tool_specs();
 }
 
-void Group::depth(float value)
+void Group::depth(double value)
 {
 	if (value == _depth)
 		return;
@@ -156,7 +157,7 @@ void Group::start_point_type(StartPointType value)
 	}
 }
 
-void Group::start_point_offset(float value)
+void Group::start_point_offset(double value)
 {
 	if (_start_point_offset != value)
 	{
@@ -444,7 +445,7 @@ void Group::ui()
 		if (Tool* known = _tool_number >= 0 ? tool_table().find(_tool_number) : nullptr)
 			shown = "T" + std::to_string(_tool_number) + "  " + known->name;
 		ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_FrameBg));
-		ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.0f, 0.5f));
+		ImGui::PushStyleVar(ImGuiStyleVar_ButtonTextAlign, ImVec2(0.0, 0.5));
 		if (ImGui::Button((shown + "###TOOL_SHOWN").c_str(), ImVec2(ImGui::CalcItemWidth(), 0)))
 		{
 			_tool_editing = true;
@@ -509,8 +510,8 @@ void Group::ui()
 	ImGui::Spacing();
 	ImGui::Text(Lang::l("RADIUS"));
 	ImGui::TableSetColumnIndex(1);
-	float tr = _tool_radius;
-	if (ImGui::InputFloat("##TOOL_RADIUS", &tr, 0.1f, 0.1f, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
+	double tr = _tool_radius;
+	if (ImGui::InputFloat("##TOOL_RADIUS", &tr, 0.1, 0.1, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
 	{
 		try
 		{
@@ -542,14 +543,14 @@ void Group::ui()
 		if (_tip == TipShape::Torus)
 		{
 			row(Lang::l("SIM_CORNER_RADIUS"));
-			float value = _corner_radius;
+			double value = _corner_radius;
 			if (ImGui::InputFloat("##GROUP_CORNER", &value, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
 				corner_radius(value);
 		}
 		if (_tip == TipShape::Cone)
 		{
 			row(Lang::l("SIM_ANGLE"));
-			float value = _tool_angle;
+			double value = _tool_angle;
 			if (ImGui::InputFloat("##GROUP_ANGLE", &value, 0, 0, "%.1f", ImGuiInputTextFlags_EnterReturnsTrue))
 				tool_angle(value);
 			row(Lang::l("TOOL_TIP_DIAMETER"));
@@ -569,7 +570,7 @@ void Group::ui()
 		{
 			try
 			{
-				spindle_speed((float)ts);
+				spindle_speed((double)ts);
 			}
 			catch (const std::exception& e)
 			{
@@ -616,7 +617,7 @@ void Group::ui()
 	{
 		try
 		{
-			feed((float)fd);
+			feed((double)fd);
 		}
 		catch (const std::exception& e)
 		{
@@ -638,7 +639,7 @@ void Group::ui()
 		{
 			try
 			{
-				plung_feed((float)pl);
+				plung_feed((double)pl);
 			}
 			catch (const std::exception& e)
 			{
@@ -692,7 +693,7 @@ void Group::ui()
 	ImGui::Spacing();
 	ImGui::Text(Lang::l("GROUP_ORIGIN"));
 	ImGui::TableSetColumnIndex(1);
-	float o = _origin;
+	double o = _origin;
 	if (ImGui::InputFloat("##GROUP_ORIGIN", &o, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
 	{
 		try
@@ -711,7 +712,7 @@ void Group::ui()
 	ImGui::Spacing();
 	ImGui::Text(Lang::l("GROUP_DEPTH"));
 	ImGui::TableSetColumnIndex(1);
-	float d = _depth;
+	double d = _depth;
 	if (ImGui::InputFloat("##GROUP_DEPTH", &d, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
 	{
 		try
@@ -732,7 +733,7 @@ void Group::ui()
 		ImGui::Spacing();
 		ImGui::Text(Lang::l("GROUP_PASS"));
 		ImGui::TableSetColumnIndex(1);
-		float p = _pass;
+		double p = _pass;
 		if (ImGui::InputFloat("##GROUP_PASS", &p, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
 		{
 			try
@@ -764,7 +765,7 @@ void Group::ui()
 			ImGui::Spacing();
 			ImGui::Text(Lang::l("GROUP_ENTRY_ANGLE"));
 			ImGui::TableSetColumnIndex(1);
-			float slope = _entry_angle;
+			double slope = _entry_angle;
 			if (ImGui::InputFloat("##GROUP_ENTRY_ANGLE", &slope, 0, 0, "%.1f", ImGuiInputTextFlags_EnterReturnsTrue))
 				entry_angle(slope);
 		}
@@ -775,7 +776,7 @@ void Group::ui()
 			ImGui::Spacing();
 			ImGui::Text(Lang::l("GROUP_HELIX_RADIUS"));
 			ImGui::TableSetColumnIndex(1);
-			float turn = helix_radius();
+			double turn = helix_radius();
 			if (ImGui::InputFloat("##GROUP_HELIX_RADIUS", &turn, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
 				helix_radius(turn);
 		}
@@ -786,7 +787,7 @@ void Group::ui()
 		ImGui::Spacing();
 		ImGui::Text(Lang::l("GROUP_RAMP_OUT"));
 		ImGui::TableSetColumnIndex(1);
-		float ramp = _ramp_out;
+		double ramp = _ramp_out;
 		if (ImGui::InputFloat("##GROUP_RAMP_OUT", &ramp, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
 			ramp_out(ramp);
 
@@ -797,7 +798,7 @@ void Group::ui()
 			ImGui::Spacing();
 			ImGui::Text(Lang::l("GROUP_RAMP_FILLET"));
 			ImGui::TableSetColumnIndex(1);
-			float fillet = ramp_fillet();
+			double fillet = ramp_fillet();
 			bool automatic = ramp_fillet_auto();
 			// the box of the automatic value comes first, without text (the column is narrow): its name is in the tooltip
 			if (ImGui::Checkbox("##GROUP_RAMP_FILLET_AUTO", &automatic))
@@ -851,7 +852,7 @@ void Group::ui()
 		ImGui::Spacing();
 		ImGui::Text(Lang::l("GROUP_START_POINT_OFFSET"));
 		ImGui::TableSetColumnIndex(1);
-		float offset = _start_point_offset;
+		double offset = _start_point_offset;
 		if (ImGui::InputFloat("##GROUP_START_POINT_OFFSET", &offset, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
 		{
 			try
@@ -935,7 +936,7 @@ std::string Group::write()
 	return result;
 }
 
-void Group::read(std::string value, float version)
+void Group::read(std::string value, double version)
 {
 	auto data = stringex::split(value, ';');
 	//if (data.size() == 6)

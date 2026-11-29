@@ -22,29 +22,29 @@
 namespace
 {
 	// an intersection closer than this to the end of the entity is the end itself
-	const float MIN_DISTANCE = 0.001f;
-	const float MIN_ANGLE = 0.0001f;
+	const double MIN_DISTANCE = 0.001;
+	const double MIN_ANGLE = 0.0001;
 
 	// distance from the point to the farthest corner of the boundaries: a prolongation of that length (plus a margin)
-	// is long enough to reach anything. It is kept as short as possible, as the intersections are computed in float.
-	float reach(glm::vec2 from, std::vector<Curve>& boundaries)
+	// is long enough to reach anything. It is kept as short as possible, as the intersections are computed in double.
+	double reach(glm::dvec2 from, std::vector<Curve>& boundaries)
 	{
-		float result = 1.0f;
+		double result = 1.0;
 		for (Curve& c : boundaries)
 		{
 			if (c.size() == 0)
 				continue;
 			geometry::rectangle& b = c.bounds();
-			glm::vec2 corners[4] = { b.top_left, b.bottom_right, glm::vec2(b.top_left.x, b.bottom_right.y), glm::vec2(b.bottom_right.x, b.top_left.y) };
-			for (const glm::vec2& p : corners)
+			glm::dvec2 corners[4] = { b.top_left, b.bottom_right, glm::dvec2(b.top_left.x, b.bottom_right.y), glm::dvec2(b.bottom_right.x, b.top_left.y) };
+			for (const glm::dvec2& p : corners)
 				result = (std::max)(result, glm::distance(from, p));
 		}
-		return result * 1.5f + 1.0f;
+		return result * 1.5 + 1.0;
 	}
 
 	// calls `visit` with every intersection of the segment of the entity (from its point to `dst`) with the boundaries
 	template <class Visit>
-	void intersections(Segment& segment, glm::vec2 dst, std::vector<Curve>& boundaries, Visit visit)
+	void intersections(Segment& segment, glm::dvec2 dst, std::vector<Curve>& boundaries, Visit visit)
 	{
 		for (Curve& c : boundaries)
 		{
@@ -52,7 +52,7 @@ namespace
 				continue;
 			for (size_t i = 0; i + 1 < c.size(); i++)
 			{
-				glm::vec2 hits[2];
+				glm::dvec2 hits[2];
 				int count = segment.intersect(dst, c[i], c[i + 1].point, hits);
 				for (int h = 0; h < count; h++)
 					visit(hits[h]);
@@ -61,21 +61,21 @@ namespace
 	}
 }
 
-bool cad_extend::line(glm::vec2 fixed, glm::vec2 end, std::vector<Curve>& boundaries, glm::vec2& result)
+bool cad_extend::line(glm::dvec2 fixed, glm::dvec2 end, std::vector<Curve>& boundaries, glm::dvec2& result)
 {
-	glm::vec2 delta = end - fixed;
-	float length = glm::length(delta);
+	glm::dvec2 delta = end - fixed;
+	double length = glm::length(delta);
 	if (length < geometry::ERR_FLOAT)
 		return false;
-	glm::vec2 direction = delta / length;
+	glm::dvec2 direction = delta / length;
 
 	Segment extension(end);
-	glm::vec2 far_point = end + direction * reach(end, boundaries);
+	glm::dvec2 far_point = end + direction * reach(end, boundaries);
 
-	float best = (std::numeric_limits<float>::max)();
-	intersections(extension, far_point, boundaries, [&](glm::vec2 p)
+	double best = (std::numeric_limits<double>::max)();
+	intersections(extension, far_point, boundaries, [&](glm::dvec2 p)
 	{
-		float t = glm::dot(p - end, direction);
+		double t = glm::dot(p - end, direction);
 		if (t > MIN_DISTANCE && t < best)
 		{
 			best = t;
@@ -83,24 +83,24 @@ bool cad_extend::line(glm::vec2 fixed, glm::vec2 end, std::vector<Curve>& bounda
 		}
 	});
 
-	return best != (std::numeric_limits<float>::max)();
+	return best != (std::numeric_limits<double>::max)();
 }
 
-bool cad_extend::arc(glm::vec2 start, glm::vec2 center, glm::vec2 stop, bool cw, std::vector<Curve>& boundaries, glm::vec2& result)
+bool cad_extend::arc(glm::dvec2 start, glm::dvec2 center, glm::dvec2 stop, bool cw, std::vector<Curve>& boundaries, glm::dvec2& result)
 {
-	float radius = glm::distance(stop, center);
+	double radius = glm::distance(stop, center);
 	if (radius < geometry::ERR_FLOAT || glm::distance(start, stop) < geometry::ERR_FLOAT)
 		return false;
 
 	// the prolongation goes on from stop, in the direction of the arc, up to the start: the whole rest of the circle
 	Segment extension(stop, center, radius, cw, SegmentType::Arc);
-	float stop_angle = geometry::oriented_angle(stop, center);
+	double stop_angle = geometry::oriented_angle(stop, center);
 
-	float best = (std::numeric_limits<float>::max)();
-	intersections(extension, start, boundaries, [&](glm::vec2 p)
+	double best = (std::numeric_limits<double>::max)();
+	intersections(extension, start, boundaries, [&](glm::dvec2 p)
 	{
-		float a = geometry::oriented_angle(p, center);
-		float sweep = cw ? geometry::oriented_angle(stop_angle - a) : geometry::oriented_angle(a - stop_angle);
+		double a = geometry::oriented_angle(p, center);
+		double sweep = cw ? geometry::oriented_angle(stop_angle - a) : geometry::oriented_angle(a - stop_angle);
 		if (sweep > MIN_ANGLE && sweep < best)
 		{
 			best = sweep;
@@ -108,5 +108,5 @@ bool cad_extend::arc(glm::vec2 start, glm::vec2 center, glm::vec2 stop, bool cw,
 		}
 	});
 
-	return best != (std::numeric_limits<float>::max)();
+	return best != (std::numeric_limits<double>::max)();
 }

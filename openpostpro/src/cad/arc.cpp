@@ -68,27 +68,27 @@ void Arc::reverse()
 	compute();
 }
 
-glm::vec2 Arc::first()
+glm::dvec2 Arc::first()
 {
 	return _start;
 }
 
-void Arc::first(glm::vec2 value)
+void Arc::first(glm::dvec2 value)
 {
 	start(value);
 }
 
-glm::vec2 Arc::last()
+glm::dvec2 Arc::last()
 {
 	return _stop;
 }
 
-void Arc::last(glm::vec2 value)
+void Arc::last(glm::dvec2 value)
 {
 	stop(value);
 }
 
-void Arc::start(glm::vec2 value)
+void Arc::start(glm::dvec2 value)
 {
 	if (_start != value)
 	{
@@ -108,7 +108,7 @@ void Arc::start(glm::vec2 value)
 	}
 }
 
-void Arc::center(glm::vec2 value)
+void Arc::center(glm::dvec2 value)
 {
 	if (_center != value)
 	{
@@ -124,7 +124,7 @@ void Arc::center(glm::vec2 value)
 	}
 }
 
-void Arc::stop(glm::vec2 value)
+void Arc::stop(glm::dvec2 value)
 {
 	if (_stop != value)
 	{
@@ -157,7 +157,7 @@ void Arc::cw(bool value)
 	}
 }
 
-void Arc::set(glm::vec2 s, glm::vec2 c, glm::vec2 d, bool cw)
+void Arc::set(glm::dvec2 s, glm::dvec2 c, glm::dvec2 d, bool cw)
 {
 	if (_start != s || _center != c || _stop != d || _cw != cw)
 	{
@@ -177,7 +177,7 @@ void Arc::set(glm::vec2 s, glm::vec2 c, glm::vec2 d, bool cw)
 	}
 }
 
-void Arc::transform(glm::tmat4x4<float> mat)
+void Arc::transform(glm::tmat4x4<double> mat)
 {
 	_start = mat * glm::vec4(_start.x, _start.y, 1, 1);
 	_stop = mat * glm::vec4(_stop.x, _stop.y, 1, 1);
@@ -185,7 +185,7 @@ void Arc::transform(glm::tmat4x4<float> mat)
 	compute();
 }
 
-void Arc::move(glm::vec2 point)
+void Arc::move(glm::dvec2 point)
 {
 	if (done())
 	{
@@ -246,7 +246,7 @@ void Arc::move(glm::vec2 point)
 	}
 }
 
-bool Arc::point(glm::vec2 point)
+bool Arc::point(glm::dvec2 point)
 {
 	if (_mode == ArcMode::Center)
 	{
@@ -290,18 +290,18 @@ bool Arc::point(glm::vec2 point)
 	return false;
 }
 
-float Arc::distance(glm::vec2 point)
+double Arc::distance(glm::dvec2 point)
 {
 	// the last 4 vertices are the lines to the center, drawn for a selected arc
 	return _vertices.size() > 4 ? strip_distance(_vertices, 0, _vertices.size() - 4, point) : FLT_MAX;
 }
 
-bool Arc::is_over(glm::vec2 point)
+bool Arc::is_over(glm::dvec2 point)
 {
 	return distance(point) < Shape::precision;
 }
 
-Anchor* Arc::anchor(glm::vec2 point)
+Anchor* Arc::anchor(glm::dvec2 point)
 {
 	if (_a1->is_over(point))
 		return _a1;
@@ -317,19 +317,19 @@ std::vector<Anchor*> Arc::anchors()
 	return std::vector<Anchor*>({_a1, _a2, _a3});
 }
 
-std::vector<glm::vec2> Arc::magnets()
+std::vector<glm::dvec2> Arc::magnets()
 {
 	if (done())
-		return std::vector<glm::vec2>({ _a1->point(), _a2->point(), _a3->point(), geometry::arc_middle(_start, _center, _stop, _radius, _cw)});
+		return std::vector<glm::dvec2>({ _a1->point(), _a2->point(), _a3->point(), geometry::arc_middle(_start, _center, _stop, _radius, _cw)});
 	else if (_center != geometry::vec2_empty && _start != geometry::vec2_empty)
-		return std::vector<glm::vec2>({ _center, _start });
+		return std::vector<glm::dvec2>({ _center, _start });
 	else if (_center != geometry::vec2_empty )
-		return std::vector<glm::vec2>({ _center });
+		return std::vector<glm::dvec2>({ _center });
 	else
-		return std::vector<glm::vec2>();
+		return std::vector<glm::dvec2>();
 }
 
-Shape* Arc::symmetry(glm::vec2 p1, glm::vec2 p2)
+Shape* Arc::symmetry(glm::dvec2 p1, glm::dvec2 p2)
 {
 	Arc* arc = new Arc(_render);
 	arc->start(geometry::symmetry(_start, p1, p2));
@@ -341,7 +341,7 @@ Shape* Arc::symmetry(glm::vec2 p1, glm::vec2 p2)
 	return arc;
 }
 
-Shape* Arc::symmetry(glm::vec2 center)
+Shape* Arc::symmetry(glm::dvec2 center)
 {
 	Arc* arc = new Arc(_render);
 	arc->start(geometry::symmetry(_start, center));
@@ -357,7 +357,7 @@ void Arc::compute()
 {
 	if (done() || _stop != geometry::vec2_empty && _mode == ArcMode::Center || _center != geometry::vec2_empty && _mode == ArcMode::ThreePoints)
 	{
-		std::vector<glm::vec2> coordinates = geometry::arc(_start, _center, _stop, _cw, 0.25f);
+		std::vector<glm::dvec2> coordinates = geometry::arc(_start, _center, _stop, _cw, 0.25);
 
 		_radius = glm::distance(_center, _start);
 
@@ -367,41 +367,41 @@ void Arc::compute()
 		// update vertices
 		//std::vector<glm::vec3> vertices;
 		_vertices.clear();
-		for (glm::vec2 v : coordinates)
+		for (glm::dvec2 v : coordinates)
 			_vertices.push_back(glm::vec3(v.x, v.y, 0));
 
 		// add vertices to draw selected lines
-		_vertices.push_back(glm::vec3(_start, 0.0f));
-		_vertices.push_back(glm::vec3(_center, 0.0f));
-		_vertices.push_back(glm::vec3(_center, 0.0f));
-		_vertices.push_back(glm::vec3(_stop, 0.0f));
+		_vertices.push_back(glm::vec3(_start, 0.0));
+		_vertices.push_back(glm::vec3(_center, 0.0));
+		_vertices.push_back(glm::vec3(_center, 0.0));
+		_vertices.push_back(glm::vec3(_stop, 0.0));
 	}
 	else if (_stop == geometry::vec2_empty)
 	{
 		_vertices.clear();
 		if (_mode == ArcMode::Center)
 		{
-			_vertices.push_back(glm::vec3(_center, 0.0f));
-			_vertices.push_back(glm::vec3(_start, 0.0f));
+			_vertices.push_back(glm::vec3(_center, 0.0));
+			_vertices.push_back(glm::vec3(_start, 0.0));
 		}
 		else
 		{
 			if (_center == geometry::vec2_empty)
 			{
-				_vertices.push_back(glm::vec3(_start, 0.0f));
-				_vertices.push_back(glm::vec3(_stop, 0.0f));
+				_vertices.push_back(glm::vec3(_start, 0.0));
+				_vertices.push_back(glm::vec3(_stop, 0.0));
 			}
 			//else
 			//{
-			//	std::vector<glm::vec2> coordinates = geometry::arc(_start, _center, _stop, _cw, 0.5f);
-			//	for (glm::vec2 v : coordinates)
+			//	std::vector<glm::dvec2> coordinates = geometry::arc(_start, _center, _stop, _cw, 0.5);
+			//	for (glm::dvec2 v : coordinates)
 			//		_vertices.push_back(glm::vec3(v.x, v.y, 0));
 			//	
 			//	// add vertices to draw selected lines
-			//	_vertices.push_back(glm::vec3(_start, 0.0f));
-			//	_vertices.push_back(glm::vec3(_center, 0.0f));
-			//	_vertices.push_back(glm::vec3(_center, 0.0f));
-			//	_vertices.push_back(glm::vec3(_stop, 0.0f));
+			//	_vertices.push_back(glm::vec3(_start, 0.0));
+			//	_vertices.push_back(glm::vec3(_center, 0.0));
+			//	_vertices.push_back(glm::vec3(_center, 0.0));
+			//	_vertices.push_back(glm::vec3(_stop, 0.0));
 			//}
 		}
 	}
@@ -496,7 +496,7 @@ void Arc::draw_anchors()
 
 void Arc::properties()
 {
-	auto format = [](glm::vec2 p) { char t[40]; sprintf_s(t, "%0.3f;%0.3f", p.x, p.y); return std::string(t); };
+	auto format = [](glm::dvec2 p) { char t[40]; sprintf_s(t, "%0.3f;%0.3f", p.x, p.y); return std::string(t); };
 
 	property_text(Lang::l("START"), format(_start));
 	property_text(Lang::l("END"), format(_stop));
@@ -516,7 +516,7 @@ void Arc::properties()
 	auto angle = glm::degrees(geometry::oriented_angle(_start, _stop, _center, _cw));
 	if (property_float(Lang::l("ANGLE"), "##ANGLE", angle))
 		modify([&] {
-			float sa = geometry::oriented_angle(_start, _center);
+			double sa = geometry::oriented_angle(_start, _center);
 			stop(geometry::position(sa + glm::radians(angle), _radius, _center));
 		});
 
@@ -546,7 +546,7 @@ std::string Arc::write()
 		WS(block());
 }
 
-void Arc::read(std::string value, float version)
+void Arc::read(std::string value, double version)
 {
 	auto data = stringex::split(value, ';');
 	if (data.size() == 11 || data.size() == 12)
@@ -555,12 +555,12 @@ void Arc::read(std::string value, float version)
 		_id = (unsigned int)std::stoi(data[1]);
 		parent(data[2]);
 		_name = data[3];
-		_start.x = std::stof(data[4]);
-		_start.y = std::stof(data[5]);
-		_center.x = std::stof(data[6]);
-		_center.y = std::stof(data[7]);
-		_stop.x = std::stof(data[8]);
-		_stop.y = std::stof(data[9]);
+		_start.x = std::stod(data[4]);
+		_start.y = std::stod(data[5]);
+		_center.x = std::stod(data[6]);
+		_center.y = std::stod(data[7]);
+		_stop.x = std::stod(data[8]);
+		_stop.y = std::stod(data[9]);
 		_cw = std::stoi(data[10]);
 		RS(_block, 11);
 

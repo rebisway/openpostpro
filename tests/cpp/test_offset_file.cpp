@@ -25,11 +25,11 @@ struct TestRenderer : Renderer
 	Buffer* create_buffer(std::vector<glm::vec3> vertices, std::vector<glm::vec3> normales = std::vector<glm::vec3>(), int usage = 0) override { return new Buffer(); }
 };
 
-static bool near(glm::vec2 a, glm::vec2 b) { return glm::distance(a, b) < 0.0005f; }
+static bool near(glm::dvec2 a, glm::dvec2 b) { return glm::distance(a, b) < 0.0005; }
 
 // the chain of shapes of the application (ModCad::look_for_siblings): the shapes are reversed in place.
 // `tolerance` is the distance under which two ends are the same point (1e-6 in the application)
-static std::vector<Shape*> look_for_siblings(Shape* s, const std::vector<Shape*>& everything, float tolerance)
+static std::vector<Shape*> look_for_siblings(Shape* s, const std::vector<Shape*>& everything, double tolerance)
 {
 	std::vector<Shape*> result;
 	result.push_back(s);
@@ -41,7 +41,7 @@ static std::vector<Shape*> look_for_siblings(Shape* s, const std::vector<Shape*>
 
 	if (shapes.size() > 0)
 	{
-		glm::vec2 left = s->first(), right = s->last();
+		glm::dvec2 left = s->first(), right = s->last();
 
 		std::vector<Shape*>::iterator it = shapes.begin();
 		while (it != shapes.end())
@@ -90,9 +90,9 @@ int main(int argc, char** argv)
 		std::puts("usage: test_offset_file <file.opp> [radius]");
 		return 2;
 	}
-	float radius = argc > 2 ? (float)std::atof(argv[2]) : 0.8f;
+	double radius = argc > 2 ? (double)std::atof(argv[2]) : 0.8;
 	const bool trace = std::getenv("OFFSET_TRACE") != nullptr;
-	const float tolerance = std::getenv("OFFSET_TOL") ? (float)std::atof(std::getenv("OFFSET_TOL")) : 0.01f;
+	const double tolerance = std::getenv("OFFSET_TOL") ? (double)std::atof(std::getenv("OFFSET_TOL")) : 0.01;
 
 	TestRenderer renderer;
 	Camera camera;
@@ -114,13 +114,13 @@ int main(int argc, char** argv)
 		if (text.rfind("103;", 0) == 0)
 		{
 			Line* l = new Line(&renderer);
-			l->read(text, 0.1f);
+			l->read(text, 0.1);
 			remaining.push_back(l);
 		}
 		else if (text.rfind("102;", 0) == 0)
 		{
 			Arc* a = new Arc(&renderer);
-			a->read(text, 0.1f);
+			a->read(text, 0.1);
 			remaining.push_back(a);
 		}
 	}
@@ -160,7 +160,7 @@ int main(int argc, char** argv)
 			c.add(chain.back()->last());	// the end of an open chain, as cad::to_curve does
 		contours++;
 
-		std::vector<glm::vec2> outline = c.coordinates();
+		std::vector<glm::dvec2> outline = c.coordinates();
 		all.push_back(c);
 
 		for (int cw = 0; cw < 2; cw++)
@@ -172,22 +172,22 @@ int main(int argc, char** argv)
 				work.cw(cw != 0);
 				auto result = work.offset(radius * side);
 				run++;
-				float worst = 0;
+				double worst = 0;
 				for (Curve& r : result)
-					for (glm::vec2 v : r.coordinates())
+					for (glm::dvec2 v : r.coordinates())
 					{
 						// the distance to the contour itself
-						float nearest = (std::numeric_limits<float>::max)();
+						double nearest = (std::numeric_limits<double>::max)();
 						for (size_t i = 0; i + 1 < outline.size(); i++)
 						{
-							glm::vec2 d = outline[i + 1] - outline[i];
-							float l2 = glm::dot(d, d);
-							float t = l2 < 1e-12f ? 0.0f : glm::clamp(glm::dot(v - outline[i], d) / l2, 0.0f, 1.0f);
+							glm::dvec2 d = outline[i + 1] - outline[i];
+							double l2 = glm::dot(d, d);
+							double t = l2 < 1e-12 ? 0.0 : glm::clamp(glm::dot(v - outline[i], d) / l2, 0.0, 1.0);
 							nearest = (glm::min)(nearest, glm::distance(v, outline[i] + d * t));
 						}
 						worst = (glm::max)(worst, nearest);
 					}
-				if (worst > radius * 1.5f)
+				if (worst > radius * 1.5)
 				{
 					bad++;
 					std::printf("  FAIL contour #%d (%zu shapes, first point %g,%g) cw %d side %d: %zu curves, %g from the contour (radius %g)\n",
@@ -233,22 +233,22 @@ int main(int argc, char** argv)
 				}
 			}
 
-			std::vector<glm::vec2> outline = c.coordinates();
-			float worst = 0;
+			std::vector<glm::dvec2> outline = c.coordinates();
+			double worst = 0;
 			for (Curve& r : o->coordinates())
-				for (glm::vec2 v : r.coordinates())
+				for (glm::dvec2 v : r.coordinates())
 				{
-					float nearest = (std::numeric_limits<float>::max)();
+					double nearest = (std::numeric_limits<double>::max)();
 					for (size_t i = 0; i + 1 < outline.size(); i++)
 					{
-						glm::vec2 d = outline[i + 1] - outline[i];
-						float l2 = glm::dot(d, d);
-						float t = l2 < 1e-12f ? 0.0f : glm::clamp(glm::dot(v - outline[i], d) / l2, 0.0f, 1.0f);
+						glm::dvec2 d = outline[i + 1] - outline[i];
+						double l2 = glm::dot(d, d);
+						double t = l2 < 1e-12 ? 0.0 : glm::clamp(glm::dot(v - outline[i], d) / l2, 0.0, 1.0);
 						nearest = (glm::min)(nearest, glm::distance(v, outline[i] + d * t));
 					}
 					worst = (glm::max)(worst, nearest);
 				}
-			if (worst > radius * 1.5f)
+			if (worst > radius * 1.5)
 			{
 				wrong++;
 				std::printf("  FAIL toolpath: contour level %d, %zu segments, first point %g,%g, interior %d: %g from the contour\n", c.level(), c.size(), c.front().point.x, c.front().point.y, interior, worst);

@@ -21,7 +21,7 @@
 #include <functional>
 #include <cfloat>
 
-#define PRECISION  5.0f
+#define PRECISION  5.0
 
 class Shape : public Graphic
 {
@@ -38,7 +38,7 @@ protected:
 
 public:
 	// global variable to store the max distance to the shape for is_over method
-	static float precision;
+	static double precision;
 
 	int tag();
 	void tag(int value);
@@ -57,8 +57,8 @@ public:
 	void over(bool value);
 
 	geometry::rectangle& bounds();
-	glm::vec2& topLeft();
-	glm::vec2& bottomRight();
+	glm::dvec2& topLeft();
+	glm::dvec2& bottomRight();
 
 	// constructor/destructor
 	Shape(Renderer* r) : Graphic(r) {}
@@ -67,35 +67,35 @@ public:
 
 	virtual void reverse() {}
 
-	virtual glm::vec2 first() { return glm::vec2(); }
-	virtual void first(glm::vec2 value) {}
-	virtual glm::vec2 last() { return glm::vec2(); }
-	virtual void last(glm::vec2 value) {}
+	virtual glm::dvec2 first() { return glm::dvec2(); }
+	virtual void first(glm::dvec2 value) {}
+	virtual glm::dvec2 last() { return glm::dvec2(); }
+	virtual void last(glm::dvec2 value) {}
 
 	// return anchor under ref_point
-	virtual Anchor* anchor(glm::vec2 point) { return nullptr; }
+	virtual Anchor* anchor(glm::dvec2 point) { return nullptr; }
 
 	// return anchor under ref_point
 	virtual std::vector<Anchor*> anchors() { return std::vector<Anchor*>(); }
 
 	// ref_point is over shape
-	virtual bool is_over(glm::vec2 point) { return false; }
+	virtual bool is_over(glm::dvec2 point) { return false; }
 
 	// distance from ref_point to the drawn outline of the shape, in drawing units (huge when there is nothing to hover)
-	virtual float distance(glm::vec2 point) { return FLT_MAX; }
+	virtual double distance(glm::dvec2 point) { return FLT_MAX; }
 
 	// distance from point to the segment p1 p2
-	static float segment_distance(glm::vec2 p1, glm::vec2 p2, glm::vec2 point);
-	// distance from point to the line made of `count` vertices (glm::vec2 or glm::vec3) from `first`
+	static double segment_distance(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 point);
+	// distance from point to the line made of `count` vertices (glm::dvec2 or glm::vec3) from `first`
 	template <typename V>
-	static float strip_distance(const std::vector<V>& v, size_t first, size_t count, glm::vec2 point)
+	static double strip_distance(const std::vector<V>& v, size_t first, size_t count, glm::dvec2 point)
 	{
 		if (count == 1 && first < v.size())
-			return glm::distance(glm::vec2(v[first]), point);
-		float d = FLT_MAX;
+			return glm::distance(glm::dvec2(v[first]), point);
+		double d = FLT_MAX;
 		for (size_t i = first + 1; i < first + count && i < v.size(); i++)
 		{
-			const float s = segment_distance(glm::vec2(v[i - 1]), glm::vec2(v[i]), point);
+			const double s = segment_distance(glm::dvec2(v[i - 1]), glm::dvec2(v[i]), point);
 			if (s < d)
 				d = s;
 		}
@@ -103,18 +103,18 @@ public:
 	}
 
 	// return magnets ref_point to test, include anchors but can have more
-	virtual std::vector<glm::vec2> magnets() { return std::vector<glm::vec2>(); }	
+	virtual std::vector<glm::dvec2> magnets() { return std::vector<glm::dvec2>(); }	
 
 	void modification(Anchor* value) { _modification_anchor = value; }
 	Anchor* modification() { return _modification_anchor; }
 
-	virtual void move(glm::vec2 point) {}
-	virtual bool point(glm::vec2 point) { return true; }
+	virtual void move(glm::dvec2 point) {}
+	virtual bool point(glm::dvec2 point) { return true; }
 	virtual void done(bool value) { _done = value; }
 	virtual bool done() { return _done; }
 
-	virtual Shape* symmetry(glm::vec2 p1, glm::vec2 p2) { return nullptr; }
-	virtual Shape* symmetry(glm::vec2 center) { return nullptr; }
+	virtual Shape* symmetry(glm::dvec2 p1, glm::dvec2 p2) { return nullptr; }
+	virtual Shape* symmetry(glm::dvec2 center) { return nullptr; }
 
 	// draw the properties window, the rows come from properties()
 	void ui() override { display_properties(); }

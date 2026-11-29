@@ -116,7 +116,7 @@ int main()
 		std::vector<DxfLoader::Placed> placed;
 		auto items = dxf.entities()->items();
 		// scaled by 2, turned by 90 degrees, base point (5, 5) to (50, 60): the point (0, 0) of the block goes to (50 + 10, 60 - 10)
-		DxfLoader::add_insert(dxf, items[0], &renderer, glm::mat4(1.0f), "PARTS", 0, placed);
+		DxfLoader::add_insert(dxf, items[0], &renderer, glm::mat4(1.0), "PARTS", 0, placed);
 		CHECK(placed.size() == 2, "line and circle");
 		if (placed.size() == 2)
 		{
@@ -136,7 +136,7 @@ int main()
 
 		// a block in a block: two plates, the second one 100 further
 		placed.clear();
-		DxfLoader::add_insert(dxf, items[1], &renderer, glm::mat4(1.0f), "PARTS", 0, placed);
+		DxfLoader::add_insert(dxf, items[1], &renderer, glm::mat4(1.0), "PARTS", 0, placed);
 		CHECK(placed.size() == 4, "two plates of two shapes");
 		if (placed.size() == 4)
 		{
@@ -145,7 +145,7 @@ int main()
 		}
 
 		placed.clear();
-		DxfLoader::add_insert(dxf, items[2], &renderer, glm::mat4(1.0f), "PARTS", 0, placed);
+		DxfLoader::add_insert(dxf, items[2], &renderer, glm::mat4(1.0), "PARTS", 0, placed);
 		CHECK(placed.empty(), "a block which does not exist gives nothing");
 	}
 
@@ -158,8 +158,8 @@ int main()
 		{
 			auto points = ((Polyline*)degree1[0])->points();
 			CHECK(points.size() > 3, "points");
-			CHECK_NEAR(glm::distance(points.front(), glm::vec2(0, 0)), 0, 1e-3, "starts on the first control point");
-			CHECK_NEAR(glm::distance(points.back(), glm::vec2(10, 10)), 0, 1e-3, "ends on the last control point");
+			CHECK_NEAR(glm::distance(points.front(), glm::dvec2(0, 0)), 0, 1e-3, "starts on the first control point");
+			CHECK_NEAR(glm::distance(points.back(), glm::dvec2(10, 10)), 0, 1e-3, "ends on the last control point");
 		}
 
 		auto cubic = DxfLoader::add_spline(items[4], &renderer);
@@ -167,13 +167,13 @@ int main()
 		if (cubic.size() == 1)
 		{
 			auto points = ((Polyline*)cubic[0])->points();
-			CHECK_NEAR(glm::distance(points.front(), glm::vec2(0, 0)), 0, 1e-3, "starts on the first control point");
-			CHECK_NEAR(glm::distance(points.back(), glm::vec2(30, 0)), 0, 1e-3, "ends on the last control point");
+			CHECK_NEAR(glm::distance(points.front(), glm::dvec2(0, 0)), 0, 1e-3, "starts on the first control point");
+			CHECK_NEAR(glm::distance(points.back(), glm::dvec2(30, 0)), 0, 1e-3, "ends on the last control point");
 			// the middle of a Bezier cubic: (P0 + 3 P1 + 3 P2 + P3) / 8 = (7.5 * ... ) = (0 + 30 + 60 + 30) / 8 = 15 in x, (0 + 60 + 60 + 0) / 8 = 15 in y
-			float best = 1e9f;
+			double best = 1e9;
 			for (auto& p : points)
-				best = std::min(best, glm::distance(p, glm::vec2(15, 15)));
-			CHECK(best < 0.3f, "the curve goes through the middle point of the Bezier");
+				best = std::min(best, glm::distance(p, glm::dvec2(15, 15)));
+			CHECK(best < 0.3, "the curve goes through the middle point of the Bezier");
 		}
 
 		auto circle = DxfLoader::add_spline(items[5], &renderer);
@@ -183,10 +183,10 @@ int main()
 			auto points = ((Polyline*)circle[0])->points();
 			bool on_circle = true;
 			for (auto& p : points)
-				on_circle = on_circle && std::fabs(glm::length(p) - 10.0f) < 0.01f;
+				on_circle = on_circle && std::fabs(glm::length(p) - 10.0) < 0.01;
 			// a quarter of a circle of radius 10 around the origin, from (10, 0) to (0, 10)
 			CHECK(on_circle, "the points of the rational spline are on the circle");
-			CHECK_NEAR(glm::distance(points.back(), glm::vec2(0, 10)), 0, 1e-3, "ends at (0, 10)");
+			CHECK_NEAR(glm::distance(points.back(), glm::dvec2(0, 10)), 0, 1e-3, "ends at (0, 10)");
 		}
 
 		auto fit = DxfLoader::add_spline(items[6], &renderer);
@@ -228,7 +228,7 @@ int main()
 							if (e->type() == "INSERT")
 							{
 								std::vector<DxfLoader::Placed> placed;
-								DxfLoader::add_insert(file, e, &renderer, glm::mat4(1.0f), "0", 0, placed);
+								DxfLoader::add_insert(file, e, &renderer, glm::mat4(1.0), "0", 0, placed);
 								inserts++;
 								shapes += (int)placed.size();
 							}

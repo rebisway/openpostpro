@@ -38,10 +38,10 @@ Anchor::~Anchor()
 	delete _triangles;
 }
 
-bool Anchor::is_over(glm::vec2 point)
+bool Anchor::is_over(glm::dvec2 point)
 {
-	auto tl = glm::vec2(_point.x - ANCHOR_SIZE / _scale, _point.y + ANCHOR_SIZE / _scale);
-	auto br = glm::vec2(_point.x + ANCHOR_SIZE / _scale, _point.y - ANCHOR_SIZE / _scale);
+	auto tl = glm::dvec2(_point.x - ANCHOR_SIZE / _scale, _point.y + ANCHOR_SIZE / _scale);
+	auto br = glm::dvec2(_point.x + ANCHOR_SIZE / _scale, _point.y - ANCHOR_SIZE / _scale);
 	return _is_over = geometry::rectangle_contains(
 		tl,
 		br,
@@ -52,21 +52,21 @@ bool Anchor::is_over(glm::vec2 point)
 void Anchor::update()
 {
 	std::vector<glm::vec3> vertices{
-		glm::vec3(_point.x - ANCHOR_SIZE / _scale, _point.y - ANCHOR_SIZE / _scale, 0.0f),
-		glm::vec3(_point.x - ANCHOR_SIZE / _scale, _point.y + ANCHOR_SIZE / _scale, 0.0f),
-		glm::vec3(_point.x + ANCHOR_SIZE / _scale, _point.y - ANCHOR_SIZE / _scale, 0.0f),
-		glm::vec3(_point.x + ANCHOR_SIZE / _scale, _point.y + ANCHOR_SIZE / _scale, 0.0f),
-		glm::vec3(_point.x - (ANCHOR_SIZE + 2) / _scale, _point.y - (ANCHOR_SIZE + 2) / _scale, 0.0f),
-		glm::vec3(_point.x - (ANCHOR_SIZE + 2) / _scale, _point.y + (ANCHOR_SIZE + 2) / _scale, 0.0f),
-		glm::vec3(_point.x + (ANCHOR_SIZE + 2) / _scale, _point.y - (ANCHOR_SIZE + 2) / _scale, 0.0f),
-		glm::vec3(_point.x + (ANCHOR_SIZE + 2) / _scale, _point.y + (ANCHOR_SIZE + 2) / _scale, 0.0f)
+		glm::vec3(_point.x - ANCHOR_SIZE / _scale, _point.y - ANCHOR_SIZE / _scale, 0.0),
+		glm::vec3(_point.x - ANCHOR_SIZE / _scale, _point.y + ANCHOR_SIZE / _scale, 0.0),
+		glm::vec3(_point.x + ANCHOR_SIZE / _scale, _point.y - ANCHOR_SIZE / _scale, 0.0),
+		glm::vec3(_point.x + ANCHOR_SIZE / _scale, _point.y + ANCHOR_SIZE / _scale, 0.0),
+		glm::vec3(_point.x - (ANCHOR_SIZE + 2) / _scale, _point.y - (ANCHOR_SIZE + 2) / _scale, 0.0),
+		glm::vec3(_point.x - (ANCHOR_SIZE + 2) / _scale, _point.y + (ANCHOR_SIZE + 2) / _scale, 0.0),
+		glm::vec3(_point.x + (ANCHOR_SIZE + 2) / _scale, _point.y - (ANCHOR_SIZE + 2) / _scale, 0.0),
+		glm::vec3(_point.x + (ANCHOR_SIZE + 2) / _scale, _point.y + (ANCHOR_SIZE + 2) / _scale, 0.0)
 	};
 	_triangles->flush(vertices);
 }
 
 void Anchor::draw()
 {
-	float scale = _render->camera()->scale();
+	double scale = _render->camera()->scale();
 	if (scale != _scale)
 	{
 		_scale = scale;

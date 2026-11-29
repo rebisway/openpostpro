@@ -28,14 +28,14 @@
 #include <ftree.h>
 
 
-Segment::Segment(glm::vec2 point, int tag)
+Segment::Segment(glm::dvec2 point, int tag)
 {
 	this->point = point;
 	this->type = SegmentType::Line;
 	this->tag = tag;
 }
 
-Segment::Segment(glm::vec2 point, glm::vec2 center, float radius, bool cw, SegmentType type, int tag, bool excluded)
+Segment::Segment(glm::dvec2 point, glm::dvec2 center, double radius, bool cw, SegmentType type, int tag, bool excluded)
 {
 	this->point = point;
 	this->center = center;
@@ -45,11 +45,11 @@ Segment::Segment(glm::vec2 point, glm::vec2 center, float radius, bool cw, Segme
 	this->tag = tag;
 	this->excluded = excluded;
 #ifdef _DEBUG
-	this->perimeter = glm::two_pi<float>() * radius;
+	this->perimeter = glm::two_pi<double>() * radius;
 #endif
 }
 
-int Segment::intersect(glm::vec2 dst1, const Segment& s2, glm::vec2 dst2, glm::vec2 result[2]) const
+int Segment::intersect(glm::dvec2 dst1, const Segment& s2, glm::dvec2 dst2, glm::dvec2 result[2]) const
 {
 	const Segment& s1 = *this;
 
@@ -92,12 +92,12 @@ int Segment::intersect(glm::vec2 dst1, const Segment& s2, glm::vec2 dst2, glm::v
 	return 0;
 }
 
-glm::vec2 Segment::coordinates_at(float length, glm::vec2 dst)
+glm::dvec2 Segment::coordinates_at(double length, glm::dvec2 dst)
 {
 	if (length == 0)
 		return point;
 
-	float a = 0, a1 = 0;
+	double a = 0, a1 = 0;
 
 	switch (type)
 	{
@@ -112,13 +112,13 @@ glm::vec2 Segment::coordinates_at(float length, glm::vec2 dst)
 			a = geometry::oriented_angle(a1 - a);
 		else
 			a = geometry::oriented_angle(a1 + a);
-		return glm::vec2(glm::cos(a), glm::sin(a)) * radius + center;
+		return glm::dvec2(glm::cos(a), glm::sin(a)) * radius + center;
 	}
 
-	return glm::vec2();
+	return glm::dvec2();
 }
 
-std::vector<Segment> Segment::split_at(float length, glm::vec2 dst)
+std::vector<Segment> Segment::split_at(double length, glm::dvec2 dst)
 {
 	std::vector<Segment> result;
 	switch (type)
@@ -227,18 +227,18 @@ geometry::rectangle& Curve::bounds()
 		if ((*this)[0].type == SegmentType::Circle )
 		{
 			Segment s = (*this)[0];
-			s.bounds.top_left = glm::vec2(s.center.x - s.radius, s.center.y + s.radius);
-			s.bounds.bottom_right = glm::vec2(s.center.x + s.radius, s.center.y - s.radius);
+			s.bounds.top_left = glm::dvec2(s.center.x - s.radius, s.center.y + s.radius);
+			s.bounds.bottom_right = glm::dvec2(s.center.x + s.radius, s.center.y - s.radius);
 
 			_bounds.top_left = s.bounds.top_left;
 			_bounds.bottom_right = s.bounds.bottom_right;
 		}
 		else
 		{
-			_bounds.top_left.x = std::numeric_limits<float>::max();
-			_bounds.top_left.y = -std::numeric_limits<float>::max();
-			_bounds.bottom_right.x = -std::numeric_limits<float>::max();
-			_bounds.bottom_right.y = std::numeric_limits<float>::max();
+			_bounds.top_left.x = std::numeric_limits<double>::max();
+			_bounds.top_left.y = -std::numeric_limits<double>::max();
+			_bounds.bottom_right.x = -std::numeric_limits<double>::max();
+			_bounds.bottom_right.y = std::numeric_limits<double>::max();
 
 
 			for (int i = 0; i < size(); i++)
@@ -257,8 +257,8 @@ geometry::rectangle& Curve::bounds()
 				{
 					if (s1.point == s2.point) // same as circle
 					{
-						s1.bounds.top_left = glm::vec2(s1.center.x - s1.radius, s1.center.y + s1.radius);
-						s1.bounds.bottom_right = glm::vec2(s1.center.x + s1.radius, s1.center.y - s1.radius);
+						s1.bounds.top_left = glm::dvec2(s1.center.x - s1.radius, s1.center.y + s1.radius);
+						s1.bounds.bottom_right = glm::dvec2(s1.center.x + s1.radius, s1.center.y - s1.radius);
 
 						_bounds.top_left = s1.bounds.top_left;
 						_bounds.bottom_right = s1.bounds.bottom_right;
@@ -299,38 +299,38 @@ void Curve::reset_bounds()
 	_cw = -1;
 }
 
-void Curve::add(glm::vec2 point)
+void Curve::add(glm::dvec2 point)
 {
 	push_back(Segment(point));
 	back().index = (int)size() - 1;
-	_length = _area = -1.0f;
+	_length = _area = -1.0;
 	_cw = -1;
 }
 
-void Curve::add(glm::vec2 point, glm::vec2 center, float radius, bool cw)
+void Curve::add(glm::dvec2 point, glm::dvec2 center, double radius, bool cw)
 {
 	push_back(Segment(point, center, radius, cw, SegmentType::Arc));
 	back().index = (int)size() - 1;
-	_length = _area = -1.0f;
+	_length = _area = -1.0;
 	_cw = -1;
 }
 
-void Curve::add(glm::vec2 center, float radius, bool cw)
+void Curve::add(glm::dvec2 center, double radius, bool cw)
 {
-	glm::vec2 point = geometry::position(0, radius) + center;
+	glm::dvec2 point = geometry::position(0, radius) + center;
 	push_back(Segment(point, center, radius, cw, SegmentType::Circle));
 	back().index = (int)size() - 1;
 	push_back(Segment(point));
 	back().index = (int)size() - 1;
-	_length = _area = -1.0f;
+	_length = _area = -1.0;
 	_cw = -1;
 }
 
-void Curve::add(SegmentType type, glm::vec2 point, glm::vec2 center, float radius, bool cw)
+void Curve::add(SegmentType type, glm::dvec2 point, glm::dvec2 center, double radius, bool cw)
 {
 	push_back(Segment(point, center, radius, cw, type));
 	back().index = (int)size() - 1;
-	_length = _area = -1.0f;
+	_length = _area = -1.0;
 	_cw = -1;
 }
 
@@ -339,18 +339,18 @@ void Curve::add(Segment& s)
 	add(s.type, s.point, s.center, s.radius, s.cw);
 }
 
-glm::vec2 Curve::first()
+glm::dvec2 Curve::first()
 {
 	if (size() > 0)
 		return (*this)[0].point;
-	return glm::vec2();
+	return glm::dvec2();
 }
 
-glm::vec2 Curve::last()
+glm::dvec2 Curve::last()
 {
 	if (size() > 1)
 		return (*this).back().point;
-	return glm::vec2();
+	return glm::dvec2();
 }
 
 void Curve::reverse()
@@ -388,7 +388,7 @@ void Curve::reverse()
 			(*this)[i].radius = (*this)[i + 1].radius;
 			(*this)[i].cw = !(*this)[i + 1].cw;
 #ifdef _DEBUG
-			(*this)[i].perimeter = (*this)[i + 1].radius * glm::two_pi<float>();
+			(*this)[i].perimeter = (*this)[i + 1].radius * glm::two_pi<double>();
 #endif
 		}
 		(*this)[size() - 1].type = s.type;
@@ -429,7 +429,7 @@ bool Curve::cw()
 			if ((*this)[0].type == SegmentType::Line)
 			{
 				auto angle = geometry::angle((*this)[1].point, (*this)[0].point);
-				_cw = angle < glm::pi<float>() && angle >= 0;
+				_cw = angle < glm::pi<double>() && angle >= 0;
 			}
 			else
 				_cw = (*this)[0].cw;
@@ -454,14 +454,14 @@ void Curve::cw(bool direction)
 		reverse();
 }
 
-float Curve::length()
+double Curve::length()
 {
 	if (_length != -1)
 		return _length;
 
 	std::vector<Segment>::iterator from = begin();
 	std::vector<Segment>::iterator it = begin() + 1;
-	float angle = 0;
+	double angle = 0;
 
 	_length = 0;
 
@@ -474,7 +474,7 @@ float Curve::length()
 			_length += (*from).length; // geometry::distance((*it).ref_point, from.ref_point);
 			break;
 		case SegmentType::Circle:
-			(*from).length = _length = (*from).radius * glm::two_pi<float>();
+			(*from).length = _length = (*from).radius * glm::two_pi<double>();
 			break;
 		case SegmentType::Arc:
 			angle = geometry::oriented_angle((*from).point, (*it).point, (*from).center, (*from).cw);
@@ -510,7 +510,7 @@ float Curve::length()
 	return _length;
 }
 
-float Curve::area()
+double Curve::area()
 {
 	if (_area == -1) {
 
@@ -519,7 +519,7 @@ float Curve::area()
 
 		if (size() == 1 && (*this)[0].type == SegmentType::Circle)
 		{
-			float full = glm::pi<float>() * (*this)[0].radius * (*this)[0].radius;
+			double full = glm::pi<double>() * (*this)[0].radius * (*this)[0].radius;
 			return _area = (*this)[0].cw ? -full : full;
 		}
 
@@ -531,7 +531,7 @@ float Curve::area()
 		for (size_t i = 0; i < count; i++)
 		{
 			const Segment& from = (*this)[i];
-			const glm::vec2 p = from.point, q = (i + 1 < size()) ? (*this)[i + 1].point : front().point;
+			const glm::dvec2 p = from.point, q = (i + 1 < size()) ? (*this)[i + 1].point : front().point;
 			sum += (double)p.x * q.y - (double)q.x * p.y;
 
 			if (from.type == SegmentType::Line)
@@ -553,18 +553,18 @@ float Curve::area()
 			extra += from.cw ? -seg : seg;
 		}
 
-		_area = (float)(sum / 2 + extra);
+		_area = (double)(sum / 2 + extra);
 	}
 	return _area;
 }
 
 
-float Curve::limited_area()
+double Curve::limited_area()
 {
 	if (size() == 1 && (*this)[0].type == SegmentType::Circle)
-		return _area = (*this)[0].radius * glm::two_pi<float>();
+		return _area = (*this)[0].radius * glm::two_pi<double>();
 
-	// shoelace in double and relative to the first point: in float, a small curve far from the origin loses its sign
+	// shoelace in double and relative to the first point: in double, a small curve far from the origin loses its sign
 	const glm::dvec2 o = front().point;
 	double area = 0;
 	glm::dvec2 f(0, 0);
@@ -575,10 +575,10 @@ float Curve::limited_area()
 		f = p;
 	}
 	// the closing edge goes back to the origin of this frame: its term is zero
-	return (float)area;
+	return (double)area;
 }
 
-bool Curve::inside(glm::vec2 p)
+bool Curve::inside(glm::dvec2 p)
 {
 	if (size() == 2)
 	{
@@ -593,9 +593,9 @@ bool Curve::inside(glm::vec2 p)
 		}
 	}
 
-	std::vector<glm::vec2> points;
+	std::vector<glm::dvec2> points;
 	auto it = begin();
-	glm::vec2 dst = (*it).point;
+	glm::dvec2 dst = (*it).point;
 
 	while (it != end())
 	{
@@ -628,7 +628,7 @@ bool Curve::inside(glm::vec2 p)
 	//}
 
 	int count = (int)(points.front() == points.back() ? points.size() - 1 : points.size());
-	glm::vec2 p1 = points.front(), p2;
+	glm::dvec2 p1 = points.front(), p2;
 
 	for (int i = 1; i <= count; i++) {
 		// Get the next ref_point in the polygon
@@ -683,14 +683,14 @@ bool Curve::inside(Curve& b)
 		for (size_t i1 = 0; i1 < size(); i1++)
 		{
 			const Segment& s1 = (*this)[i1];
-			const glm::vec2 dst1 = (i1 == size() - 1) ? front().point : (*this)[i1 + 1].point;
+			const glm::dvec2 dst1 = (i1 == size() - 1) ? front().point : (*this)[i1 + 1].point;
 			b.search_indices(s1.bounds, candidates);
 
 			for (int j : candidates)
 			{
-				const glm::vec2 dst2 = (j == (int)b.size() - 1) ? b.front().point : b[j + 1].point;
+				const glm::dvec2 dst2 = (j == (int)b.size() - 1) ? b.front().point : b[j + 1].point;
 
-				glm::vec2 result[2];
+				glm::dvec2 result[2];
 				if (s1.intersect(dst1, b[j], dst2, result) > 0)
 					return false;
 			}
@@ -715,14 +715,14 @@ bool Curve::outside(Curve& b)
 		for (size_t i1 = 0; i1 < size(); i1++)
 		{
 			const Segment& s1 = (*this)[i1];
-			const glm::vec2 dst1 = (i1 == size() - 1) ? front().point : (*this)[i1 + 1].point;
+			const glm::dvec2 dst1 = (i1 == size() - 1) ? front().point : (*this)[i1 + 1].point;
 			b.search_indices(s1.bounds, candidates);
 
 			for (int j : candidates)
 			{
-				const glm::vec2 dst2 = (j == (int)b.size() - 1) ? b.front().point : b[j + 1].point;
+				const glm::dvec2 dst2 = (j == (int)b.size() - 1) ? b.front().point : b[j + 1].point;
 
-				glm::vec2 result[2];
+				glm::dvec2 result[2];
 				if (s1.intersect(dst1, b[j], dst2, result) > 0)
 					return false;
 			}
@@ -743,14 +743,14 @@ bool Curve::intersect(Curve& b)
 	for (size_t i1 = 0; i1 < size(); i1++)
 	{
 		const Segment& s1 = (*this)[i1];
-		const glm::vec2 dst1 = (i1 == size() - 1) ? front().point : (*this)[i1 + 1].point;
+		const glm::dvec2 dst1 = (i1 == size() - 1) ? front().point : (*this)[i1 + 1].point;
 		b.search_indices(s1.bounds, candidates);
 
 		for (int j : candidates)
 		{
-			const glm::vec2 dst2 = (j == (int)b.size() - 1) ? b.front().point : b[j + 1].point;
+			const glm::dvec2 dst2 = (j == (int)b.size() - 1) ? b.front().point : b[j + 1].point;
 
-			glm::vec2 result[2];
+			glm::dvec2 result[2];
 			if (s1.intersect(dst1, b[j], dst2, result) > 0)
 				return true;
 		}
@@ -759,14 +759,14 @@ bool Curve::intersect(Curve& b)
 	return false;
 }
 
-std::vector<glm::vec2> Curve::coordinates()
+std::vector<glm::dvec2> Curve::coordinates()
 {
 	if (size() == 2 && (*this)[0].type == SegmentType::Circle)
 	{
 		return geometry::circle((*this)[0].radius, (*this)[0].center);
 	}
 
-	std::vector<glm::vec2> points;
+	std::vector<glm::dvec2> points;
 	Segment from = front();
 	auto it = begin() + 1;
 
@@ -778,7 +778,7 @@ std::vector<glm::vec2> Curve::coordinates()
 		}
 		else
 		{
-			auto arc = geometry::arc(from.point, from.center, (*it).point, from.cw, 0.25f);
+			auto arc = geometry::arc(from.point, from.center, (*it).point, from.cw, 0.25);
 			points.insert(points.end(), arc.begin(), arc.end() - 1);
 		}
 		from = (*it);
@@ -789,7 +789,7 @@ std::vector<glm::vec2> Curve::coordinates()
 	return points;
 }
 
-void Curve::scale(float factor)
+void Curve::scale(double factor)
 {
 	for (Segment& s : *this)
 	{
@@ -838,13 +838,13 @@ void Curve::remove_spikes()
 			if (s1.type != SegmentType::Line || s2.type != SegmentType::Line)
 				continue;
 
-			glm::vec2 a = s2.point - s1.point, b = (*this)[l].point - s2.point;
-			float la = glm::length(a), lb = glm::length(b);
+			glm::dvec2 a = s2.point - s1.point, b = (*this)[l].point - s2.point;
+			double la = glm::length(a), lb = glm::length(b);
 			if (la == 0 || lb == 0)
 				continue;
 
 			// the second segment goes back along the first one, within less than a degree
-			if (glm::dot(a, b) / (la * lb) < -0.9999f)
+			if (glm::dot(a, b) / (la * lb) < -0.9999)
 			{
 				s1.excluded = s1.excluded || s2.excluded;
 				erase(begin() + k);
@@ -879,8 +879,8 @@ static void connect_reversed_arcs(Curve& c)
 		if (s.type != SegmentType::Arc)
 			continue;
 
-		glm::vec2 dst = i + 1 == c.size() ? c[0].point : c[i + 1].point;
-		if (glm::distance(s.point, dst) > 0.05f)
+		glm::dvec2 dst = i + 1 == c.size() ? c[0].point : c[i + 1].point;
+		if (glm::distance(s.point, dst) > 0.05)
 			continue;
 
 		double a0 = std::atan2((double)s.point.y - s.center.y, (double)s.point.x - s.center.x);
@@ -909,7 +909,7 @@ static void connect_reversed_arcs(Curve& c)
 			if (remove[i])
 			{
 				c[i].type = SegmentType::Line;
-				c[i].center = glm::vec2();
+				c[i].center = glm::dvec2();
 				c[i].radius = 0;
 			}
 		c.reset_bounds();
@@ -918,7 +918,7 @@ static void connect_reversed_arcs(Curve& c)
 
 // An arc whose two ends are the same point (to the precision of the calculation) is a tiny arc, or a whole circle when the order of the two points is the wrong one
 // by the width of a hair. After a trim, the second case is a ghost: it would draw the whole circle of the arc. Such an arc is removed.
-int Curve::remove_reversed_arcs(float tolerance)
+int Curve::remove_reversed_arcs(double tolerance)
 {
 	bool closed_curve = size() > 2 && front().point == back().point;
 	if (closed_curve)
@@ -934,12 +934,12 @@ int Curve::remove_reversed_arcs(float tolerance)
 			Segment& s = (*this)[i];
 			if (s.type != SegmentType::Arc)
 				continue;
-			const glm::vec2 stop = (*this)[(i + 1) % size()].point;
+			const glm::dvec2 stop = (*this)[(i + 1) % size()].point;
 			// (an arc of the offset which is shorter than the trim, the trim moves its two ends past each other: it comes back the long way round,
 			// as a circle nearly closed whose ends are close compared to its radius)
-			const float chord = geometry::distance(s.point, stop);
-			const float span = geometry::oriented_angle(s.point, stop, s.center, s.cw);
-			if (span > glm::pi<float>() && (chord < tolerance || (span > 1.5f * glm::pi<float>() && chord < 0.05f * s.radius)))
+			const double chord = geometry::distance(s.point, stop);
+			const double span = geometry::oriented_angle(s.point, stop, s.center, s.cw);
+			if (span > glm::pi<double>() && (chord < tolerance || (span > 1.5 * glm::pi<double>() && chord < 0.05 * s.radius)))
 			{
 				erase(begin() + i);
 				removed++;
@@ -956,17 +956,17 @@ int Curve::remove_reversed_arcs(float tolerance)
 	return removed;
 }
 
-float Curve::working_scale(float size, float reference, float extent)
+double Curve::working_scale(double size, double reference, double extent)
 {
 	if (size <= 0 || size >= reference)
-		return 1.0f;
-	float factor = reference / size;
+		return 1.0;
+	double factor = reference / size;
 	if (extent > 0)
-		factor = (std::min)(factor, (std::max)(1.0f, 20000.0f / extent));
+		factor = (std::min)(factor, (std::max)(1.0, 20000.0 / extent));
 	return factor;
 }
 
-void Curve::normalize(glm::vec2 origin, float factor)
+void Curve::normalize(glm::dvec2 origin, double factor)
 {
 	for (Segment& s : *this)
 	{
@@ -975,10 +975,10 @@ void Curve::normalize(glm::vec2 origin, float factor)
 		s.radius *= factor;
 	}
 	reset_bounds();
-	_area = -1.0f;
+	_area = -1.0;
 }
 
-void Curve::restore(glm::vec2 origin, float factor)
+void Curve::restore(glm::dvec2 origin, double factor)
 {
 	for (Segment& s : *this)
 	{
@@ -987,17 +987,17 @@ void Curve::restore(glm::vec2 origin, float factor)
 		s.radius /= factor;
 	}
 	reset_bounds();
-	_area = -1.0f;
+	_area = -1.0;
 }
 
-std::vector<Curve> Curve::offset(float o, float max, bool cut, bool close_pieces)
+std::vector<Curve> Curve::offset(double o, double max, bool cut, bool close_pieces)
 {
 	if (size() == 0)
 		return offset_here(o, max, cut, close_pieces);
 	geometry::rectangle& box = bounds();
-	const glm::vec2 origin = (box.top_left + box.bottom_right) * 0.5f;
-	const float factor = working_scale(glm::abs(o), offset_reference, (std::max)(box.width(), box.height()) * 0.5f);
-	if (factor <= 1.0f && !is_far(origin))
+	const glm::dvec2 origin = (box.top_left + box.bottom_right) * 0.5;
+	const double factor = working_scale(glm::abs(o), offset_reference, (std::max)(box.width(), box.height()) * 0.5);
+	if (factor <= 1.0 && !is_far(origin))
 		return offset_here(o, max, cut, close_pieces);
 
 	Curve work = *this;
@@ -1008,12 +1008,12 @@ std::vector<Curve> Curve::offset(float o, float max, bool cut, bool close_pieces
 	return result;
 }
 
-std::vector<Curve> Curve::offset_here(float o, float max, bool cut, bool close_pieces)
+std::vector<Curve> Curve::offset_here(double o, double max, bool cut, bool close_pieces)
 {
 	bool outside = o > 0;
 	std::vector<Curve> result;
 
-	//float factor = glm::abs(o) < 1 ? 1 / glm::abs(o) : 1;
+	//double factor = glm::abs(o) < 1 ? 1 / glm::abs(o) : 1;
 	//if (factor != 1)
 	//{
 	//	scale(factor);
@@ -1029,7 +1029,7 @@ std::vector<Curve> Curve::offset_here(float o, float max, bool cut, bool close_p
 
 	auto trimmed = trim(segments, o);
 
-	trimmed.remove_reversed_arcs(glm::abs(o) * 0.01f);
+	trimmed.remove_reversed_arcs(glm::abs(o) * 0.01);
 	trimmed.remove_spikes();
 
 	// the direction of the original curve tells which side of the raw offset curve is the valid one
@@ -1089,7 +1089,7 @@ std::vector<Curve> Curve::offset_here(float o, float max, bool cut, bool close_p
 						{
 							if (piece.closed())
 								closed_parts.push_back(piece);
-							else if (geometry::distance(piece.front().point, piece.back().point) <= 2.2f * glm::abs(o))
+							else if (geometry::distance(piece.front().point, piece.back().point) <= 2.2 * glm::abs(o))
 							{
 								piece.close();
 								piece.reset_bounds();
@@ -1110,8 +1110,8 @@ std::vector<Curve> Curve::offset_here(float o, float max, bool cut, bool close_p
 							bool back = false;
 							while (!back)
 							{
-								const glm::vec2 end = loop.back().point;
-								float nearest = 2.2f * glm::abs(o);
+								const glm::dvec2 end = loop.back().point;
+								double nearest = 2.2 * glm::abs(o);
 								size_t next = open_parts.size();
 								for (size_t k = 0; k < open_parts.size(); k++)
 									if (!used[k] && geometry::distance(end, open_parts[k].front().point) <= nearest)
@@ -1119,7 +1119,7 @@ std::vector<Curve> Curve::offset_here(float o, float max, bool cut, bool close_p
 										nearest = geometry::distance(end, open_parts[k].front().point);
 										next = k;
 									}
-								if (geometry::distance(end, loop.front().point) <= (next < open_parts.size() ? nearest : 2.2f * glm::abs(o)))
+								if (geometry::distance(end, loop.front().point) <= (next < open_parts.size() ? nearest : 2.2 * glm::abs(o)))
 									back = true;
 								else if (next < open_parts.size())
 								{
@@ -1159,7 +1159,7 @@ std::vector<Curve> Curve::offset_here(float o, float max, bool cut, bool close_p
 	return result;
 }
 
-int Curve::simplify(float tolerance)
+int Curve::simplify(double tolerance)
 {
 	if (size() < 3 || tolerance <= 0)
 		return 0;
@@ -1175,16 +1175,16 @@ int Curve::simplify(float tolerance)
 	{
 		if (b <= a + 1)
 			return;
-		const glm::vec2 pa = (*this)[a].point, pb = (*this)[b].point;
-		float worst = -1;
+		const glm::dvec2 pa = (*this)[a].point, pb = (*this)[b].point;
+		double worst = -1;
 		int at = -1;
 		for (int k = a + 1; k < b; k++)
 		{
-			const glm::vec2 p = (*this)[k].point;
-			glm::vec2 e = pb - pa;
-			float l2 = glm::dot(e, e);
-			float t = l2 < 1e-12f ? 0.0f : glm::clamp(glm::dot(p - pa, e) / l2, 0.0f, 1.0f);
-			float d = glm::distance(p, pa + e * t);
+			const glm::dvec2 p = (*this)[k].point;
+			glm::dvec2 e = pb - pa;
+			double l2 = glm::dot(e, e);
+			double t = l2 < 1e-12 ? 0.0 : glm::clamp(glm::dot(p - pa, e) / l2, 0.0, 1.0);
+			double d = glm::distance(p, pa + e * t);
 			if (d > worst)
 			{
 				worst = d;
@@ -1234,18 +1234,18 @@ int Curve::simplify(float tolerance)
 	return removed;
 }
 
-void Curve::middle(glm::vec2& position, float& angle)
+void Curve::middle(glm::dvec2& position, double& angle)
 {
 	if (this->size() > 1)
 	{
 		if ((*this)[0].type == SegmentType::Circle)
 		{
-			position = (*this)[0].center + glm::vec2(-(*this)[0].radius, 0);
-			angle = geometry::oriented_angle((*this)[0].cw ? glm::half_pi<float>() : -glm::half_pi<float>());
+			position = (*this)[0].center + glm::dvec2(-(*this)[0].radius, 0);
+			angle = geometry::oriented_angle((*this)[0].cw ? glm::half_pi<double>() : -glm::half_pi<double>());
 		}
 		else
 		{
-			float pos = length() / 2, len = 0;
+			double pos = length() / 2, len = 0;
 
 			auto from = (*this).begin();
 			auto to = from + 1;
@@ -1268,11 +1268,11 @@ void Curve::middle(glm::vec2& position, float& angle)
 				}
 				else // arc
 				{
-					float a_r = rest / (*from).radius;
-					float a_s = geometry::oriented_angle((*from).point, (*from).center);
-					float a_d = geometry::oriented_angle((*from).cw ? a_s - a_r : a_s + a_r);
+					double a_r = rest / (*from).radius;
+					double a_s = geometry::oriented_angle((*from).point, (*from).center);
+					double a_d = geometry::oriented_angle((*from).cw ? a_s - a_r : a_s + a_r);
 
-					angle = geometry::oriented_angle((*from).cw ? a_d - glm::half_pi<float>(): a_d + glm::half_pi<float>());
+					angle = geometry::oriented_angle((*from).cw ? a_d - glm::half_pi<double>(): a_d + glm::half_pi<double>());
 					position.x = glm::cos(a_d) * (*from).radius + (*from).center.x;
 					position.y = glm::sin(a_d) * (*from).radius + (*from).center.y;
 				}
@@ -1281,14 +1281,14 @@ void Curve::middle(glm::vec2& position, float& angle)
 	}
 }
 
-void Curve::reduce(float max)
+void Curve::reduce(double max)
 {
 	length();
 
 	auto it = begin();
 	auto from = it;
 	auto to = it;
-	float len = (*from).length;
+	double len = (*from).length;
 
 	while (it != end())
 	{
@@ -1350,12 +1350,12 @@ void Curve::reduce(float max)
 //  - if arc or circle, reduce or increase the radius
 // the process depends of curve direction, clockwise or counter-clockwise
 
-std::vector<SegmentUntrim> Curve::untrim(float o)
+std::vector<SegmentUntrim> Curve::untrim(double o)
 {
 	length();
 
 	std::vector<SegmentUntrim> result;
-	float offset = glm::abs(o);
+	double offset = glm::abs(o);
 	bool inside = o < 0;
 	bool cw = this->cw();
 
@@ -1396,16 +1396,16 @@ std::vector<SegmentUntrim> Curve::untrim(float o)
 						if (cw)
 						{
 							if (inside)
-								angle = angle - glm::half_pi<float>();
+								angle = angle - glm::half_pi<double>();
 							else
-								angle = angle + glm::half_pi<float>();
+								angle = angle + glm::half_pi<double>();
 						}
 						else
 						{
 							if (inside)
-								angle = angle + glm::half_pi<float>();
+								angle = angle + glm::half_pi<double>();
 							else
-								angle = angle - glm::half_pi<float>();
+								angle = angle - glm::half_pi<double>();
 						}
 						auto start = geometry::position(angle, offset, s.point);
 						auto stop = geometry::position(angle, offset, dst);
@@ -1463,11 +1463,11 @@ std::vector<SegmentUntrim> Curve::untrim(float o)
 						auto start = geometry::position(start_a, radius, s.center);
 						auto stop = geometry::position(stop_a, radius, s.center);
 						
-						//if (radius > s.radius /*&& s.length <= s.radius * glm::pi<float>()*/)
+						//if (radius > s.radius /*&& s.length <= s.radius * glm::pi<double>()*/)
 						//{
 						//	auto middle = geometry::arc_middle(start, s.center, stop, s.cw);
 						//	auto a_angle = geometry::oriented_angle(middle, s.center);
-						//	glm::vec2 pstart[2], pstop[2];
+						//	glm::dvec2 pstart[2], pstop[2];
 						//	geometry::line_arc_intersect(s.ref_point, geometry::position(a_angle, 10, s.ref_point), start, s.center, stop, s.cw, pstart);
 						//	geometry::line_arc_intersect(dst, geometry::position(a_angle, 10, dst), start, s.center, stop, s.cw, pstop);
 						//	start = pstart[0];
@@ -1478,7 +1478,7 @@ std::vector<SegmentUntrim> Curve::untrim(float o)
 						// if radius computed is negative, then we are sure that we will get a self intersection ref_point
 						// so we add a segment instead of an arc, and we tag it as excluded, which will be used later
 						// to revoke a curve when we will split it at self intersection ref_point, see trim() and split_at_intersections()
-						// an arc that collapses to a point (radius below the tolerance, which is also below what a float
+						// an arc that collapses to a point (radius below the tolerance, which is also below what a double
 						// can represent at usual coordinates) becomes a sharp corner, the neighbour segments are linked by trim()
 						if (glm::abs(radius) <= geometry::ERR_FLOAT4)
 						{
@@ -1509,7 +1509,7 @@ std::vector<SegmentUntrim> Curve::untrim(float o)
 	return result;
 }
 
-Curve Curve::trim(std::vector<SegmentUntrim>& original, float o)
+Curve Curve::trim(std::vector<SegmentUntrim>& original, double o)
 {
 	Curve result;
 
@@ -1518,7 +1518,7 @@ Curve Curve::trim(std::vector<SegmentUntrim>& original, float o)
 
 	bool inside = o < 0;
 	bool clock = inside ? !cw() : cw();
-	float v = glm::abs(o);
+	double v = glm::abs(o);
 
 	if (original.size() == 1 && original[0].type == SegmentType::Circle)
 	{
@@ -1551,7 +1551,7 @@ Curve Curve::trim(std::vector<SegmentUntrim>& original, float o)
 			}
 			else
 			{
-				glm::vec2 pp[2], p = glm::vec2();
+				glm::dvec2 pp[2], p = glm::dvec2();
 				bool left1 = false, left2 = false, tip1 = false, tip2 = false;
 				int count = 0;
 
@@ -1598,11 +1598,11 @@ Curve Curve::trim(std::vector<SegmentUntrim>& original, float o)
 					p = s2.point;
 					if (geometry::distance2(s1.dst, s2.point) > geometry::ERR_FLOAT3)
 					{
-						float a = geometry::oriented_angle(s1.dst, s2.point, (*this)[s2.index].point, clock);
+						double a = geometry::oriented_angle(s1.dst, s2.point, (*this)[s2.index].point, clock);
 						// if segment is tagged as excluded, we forward the tag 
 						// if the linked arc angle is greater than PI, this means that there is already an intersection
 						// earlier and this arc link will intersect original curve, so it needs to be excluded
-						if (s1.excluded || s2.excluded || a > glm::pi<float>())
+						if (s1.excluded || s2.excluded || a > glm::pi<double>())
 						{
 							result.add(s1.dst);
 							(&result.back())->excluded = true;
@@ -1647,7 +1647,7 @@ Curve Curve::trim(std::vector<SegmentUntrim>& original, float o)
 					{
 						if (geometry::distance2(s1.dst, s2.point) > geometry::ERR_FLOAT3)
 						{
-							//float t = geometry::arc_thickness(s1.dst, (*this)[s2.index].ref_point, s2.ref_point, clock);
+							//double t = geometry::arc_thickness(s1.dst, (*this)[s2.index].ref_point, s2.ref_point, clock);
 							//if (t > geometry::ERR_FLOAT3)
 							{
 								auto a = geometry::oriented_angle(s1.dst, s2.point, (*this)[s2.index].point, clock);
@@ -1655,7 +1655,7 @@ Curve Curve::trim(std::vector<SegmentUntrim>& original, float o)
 								// if segment is tagged as excluded, we forward the tag 
 								// if the linked arc angle is greater than PI, this means that there is already an intersection
 								// earlier and this arc link will intersect original curve, so it needs to be excluded
-								if (s1.excluded || s2.excluded || a > glm::pi<float>())
+								if (s1.excluded || s2.excluded || a > glm::pi<double>())
 									(&result.back())->excluded = true;
 							}
 						}
@@ -1682,10 +1682,10 @@ struct Intersection
 {
 	int index1 = -1;		// index of first origin segment that intersects
 	int index2 = -1;		// index of second origin segment that intersects
-	glm::vec2 point;		// coordinates of intersection
+	glm::dvec2 point;		// coordinates of intersection
 	int tag = -1;			// the pair of Intersection will have the same tag
 	int index = -1;			// index in the intersection list of the index1 segment
-	float a = 0;			// oriented angle for arcs sorting :
+	double a = 0;			// oriented angle for arcs sorting :
 							//		when one segment has multiple intersections, intersections needs to be sorted
 							//		if for a segment, we can sort intersections based on x or y coordinates
 							//		for arcs, we need to sort intersections based on the arc angle from start ref_point to intersection  ref_point
@@ -1695,13 +1695,13 @@ struct Intersection
 	std::vector<Segment>::iterator it1;	// this holds the iterator which holds the segment before the intersection ref_point
 	std::vector<Segment>::iterator it2;	// this holds the iterator which holds the segment after the intersection ref_point
 
-	Intersection(int index1, glm::vec2 point)
+	Intersection(int index1, glm::dvec2 point)
 	{
 		this->index1 = index1;
 		this->point = point;
 	}
 
-	Intersection(int index1, int index2, glm::vec2 point, int tag)
+	Intersection(int index1, int index2, glm::dvec2 point, int tag)
 	{
 		this->index1 = index1;
 		this->index2 = index2;
@@ -1748,7 +1748,7 @@ bool compare_intersection_a_lower(Intersection& v1, Intersection& v2)
 // we then go through the curve, for each intersection we jump to next index
 std::vector<Curve> Curve::split_at_intersections()
 {
-	//float s_f = 1;
+	//double s_f = 1;
 	std::vector<Curve> result;
 
 	Curve& a = *this; // just for ease of use
@@ -1796,17 +1796,17 @@ std::vector<Curve> Curve::split_at_intersections()
 				if (j > i)
 				{
 					Segment s2 = a[j];
-					glm::vec2 dst2 = (j == a.size() - 1) ? a[0].point : a[j + 1].point;
+					glm::dvec2 dst2 = (j == a.size() - 1) ? a[0].point : a[j + 1].point;
 
 					if (j == i + 1 && !(a[i].type == SegmentType::Line && a[j].type == SegmentType::Line) || j != i + 1) // we do not test adjacente line segments
 					{
 						counter[5]++;
 						int count = 0;
-						glm::vec2 pp[2];
+						glm::dvec2 pp[2];
 
 						if (s1.type == SegmentType::Line && s2.type == SegmentType::Line)
 						{
-							glm::vec2 p = glm::vec2();
+							glm::dvec2 p = glm::dvec2();
 							if (geometry::segment_segment_intersect(s1.point, dst1, s2.point, dst2, p))
 							{
 								pp[0] = p;
@@ -1861,9 +1861,9 @@ std::vector<Curve> Curve::split_at_intersections()
 			// for arcs, we use the angle between [a] and intersection ref_point
 			// so we go through 'indices' which hold where intersections have occured to avoid looking the entire 'intersections' list
 
-			float _3_4_pi = 3 * glm::quarter_pi<float>();
-			float _5_4_pi = 5 * glm::quarter_pi<float>();
-			float _7_4_pi = 7 * glm::quarter_pi<float>();
+			double _3_4_pi = 3 * glm::quarter_pi<double>();
+			double _5_4_pi = 5 * glm::quarter_pi<double>();
+			double _7_4_pi = 7 * glm::quarter_pi<double>();
 
 			for (int i = 0; i < indices.size(); i++)
 			{
@@ -1876,7 +1876,7 @@ std::vector<Curve> Curve::split_at_intersections()
 					if (s1.type == SegmentType::Line)
 					{
 						auto a = geometry::oriented_angle(s2.point, s1.point);
-						if (a > glm::quarter_pi<float>() && a < _3_4_pi || a > _5_4_pi && a < _7_4_pi)
+						if (a > glm::quarter_pi<double>() && a < _3_4_pi || a > _5_4_pi && a < _7_4_pi)
 						//if (s1.ref_point.x == s2.ref_point.x) // vertical
 						{
 							if (s1.point.y < s2.point.y)
@@ -1895,14 +1895,14 @@ std::vector<Curve> Curve::split_at_intersections()
 					else // for arcs, we have to sort following the oriented angle
 					{
 						auto a1 = geometry::oriented_angle(s1.point, s1.center);
-						float at = 0;
+						double at = 0;
 						if (s1.cw)
 						{
 							for (Intersection& inter : intersections[indices[i]])
 							{
 								inter.a = geometry::oriented_angle(inter.point, s1.center);
 								if (inter.a > a1)
-									inter.a -= glm::two_pi<float>();
+									inter.a -= glm::two_pi<double>();
 							}
 							std::sort(intersections[indices[i]].begin(), intersections[indices[i]].end(), compare_intersection_a_greater);
 						}
@@ -1912,7 +1912,7 @@ std::vector<Curve> Curve::split_at_intersections()
 							{
 								inter.a = geometry::oriented_angle(inter.point, s1.center);
 								if (inter.a < a1)
-									inter.a += glm::two_pi<float>();
+									inter.a += glm::two_pi<double>();
 							}
 							std::sort(intersections[indices[i]].begin(), intersections[indices[i]].end(), compare_intersection_a_lower);
 						}
@@ -2037,10 +2037,10 @@ std::vector<Curve> Curve::split_at_intersections()
 	}
 
 	//for (Curve& c : result)
-	//	c.scale(1.0f / s_f);
+	//	c.scale(1.0 / s_f);
 
-	//for (glm::vec2& p : intersection_points)
-	//	p = p * (1.0f / s_f);
+	//for (glm::dvec2& p : intersection_points)
+	//	p = p * (1.0 / s_f);
 
 	return result;
 }
@@ -2051,7 +2051,7 @@ std::vector<Curve> Curve::split_at_intersections()
 //
 // The raw offset curve (see trim()) is full of loops that must be removed (swallow tails). Linking the pieces at each
 // intersection point only works if the order of the intersections along each segment is consistent with the order along
-// the curve, which is not the case when intersections are closer than what a float can represent (a cusp folded on a line).
+// the curve, which is not the case when intersections are closer than what a double can represent (a cusp folded on a line).
 // Here the decision does not rely on that order : the curve is cut at every intersection into sub edges, and each sub edge
 // is kept or not by looking at the winding number of the whole raw curve on each side of it. The edges that bound the area
 // with a positive winding (relatively to the direction of the original curve) are the valid ones. They are then chained into
@@ -2070,9 +2070,9 @@ namespace
 		return a;
 	}
 
-	// intersections are computed again in double precision, from the same float inputs, to get a reliable position of each
+	// intersections are computed again in double precision, from the same double inputs, to get a reliable position of each
 	// intersection along each of the two segments
-	glm::dvec2 refine_line_line(glm::vec2 a1, glm::vec2 a2, glm::vec2 b1, glm::vec2 b2, glm::vec2 guess)
+	glm::dvec2 refine_line_line(glm::dvec2 a1, glm::dvec2 a2, glm::dvec2 b1, glm::dvec2 b2, glm::dvec2 guess)
 	{
 		glm::dvec2 p1(a1), d1 = glm::dvec2(a2) - p1, p2(b1), d2 = glm::dvec2(b2) - p2;
 		double den = d1.x * d2.y - d1.y * d2.x;
@@ -2082,7 +2082,7 @@ namespace
 		return p1 + d1 * t;
 	}
 
-	glm::dvec2 refine_line_arc(glm::vec2 a1, glm::vec2 a2, glm::vec2 center, float radius, glm::vec2 guess)
+	glm::dvec2 refine_line_arc(glm::dvec2 a1, glm::dvec2 a2, glm::dvec2 center, double radius, glm::dvec2 guess)
 	{
 		glm::dvec2 p(a1), d = glm::dvec2(a2) - p, c(center), g(guess);
 		glm::dvec2 f = p - c;
@@ -2097,7 +2097,7 @@ namespace
 		return glm::dot(r1 - g, r1 - g) <= glm::dot(r2 - g, r2 - g) ? r1 : r2;
 	}
 
-	glm::dvec2 refine_arc_arc(glm::vec2 center1, float radius1, glm::vec2 center2, float radius2, glm::vec2 guess)
+	glm::dvec2 refine_arc_arc(glm::dvec2 center1, double radius1, glm::dvec2 center2, double radius2, glm::dvec2 guess)
 	{
 		glm::dvec2 c1(center1), c2(center2), g(guess);
 		glm::dvec2 v = c2 - c1;
@@ -2115,7 +2115,7 @@ namespace
 		return glm::dot(q1 - g, q1 - g) <= glm::dot(q2 - g, q2 - g) ? q1 : q2;
 	}
 
-	glm::dvec2 refine_intersection(const Segment& s1, glm::vec2 dst1, const Segment& s2, glm::vec2 dst2, glm::vec2 guess)
+	glm::dvec2 refine_intersection(const Segment& s1, glm::dvec2 dst1, const Segment& s2, glm::dvec2 dst2, glm::dvec2 guess)
 	{
 		if (s1.type == SegmentType::Line && s2.type == SegmentType::Line)
 			return refine_line_line(s1.point, dst1, s2.point, dst2, guess);
@@ -2129,7 +2129,7 @@ namespace
 	}
 
 	// position of point p along the segment, growing from the start to the end of the segment
-	double position_along(const Segment& s, glm::vec2 dst, glm::dvec2 p)
+	double position_along(const Segment& s, glm::dvec2 dst, glm::dvec2 p)
 	{
 		if (s.type == SegmentType::Line)
 		{
@@ -2171,7 +2171,7 @@ namespace
 		glm::dvec2 rotate(glm::dvec2 v) const { return glm::dvec2(v.x * _cos + v.y * _sin, -v.x * _sin + v.y * _cos); }
 
 	public:
-		void add(const Segment& s, glm::vec2 dst)
+		void add(const Segment& s, glm::dvec2 dst)
 		{
 			WindingSegment w;
 			w.p = rotate(glm::dvec2(s.point));
@@ -2289,7 +2289,7 @@ namespace
 	struct Hit
 	{
 		double key;
-		glm::vec2 point;
+		glm::dvec2 point;
 		int node;
 	};
 
@@ -2297,7 +2297,7 @@ namespace
 	{
 		int segment;
 		int from, to;
-		glm::vec2 p1, p2;
+		glm::dvec2 p1, p2;
 		bool keep = false;
 		glm::dvec2 tangent_start, tangent_end;
 	};
@@ -2314,11 +2314,11 @@ namespace
 
 	// points closer than eps are the same node (union find, the root is the smallest index of the group). A grid of cells of
 	// size eps: a close point is in the same cell or in one of the 8 around, so the cost is linear and not quadratic.
-	void merge_close_points(const std::vector<glm::vec2>& points, std::vector<int>& parent, float eps)
+	void merge_close_points(const std::vector<glm::dvec2>& points, std::vector<int>& parent, double eps)
 	{
-		const float eps2 = eps * eps;
+		const double eps2 = eps * eps;
 		std::map<std::pair<long long, long long>, std::vector<int>> cells;
-		auto cell = [&](glm::vec2 p) { return std::make_pair((long long)std::floor(p.x / eps), (long long)std::floor(p.y / eps)); };
+		auto cell = [&](glm::dvec2 p) { return std::make_pair((long long)std::floor(p.x / eps), (long long)std::floor(p.y / eps)); };
 		for (size_t i = 0; i < points.size(); i++)
 			cells[cell(points[i])].push_back((int)i);
 		for (size_t i = 0; i < points.size(); i++)
@@ -2334,7 +2334,7 @@ namespace
 					{
 						if (j <= (int)i)
 							continue;
-						glm::vec2 d = points[i] - points[j];
+						glm::dvec2 d = points[i] - points[j];
 						if (d.x * d.x + d.y * d.y <= eps2)
 						{
 							int ri = find_root(parent, (int)i), rj = find_root(parent, j);
@@ -2366,7 +2366,7 @@ std::vector<Curve> Curve::split_at_intersections(int orientation)
 	auto real = [&](int i) { return a[i].point != dst_of(i); };
 
 	// 1. every intersection, with its position along each of the two segments
-	std::vector<glm::vec2> points;
+	std::vector<glm::dvec2> points;
 	for (int i = 0; i < n; i++)
 		points.push_back(a[i].point);
 
@@ -2385,7 +2385,7 @@ std::vector<Curve> Curve::split_at_intersections(int orientation)
 			continue;
 
 		const Segment& s1 = a[i];
-		glm::vec2 dst1 = dst_of(i);
+		glm::dvec2 dst1 = dst_of(i);
 
 		a.search_indices(s1.bounds, candidates);
 		for (size_t k = 0; k < candidates.size() && hit_count <= max_hits; k++)
@@ -2395,18 +2395,18 @@ std::vector<Curve> Curve::split_at_intersections(int orientation)
 				continue;
 
 			const Segment& s2 = a[j];
-			glm::vec2 dst2 = dst_of(j);
+			glm::dvec2 dst2 = dst_of(j);
 
 			// adjacent line segments only meet at their common point
 			if (j == i + 1 && s1.type == SegmentType::Line && s2.type == SegmentType::Line)
 				continue;
 
 			int count = 0;
-			glm::vec2 pp[2];
+			glm::dvec2 pp[2];
 
 			if (s1.type == SegmentType::Line && s2.type == SegmentType::Line)
 			{
-				glm::vec2 p = glm::vec2();
+				glm::dvec2 p = glm::dvec2();
 				if (geometry::segment_segment_intersect(s1.point, dst1, s2.point, dst2, p))
 				{
 					pp[0] = p;
@@ -2442,7 +2442,7 @@ std::vector<Curve> Curve::split_at_intersections(int orientation)
 		return split_at_intersections();
 
 	// 2. nodes : points closer than the tolerance are the same node
-	const float eps = 2 * geometry::ERR_FLOAT3;
+	const double eps = 2 * geometry::ERR_FLOAT3;
 	std::vector<int> parent(points.size());
 	for (size_t i = 0; i < parent.size(); i++)
 		parent[i] = (int)i;
@@ -2488,7 +2488,7 @@ std::vector<Curve> Curve::split_at_intersections(int orientation)
 
 		std::sort(hits[i].begin(), hits[i].end(), [](const Hit& h1, const Hit& h2) { return h1.key < h2.key; });
 
-		struct Stop { int node; glm::vec2 point; };
+		struct Stop { int node; glm::dvec2 point; };
 		std::vector<Stop> stops;
 		stops.push_back({ node_of(i), a[i].point });
 		for (const Hit& h : hits[i])
@@ -2576,7 +2576,7 @@ std::vector<Curve> Curve::split_at_intersections(int orientation)
 		}
 		for (size_t k = 0; k < edges.size(); k++)
 		{
-			if (glm::distance(edges[k].p1, edges[k].p2) >= 0.1f || edges[k].from == edges[k].to)
+			if (glm::distance(edges[k].p1, edges[k].p2) >= 0.1 || edges[k].from == edges[k].to)
 				continue;
 			for (int end = 0; end < 2; end++)
 			{
@@ -2584,7 +2584,7 @@ std::vector<Curve> Curve::split_at_intersections(int orientation)
 				if (incident[node].size() != 2)
 					continue;
 				const int other = incident[node][0] == (int)k ? incident[node][1] : incident[node][0];
-				if (other != (int)k && glm::distance(edges[other].p1, edges[other].p2) >= 0.1f)
+				if (other != (int)k && glm::distance(edges[other].p1, edges[other].p2) >= 0.1)
 				{
 					edges[k].keep = edges[other].keep;
 					break;
@@ -2605,7 +2605,7 @@ std::vector<Curve> Curve::split_at_intersections(int orientation)
 			const Segment& s1 = a[edges[k].segment];
 			const Segment& s2 = a[edges[m].segment];
 			// two tiny edges between the same nodes are the two sides of a sliver, which is not a piece of the result either
-			const bool tiny = glm::distance(edges[k].p1, edges[k].p2) < 0.05f;
+			const bool tiny = glm::distance(edges[k].p1, edges[k].p2) < 0.05;
 			if (tiny || (s1.type == s2.type && (s1.type == SegmentType::Line || (s1.cw == s2.cw && glm::distance(s1.center, s2.center) <= eps && glm::abs(s1.radius - s2.radius) <= eps))))
 				edges[m].keep = false;
 		}
@@ -2670,7 +2670,7 @@ std::vector<Curve> Curve::split_at_intersections(int orientation)
 		for (int index : loop)
 		{
 			const Segment& s = a[edges[index].segment];
-			glm::vec2 from = edges[index].p1;
+			glm::dvec2 from = edges[index].p1;
 			if (s.type == SegmentType::Line)
 				c.add(from);
 			else
@@ -2702,12 +2702,12 @@ std::vector<Curve> Curve::boolean(Curve& b, bool same_direction, bool outside)
 		return compute(*this, b);
 	geometry::rectangle& one = bounds();
 	geometry::rectangle& two = b.bounds();
-	const glm::vec2 low = glm::min(glm::min(one.top_left, one.bottom_right), glm::min(two.top_left, two.bottom_right));
-	const glm::vec2 high = glm::max(glm::max(one.top_left, one.bottom_right), glm::max(two.top_left, two.bottom_right));
-	const glm::vec2 origin = (low + high) * 0.5f;
-	const float extent = (std::max)(high.x - low.x, high.y - low.y);
-	const float factor = working_scale(extent, boolean_reference, extent * 0.5f);
-	if (factor <= 1.0f)
+	const glm::dvec2 low = glm::min(glm::min(one.top_left, one.bottom_right), glm::min(two.top_left, two.bottom_right));
+	const glm::dvec2 high = glm::max(glm::max(one.top_left, one.bottom_right), glm::max(two.top_left, two.bottom_right));
+	const glm::dvec2 origin = (low + high) * 0.5;
+	const double extent = (std::max)(high.x - low.x, high.y - low.y);
+	const double factor = working_scale(extent, boolean_reference, extent * 0.5);
+	if (factor <= 1.0)
 		return compute(*this, b);
 
 	Curve first = *this, second = b;
@@ -2736,25 +2736,25 @@ std::vector<Curve> Curve::boolean_intersect(Curve& b)
 	return boolean(b, true, false);
 }
 
-bool Curve::too_small(float o)
+bool Curve::too_small(double o)
 {
 	return /*bounds().width() + bounds().height() < glm::abs(o)/2 ||*/ bounds().height() < 0.05 * glm::abs(o) || bounds().width() < 0.05 * glm::abs(o);
 }
 
-bool Curve::too_close(Curve& test, float o)
+bool Curve::too_close(Curve& test, double o)
 {
 	auto r = glm::abs(o);
 	// a result which comes closer than this part of the offset to the curve is wrong; a little less than the offset, as a point of the result can
 	// be a few percent nearer (the corners of the trim) without any consequence for the tool
-	auto hr = r * 0.9f;
+	auto hr = r * 0.9;
 	auto hr2 = hr * hr;
 
 	// the middle of each segment of this curve, computed once (a segment is a candidate for many segments of the tested curve)
-	std::vector<glm::vec2> middles(size());
+	std::vector<glm::dvec2> middles(size());
 	for (size_t j = 0; j < size(); j++)
 	{
 		const Segment& s2 = (*this)[j];
-		const glm::vec2 d2 = (*this)[j + 1 < size() ? j + 1 : 0].point;
+		const glm::dvec2 d2 = (*this)[j + 1 < size() ? j + 1 : 0].point;
 		middles[j] = s2.type == SegmentType::Line ? geometry::middle(s2.point, d2) : geometry::arc_middle(s2.point, s2.center, d2, s2.cw);
 	}
 
@@ -2762,8 +2762,8 @@ bool Curve::too_close(Curve& test, float o)
 	for (int i = 0; i < test.size(); i++)
 	{
 		Segment& s1 = test[i];
-		glm::vec2 d1 = test[i < test.size() - 1 ? i + 1 : 0].point;
-		glm::vec2 m1 = s1.type == SegmentType::Line ? geometry::middle(s1.point, d1) : geometry::arc_middle(s1.point, s1.center, d1, s1.cw);
+		glm::dvec2 d1 = test[i < test.size() - 1 ? i + 1 : 0].point;
+		glm::dvec2 m1 = s1.type == SegmentType::Line ? geometry::middle(s1.point, d1) : geometry::arc_middle(s1.point, s1.center, d1, s1.cw);
 
 		search_indices(s1.bounds.offset(r), candidates);
 
@@ -2773,11 +2773,11 @@ bool Curve::too_close(Curve& test, float o)
 			int j = candidates[k];
 
 			Segment& s2 = (*this)[j];
-			glm::vec2 d2 = (*this)[j < size() - 1 ? j + 1 : 0].point;
-			glm::vec2 m2 = middles[j];
+			glm::dvec2 d2 = (*this)[j < size() - 1 ? j + 1 : 0].point;
+			glm::dvec2 m2 = middles[j];
 
-			glm::vec2 p, pp[2];
-			float d;
+			glm::dvec2 p, pp[2];
+			double d;
 			d = geometry::distance2(s2.point, m1);
 			if (d < hr2)
 				return true;
@@ -2854,13 +2854,13 @@ bool Curve::too_close(Curve& test, float o)
 	}
 
 	//auto r = glm::abs(o);
-	//auto hr = r * 0.999f;
+	//auto hr = r * 0.999;
 
 	//for (int i = 0; i < test.size(); i++)
 	//{
 	//	Segment& s1 = test[i];
-	//	glm::vec2 src1 = s1.ref_point, dst1 = test[i < test.size() - 1 ? i + 1 : 0].ref_point;
-	//	//glm::vec2 m1 = s1.type == SegmentType::Line ? geometry::middle(s1.ref_point, d1) : geometry::arc_middle(s1.ref_point, s1.center, d1, s1.cw);
+	//	glm::dvec2 src1 = s1.ref_point, dst1 = test[i < test.size() - 1 ? i + 1 : 0].ref_point;
+	//	//glm::dvec2 m1 = s1.type == SegmentType::Line ? geometry::middle(s1.ref_point, d1) : geometry::arc_middle(s1.ref_point, s1.center, d1, s1.cw);
 
 	//	auto candidates = search(s1.bounds.offset(r));
 
@@ -2868,15 +2868,15 @@ bool Curve::too_close(Curve& test, float o)
 	//	{
 	//		counter[0]++;
 	//		int j = candidates[k].index;
-	//		float d = 0;
+	//		double d = 0;
 
 	//		Segment& s2 = candidates[k]; //original[j];
-	//		glm::vec2 src2 = s2.ref_point, dst2 = (*this)[j < size() - 1 ? j + 1 : 0].ref_point;
+	//		glm::dvec2 src2 = s2.ref_point, dst2 = (*this)[j < size() - 1 ? j + 1 : 0].ref_point;
 
 	//		if (s1.type == SegmentType::Line && s2.type == SegmentType::Line)
 	//		{
 	//			int count = 0;
-	//			glm::vec2 pp[2];
+	//			glm::dvec2 pp[2];
 	//			count = geometry::segment_circle_intersect(src1, dst1, src2, hr, pp);
 	//			if (count > 0)
 	//				for (int k = 0; k < count; k++)
@@ -2901,7 +2901,7 @@ bool Curve::too_close(Curve& test, float o)
 	//		else if (s1.type == SegmentType::Line && s2.type == SegmentType::Arc)
 	//		{
 	//			int count = 0;
-	//			glm::vec2 pp[2];
+	//			glm::dvec2 pp[2];
 	//			auto p = geometry::projection(s2.center, src1, dst1);
 	//			// if projection of arc center on the segment is outside the segment, then closest ref_point to arc is the closest segment end ref_point
 	//			if (!geometry::colinear_segment_point(src1, dst1, p))
@@ -2929,7 +2929,7 @@ bool Curve::too_close(Curve& test, float o)
 	//		else if (s1.type == SegmentType::Arc && s2.type == SegmentType::Line)
 	//		{
 	//			int count = 0;
-	//			glm::vec2 pp[2];
+	//			glm::dvec2 pp[2];
 	//			auto p = geometry::projection(s1.center, src2, dst2);
 	//			// if projection of arc center on the segment is outside the segment, then closest ref_point to arc is the closest segment end ref_point
 	//			if (!geometry::colinear_segment_point(src2, dst2, p))
@@ -2957,7 +2957,7 @@ bool Curve::too_close(Curve& test, float o)
 	//		else if (s1.type == SegmentType::Arc && s2.type == SegmentType::Arc)
 	//		{
 	//			int count1 = 0, count2 = 0;
-	//			glm::vec2 pp1[2], pp2[2];
+	//			glm::dvec2 pp1[2], pp2[2];
 	//			
 	//			count1 = geometry::line_arc_intersect(s1.center, s2.center, src1, s1.center, dst1, s1.cw, pp1);
 	//			count2 = geometry::line_arc_intersect(s1.center, s2.center, src2, s2.center, dst2, s2.cw, pp2);
@@ -2990,30 +2990,30 @@ bool Curve::too_close(Curve& test, float o)
 }
 
 // distance of a point to a line segment
-static float distance_to_line(glm::vec2 p, glm::vec2 a, glm::vec2 b)
+static double distance_to_line(glm::dvec2 p, glm::dvec2 a, glm::dvec2 b)
 {
-	glm::vec2 e = b - a;
-	float l2 = glm::dot(e, e);
-	float t = l2 < 1e-12f ? 0.0f : glm::clamp(glm::dot(p - a, e) / l2, 0.0f, 1.0f);
+	glm::dvec2 e = b - a;
+	double l2 = glm::dot(e, e);
+	double t = l2 < 1e-12 ? 0.0 : glm::clamp(glm::dot(p - a, e) / l2, 0.0, 1.0);
 	return glm::distance(p, a + e * t);
 }
 
 // distance of a point to the arc which starts at `s` and ends at `end`
-static float distance_to_arc(glm::vec2 p, const Segment& s, glm::vec2 end)
+static double distance_to_arc(glm::dvec2 p, const Segment& s, glm::dvec2 end)
 {
-	float span = geometry::oriented_angle(s.point, end, s.center, s.cw);
-	float at = geometry::oriented_angle(s.point, p, s.center, s.cw);
+	double span = geometry::oriented_angle(s.point, end, s.center, s.cw);
+	double at = geometry::oriented_angle(s.point, p, s.center, s.cw);
 	if (at <= span)
 		return glm::abs(glm::distance(p, s.center) - s.radius);
 	return (glm::min)(glm::distance(p, s.point), glm::distance(p, end));
 }
 
-std::vector<Curve> Curve::cut_close(Curve& piece, float o)
+std::vector<Curve> Curve::cut_close(Curve& piece, double o)
 {
-	const float r = glm::abs(o);
+	const double r = glm::abs(o);
 	// a point which is closer than this to this curve is in the way of the tool (a little less than the offset, for the precision)
-	const float limit = r * 0.98f;
-	const float step = r * 0.2f;
+	const double limit = r * 0.98;
+	const double step = r * 0.2;
 
 	std::vector<Curve> kept;
 
@@ -3032,32 +3032,32 @@ std::vector<Curve> Curve::cut_close(Curve& piece, float o)
 	auto stop_of = [&](int i) { return i + 1 < n ? segments[i + 1].point : (piece.closed() ? segments[0].point : piece.last()); };
 
 	// the point of the segment i at the length t of its start
-	auto point_at = [&](int i, float t)
+	auto point_at = [&](int i, double t)
 	{
 		Segment& s = segments[i];
-		glm::vec2 stop = stop_of(i);
+		glm::dvec2 stop = stop_of(i);
 		if (s.type == SegmentType::Line)
 		{
-			float l = geometry::distance(s.point, stop);
-			return l < 1e-9f ? s.point : s.point + (stop - s.point) * (t / l);
+			double l = geometry::distance(s.point, stop);
+			return l < 1e-9 ? s.point : s.point + (stop - s.point) * (t / l);
 		}
-		float a_s = geometry::oriented_angle(s.point, s.center);
-		float a_r = t / s.radius;
-		float a = geometry::oriented_angle(s.cw ? a_s - a_r : a_s + a_r);
-		return glm::vec2(glm::cos(a) * s.radius + s.center.x, glm::sin(a) * s.radius + s.center.y);
+		double a_s = geometry::oriented_angle(s.point, s.center);
+		double a_r = t / s.radius;
+		double a = geometry::oriented_angle(s.cw ? a_s - a_r : a_s + a_r);
+		return glm::dvec2(glm::cos(a) * s.radius + s.center.x, glm::sin(a) * s.radius + s.center.y);
 	};
 
 	auto length_of = [&](int i)
 	{
 		Segment& s = segments[i];
-		glm::vec2 stop = stop_of(i);
+		glm::dvec2 stop = stop_of(i);
 		if (s.type == SegmentType::Line)
 			return geometry::distance(s.point, stop);
 		return s.radius * geometry::oriented_angle(s.point, stop, s.center, s.cw);
 	};
 
 	// the stretch [t0, t1] of the segment i, added to a piece
-	auto add_stretch = [&](Curve& to, int i, float t0)
+	auto add_stretch = [&](Curve& to, int i, double t0)
 	{
 		Segment& s = segments[i];
 		if (s.type == SegmentType::Line)
@@ -3069,12 +3069,12 @@ std::vector<Curve> Curve::cut_close(Curve& piece, float o)
 	// samples of each segment: true if the tool can not go there
 	std::vector<std::vector<char>> blocked(n);
 	std::vector<std::vector<int>> candidates(n);
-	std::vector<float> lengths(n, 0.0f);
+	std::vector<double> lengths(n, 0.0);
 	bool any_blocked = false, any_free = false;
 	for (int i = 0; i < n; i++)
 	{
 		lengths[i] = length_of(i);
-		if (lengths[i] < 1e-6f)
+		if (lengths[i] < 1e-6)
 			continue;
 		search_indices(segments[i].bounds.offset(r), candidates[i]);
 		int m = (int)glm::ceil(lengths[i] / step);
@@ -3083,12 +3083,12 @@ std::vector<Curve> Curve::cut_close(Curve& piece, float o)
 		blocked[i].resize(m + 1);
 		for (int k = 0; k <= m; k++)
 		{
-			glm::vec2 p = point_at(i, lengths[i] * k / m);
-			float best = (std::numeric_limits<float>::max)();
+			glm::dvec2 p = point_at(i, lengths[i] * k / m);
+			double best = (std::numeric_limits<double>::max)();
 			for (int ci : candidates[i])
 			{
 				const Segment& c = (*this)[ci];
-				glm::vec2 e = (*this)[ci + 1 < (int)size() ? ci + 1 : 0].point;
+				glm::dvec2 e = (*this)[ci + 1 < (int)size() ? ci + 1 : 0].point;
 				best = (glm::min)(best, c.type == SegmentType::Line ? distance_to_line(p, c.point, e) : distance_to_arc(p, c, e));
 			}
 			blocked[i][k] = best < limit;
@@ -3106,17 +3106,17 @@ std::vector<Curve> Curve::cut_close(Curve& piece, float o)
 		return kept;
 
 	// the limit between a free sample and a blocked one
-	auto frontier = [&](int i, float t_free, float t_blocked)
+	auto frontier = [&](int i, double t_free, double t_blocked)
 	{
 		for (int it = 0; it < 18; it++)
 		{
-			float t = (t_free + t_blocked) / 2;
-			glm::vec2 p = point_at(i, t);
-			float best = (std::numeric_limits<float>::max)();
+			double t = (t_free + t_blocked) / 2;
+			glm::dvec2 p = point_at(i, t);
+			double best = (std::numeric_limits<double>::max)();
 			for (int ci : candidates[i])
 			{
 				const Segment& c = (*this)[ci];
-				glm::vec2 e = (*this)[ci + 1 < (int)size() ? ci + 1 : 0].point;
+				glm::dvec2 e = (*this)[ci + 1 < (int)size() ? ci + 1 : 0].point;
 				best = (glm::min)(best, c.type == SegmentType::Line ? distance_to_line(p, c.point, e) : distance_to_arc(p, c, e));
 			}
 			if (best < limit)
@@ -3134,10 +3134,10 @@ std::vector<Curve> Curve::cut_close(Curve& piece, float o)
 	bool previous_free = false;
 	for (int i = 0; i < n; i++)
 	{
-		if (lengths[i] < 1e-6f)
+		if (lengths[i] < 1e-6)
 			continue;
 		const int m = (int)blocked[i].size() - 1;
-		float stretch = 0;
+		double stretch = 0;
 		bool free_here = !blocked[i][0];
 		if (first)
 		{
@@ -3157,11 +3157,11 @@ std::vector<Curve> Curve::cut_close(Curve& piece, float o)
 		for (int k = 0; k < m; k++)
 		{
 			bool next_free = !blocked[i][k + 1];
-			float t0 = lengths[i] * k / m, t1 = lengths[i] * (k + 1) / m;
+			double t0 = lengths[i] * k / m, t1 = lengths[i] * (k + 1) / m;
 			if (free_here && !next_free)
 			{
 				// the tool gets blocked: the piece ends there
-				float t = frontier(i, t0, t1);
+				double t = frontier(i, t0, t1);
 				add_stretch(current, i, stretch);
 				current.push_back(Segment(point_at(i, t)));
 				pieces.push_back(current);
@@ -3170,7 +3170,7 @@ std::vector<Curve> Curve::cut_close(Curve& piece, float o)
 			else if (!free_here && next_free)
 			{
 				// the tool is free again: a new piece starts there
-				float t = frontier(i, t1, t0);
+				double t = frontier(i, t1, t0);
 				current = Curve();
 				active = true;
 				stretch = t;
@@ -3219,31 +3219,31 @@ bool Curve::curve_intersect(Curve& test)
 		for (int j = 0; j < candidates.size(); j++)
 		{
 			Segment& s1 = a[i];
-			glm::vec2 d1 = i == a.size() - 1 ? a[0].point : a[i + 1].point;
+			glm::dvec2 d1 = i == a.size() - 1 ? a[0].point : a[i + 1].point;
 			Segment& s2 = b[candidates[j]];
-			glm::vec2 d2 = candidates[j] == b.size() - 1 ? b[0].point : b[candidates[j] + 1].point;
+			glm::dvec2 d2 = candidates[j] == b.size() - 1 ? b[0].point : b[candidates[j] + 1].point;
 
 			if (s1.type == SegmentType::Line && s2.type == SegmentType::Line)
 			{
-				glm::vec2 p;
+				glm::dvec2 p;
 				if (geometry::segment_segment_intersect(s1.point, d1, s2.point, d2, p))
 					return true;
 			}
 			else if (s1.type == SegmentType::Line && s2.type == SegmentType::Arc)
 			{
-				glm::vec2 pp[2];
+				glm::dvec2 pp[2];
 				if (geometry::segment_arc_intersect(s1.point, d1, s2.point, s2.center, d2, s2.cw, pp) > 0)
 					return true;
 			}
 			else if (s1.type == SegmentType::Arc && s2.type == SegmentType::Line)
 			{
-				glm::vec2 pp[2];
+				glm::dvec2 pp[2];
 				if (geometry::segment_arc_intersect(s2.point, d2, s1.point, s1.center, d1, s1.cw, pp) > 0)
 					return true;
 			}
 			else if (s1.type == SegmentType::Arc && s2.type == SegmentType::Arc)
 			{
-				glm::vec2 pp[2];
+				glm::dvec2 pp[2];
 				if (geometry::arc_arc_intersect(s2.point, s2.center, d2, s2.cw, s1.point, s1.center, d1, s1.cw, pp) > 0)
 					return true;
 			}
@@ -3304,7 +3304,7 @@ void Curve::search_indices(geometry::rectangle bounds, std::vector<int>& result)
 {
 	if (!_tree.created())
 	{
-		// float precision does not allow to divide more, deeper nodes would only be copies of their parents
+		// double precision does not allow to divide more, deeper nodes would only be copies of their parents
 		_tree.create(this->bounds(), 0, glm::min<int>(16, (int)size() / 4));
 		for (int i = 0; i < (int)size(); i++)
 			_tree.add(i, (*this)[i].bounds);
@@ -3345,7 +3345,7 @@ bool Curve::robust_boolean(Curve& other, bool same_direction, bool outside, std:
 	{
 		geometry::rectangle& r1 = bounds();
 		geometry::rectangle& r2 = other.bounds();
-		const float margin = 0.01f;
+		const double margin = 0.01;
 		if (glm::max(r1.top_left.x, r1.bottom_right.x) + margin < glm::min(r2.top_left.x, r2.bottom_right.x)
 			|| glm::max(r2.top_left.x, r2.bottom_right.x) + margin < glm::min(r1.top_left.x, r1.bottom_right.x)
 			|| glm::max(r1.top_left.y, r1.bottom_right.y) + margin < glm::min(r2.top_left.y, r2.bottom_right.y)
@@ -3376,7 +3376,7 @@ bool Curve::robust_boolean(Curve& other, bool same_direction, bool outside, std:
 	auto real_b = [&](int i) { return b[i].point != dst_b(i); };
 
 	// 1. intersections between the two curves
-	std::vector<glm::vec2> points;
+	std::vector<glm::dvec2> points;
 	for (int i = 0; i < na; i++)
 		points.push_back(a[i].point);
 	for (int i = 0; i < nb; i++)
@@ -3393,7 +3393,7 @@ bool Curve::robust_boolean(Curve& other, bool same_direction, bool outside, std:
 			continue;
 
 		const Segment& s1 = a[i];
-		glm::vec2 dst1 = dst_a(i);
+		glm::dvec2 dst1 = dst_a(i);
 
 		b.search_indices(s1.bounds, candidates);
 		for (size_t k = 0; k < candidates.size(); k++)
@@ -3403,14 +3403,14 @@ bool Curve::robust_boolean(Curve& other, bool same_direction, bool outside, std:
 				continue;
 
 			const Segment& s2 = b[j];
-			glm::vec2 dst2 = dst_b(j);
+			glm::dvec2 dst2 = dst_b(j);
 
 			int count = 0;
-			glm::vec2 pp[2];
+			glm::dvec2 pp[2];
 
 			if (s1.type == SegmentType::Line && s2.type == SegmentType::Line)
 			{
-				glm::vec2 p = glm::vec2();
+				glm::dvec2 p = glm::dvec2();
 				if (geometry::segment_segment_intersect(s1.point, dst1, s2.point, dst2, p))
 				{
 					pp[0] = p;
@@ -3441,7 +3441,7 @@ bool Curve::robust_boolean(Curve& other, bool same_direction, bool outside, std:
 		return false;
 
 	// 2. nodes
-	const float eps = 2 * geometry::ERR_FLOAT3;
+	const double eps = 2 * geometry::ERR_FLOAT3;
 	std::vector<int> parent(points.size());
 	for (size_t i = 0; i < parent.size(); i++)
 		parent[i] = (int)i;
@@ -3454,7 +3454,7 @@ bool Curve::robust_boolean(Curve& other, bool same_direction, bool outside, std:
 		int owner;		// 0 : first curve, 1 : second curve
 		int segment;
 		int from, to;
-		glm::vec2 p1, p2;
+		glm::dvec2 p1, p2;
 		bool keep = false;
 		glm::dvec2 tangent_start, tangent_end;
 	};
@@ -3464,13 +3464,13 @@ bool Curve::robust_boolean(Curve& other, bool same_direction, bool outside, std:
 	{
 		for (int i = 0; i < n; i++)
 		{
-			glm::vec2 dst = i == n - 1 ? c[0].point : c[i + 1].point;
+			glm::dvec2 dst = i == n - 1 ? c[0].point : c[i + 1].point;
 			if (c[i].point == dst)
 				continue;
 
 			std::sort(hits[i].begin(), hits[i].end(), [](const Hit& h1, const Hit& h2) { return h1.key < h2.key; });
 
-			struct Stop { int node; glm::vec2 point; };
+			struct Stop { int node; glm::dvec2 point; };
 			std::vector<Stop> stops;
 			stops.push_back({ node_of(point_offset + i), c[i].point });
 			for (const Hit& h : hits[i])
@@ -3632,7 +3632,7 @@ bool Curve::robust_boolean(Curve& other, bool same_direction, bool outside, std:
 		{
 			const BoolEdge& e = edges[index];
 			const Segment& s = e.owner == 0 ? a[e.segment] : b[e.segment];
-			glm::vec2 from = points[e.from];
+			glm::dvec2 from = points[e.from];
 			if (s.type == SegmentType::Line)
 				c.add(from);
 			else
@@ -3747,14 +3747,14 @@ std::vector<Curve> Curve::weiler(Curve& b, bool same_direction, bool outside)
 				int j = candidates[k];
 
 				Segment s2 = b[j];
-				glm::vec2 dst2 = (j == b.size() - 1) ? dst2 = b[0].point : dst2 = b[j + 1].point;
+				glm::dvec2 dst2 = (j == b.size() - 1) ? dst2 = b[0].point : dst2 = b[j + 1].point;
 
 				int count = 0;
-				glm::vec2 pp[2];
+				glm::dvec2 pp[2];
 
 				if (s1.type == SegmentType::Line && s2.type == SegmentType::Line)
 				{
-					glm::vec2 p = glm::vec2();
+					glm::dvec2 p = glm::dvec2();
 					if (geometry::segment_segment_intersect(s1.point, dst1, s2.point, dst2, p))
 					{
 						pp[0] = p;
@@ -3809,9 +3809,9 @@ std::vector<Curve> Curve::weiler(Curve& b, bool same_direction, bool outside)
 		int pass = 0;
 		if (indices.size() > 0)
 		{
-			float _3_4_pi = 3 * glm::quarter_pi<float>();
-			float _5_4_pi = 5 * glm::quarter_pi<float>();
-			float _7_4_pi = 7 * glm::quarter_pi<float>();
+			double _3_4_pi = 3 * glm::quarter_pi<double>();
+			double _5_4_pi = 5 * glm::quarter_pi<double>();
+			double _7_4_pi = 7 * glm::quarter_pi<double>();
 
 			do
 			{
@@ -3828,7 +3828,7 @@ std::vector<Curve> Curve::weiler(Curve& b, bool same_direction, bool outside)
 						{
 							//if (s1.ref_point.x == s2.ref_point.x) // vertical
 							auto a = geometry::oriented_angle(s2.point, s1.point);
-							if (a > glm::quarter_pi<float>() && a < _3_4_pi || a > _5_4_pi && a < _7_4_pi)
+							if (a > glm::quarter_pi<double>() && a < _3_4_pi || a > _5_4_pi && a < _7_4_pi)
 							{
 								if (s1.point.y < s2.point.y)
 									std::sort(intersections[indices[i]].begin(), intersections[indices[i]].end(), compare_intersection_y_smaller);
@@ -3846,14 +3846,14 @@ std::vector<Curve> Curve::weiler(Curve& b, bool same_direction, bool outside)
 						else // for arcs, we have to sort following the oriented angle
 						{
 							auto a1 = geometry::oriented_angle(s1.point, s1.center);
-							float at = 0;
+							double at = 0;
 							if (s1.cw)
 							{
 								for (Intersection& inter : intersections[indices[i]])
 								{
 									inter.a = geometry::oriented_angle(inter.point, s1.center);
 									if (inter.a > a1)
-										inter.a -= glm::two_pi<float>();
+										inter.a -= glm::two_pi<double>();
 								}
 								std::sort(intersections[indices[i]].begin(), intersections[indices[i]].end(), compare_intersection_a_greater);
 							}
@@ -3863,7 +3863,7 @@ std::vector<Curve> Curve::weiler(Curve& b, bool same_direction, bool outside)
 								{
 									inter.a = geometry::oriented_angle(inter.point, s1.center);
 									if (inter.a < a1)
-										inter.a += glm::two_pi<float>();
+										inter.a += glm::two_pi<double>();
 								}
 								std::sort(intersections[indices[i]].begin(), intersections[indices[i]].end(), compare_intersection_a_lower);
 							}
@@ -4071,7 +4071,7 @@ std::vector<Curve> Curve::weiler(Curve& b, bool same_direction, bool outside)
 
 			if (c.size() > 1)
 			{
-				glm::vec2 dst;
+				glm::dvec2 dst;
 				if (c[0].type == SegmentType::Line)
 					dst = geometry::middle(c[0].point, c[1].point);
 				else

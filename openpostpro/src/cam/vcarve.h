@@ -43,36 +43,36 @@ class VCarve : public Toolpath
 {
 private:
 	VCarveMode _mode = VCarveMode::Complete;
-	float _angle = 90;		// included angle of the cutter, in degrees
-	float _tip = 0;			// diameter of the flat at its point
-	float _step = 0;		// distance between the points of the contours (precision); 0: from the size of the drawing
+	double _angle = 90;		// included angle of the cutter, in degrees
+	double _tip = 0;			// diameter of the flat at its point
+	double _step = 0;		// distance between the points of the contours (precision); 0: from the size of the drawing
 
-	float _max_depth = 0;	// the carving does not go deeper (positive; 0: no limit): the wider places get a flat bottom
-	float _floor = 0;		// distance between the lines which clear the flat bottom (0: only its limit is done)
+	double _max_depth = 0;	// the carving does not go deeper (positive; 0: no limit): the wider places get a flat bottom
+	double _floor = 0;		// distance between the lines which clear the flat bottom (0: only its limit is done)
 
 	// the length of a segment of a contour
-	static void flatten(const Segment& from, glm::vec2 to, float step, std::vector<glm::vec2>& points)
+	static void flatten(const Segment& from, glm::dvec2 to, double step, std::vector<glm::dvec2>& points)
 	{
 		points.push_back(from.point);
 		if (from.type == SegmentType::Line)
 			return;
-		const glm::vec2 a = from.point - from.center;
-		const float radius = glm::length(a);
-		float sweep = 6.28318530718f;
+		const glm::dvec2 a = from.point - from.center;
+		const double radius = glm::length(a);
+		double sweep = 6.28318530718;
 		if (from.type == SegmentType::Arc)
 		{
-			const glm::vec2 b = to - from.center;
+			const glm::dvec2 b = to - from.center;
 			sweep = std::atan2(a.x * b.y - a.y * b.x, glm::dot(a, b));
 			if (from.cw)
 				sweep = -sweep;
-			if (sweep <= 0.000001f)
-				sweep += 6.28318530718f;
+			if (sweep <= 0.000001)
+				sweep += 6.28318530718;
 		}
 		const int pieces = (std::max)(2, (int)std::ceil(radius * sweep / step));
 		for (int i = 1; i < pieces; i++)
 		{
-			const float t = (from.cw ? -sweep : sweep) * i / pieces;
-			points.push_back(from.center + glm::vec2(a.x * std::cos(t) - a.y * std::sin(t), a.x * std::sin(t) + a.y * std::cos(t)));
+			const double t = (from.cw ? -sweep : sweep) * i / pieces;
+			points.push_back(from.center + glm::dvec2(a.x * std::cos(t) - a.y * std::sin(t), a.x * std::sin(t) + a.y * std::cos(t)));
 		}
 	}
 
@@ -81,27 +81,27 @@ public:
 
 	VCarve(Renderer* r) : Toolpath(r) {}
 
-	float angle() { return _angle; }
-	void angle(float value) { _angle = glm::clamp(value, 1.0f, 179.0f); compute(); }
-	float tip() { return _tip; }
-	void tip(float value) { _tip = (std::max)(0.0f, value); compute(); }
-	float step() { return _step; }
-	void step(float value) { _step = (std::max)(0.0f, value); compute(); }
+	double angle() { return _angle; }
+	void angle(double value) { _angle = glm::clamp(value, 1.0, 179.0); compute(); }
+	double tip() { return _tip; }
+	void tip(double value) { _tip = (std::max)(0.0, value); compute(); }
+	double step() { return _step; }
+	void step(double value) { _step = (std::max)(0.0, value); compute(); }
 
 	VCarveMode mode() { return _mode; }
 	void mode(VCarveMode value) { _mode = value; compute(); }
 
-	float max_depth() { return _max_depth; }
-	void max_depth(float value) { _max_depth = (std::max)(0.0f, value); compute(); }
-	float floor_step() { return _floor; }
-	void floor_step(float value) { _floor = (std::max)(0.0f, value); compute(); }
+	double max_depth() { return _max_depth; }
+	void max_depth(double value) { _max_depth = (std::max)(0.0, value); compute(); }
+	double floor_step() { return _floor; }
+	void floor_step(double value) { _floor = (std::max)(0.0, value); compute(); }
 
 	// The V cutter of the operation gives its shape. The angle of a flat bottom is the one of the walls, left by the cutter of
 	// another operation: its own straight mill does not change it. The carving goes down to the depth of the operation.
 	void tool_specs(const ToolSpecs& specs) override
 	{
 		bool changed = false;
-		auto set = [&](float& value, float to)
+		auto set = [&](double& value, double to)
 		{
 			if (value != to)
 			{
@@ -111,33 +111,33 @@ public:
 		};
 		if (_mode != VCarveMode::FlatBottom && specs.tip == TipShape::Cone)
 		{
-			set(_angle, glm::clamp(specs.angle, 1.0f, 179.0f));
-			const float tip = (std::max)(0.0f, specs.tip_diameter);
+			set(_angle, glm::clamp(specs.angle, 1.0, 179.0));
+			const double tip = (std::max)(0.0, specs.tip_diameter);
 			if (tip != _tip && _mode == VCarveMode::Complete)
-				_floor = tip * 0.8f;
+				_floor = tip * 0.8;
 			set(_tip, tip);
 		}
-		set(_max_depth, (std::max)(0.0f, specs.depth));
+		set(_max_depth, (std::max)(0.0, specs.depth));
 		if (changed)
 			compute();
 	}
 
 	// the half width of a stroke from which the cutter is at the maximum depth
-	float limit_radius() const
+	double limit_radius() const
 	{
 		return _tip / 2 + wall_width();
 	}
 
 	// the width of the sloped wall seen from above: the flat bottom starts at this distance of the contours
-	float wall_width() const
+	double wall_width() const
 	{
-		return _max_depth * std::tan(_angle * 3.14159265359f / 360);
+		return _max_depth * std::tan(_angle * 3.14159265359 / 360);
 	}
 
 	// the depth (negative, from the surface) where the cutter touches both sides of a stroke of half width `radius`
-	float depth_of(float radius) const
+	double depth_of(double radius) const
 	{
-		return -(std::max)(0.0f, radius - _tip / 2) / std::tan(_angle * 3.14159265359f / 360);
+		return -(std::max)(0.0, radius - _tip / 2) / std::tan(_angle * 3.14159265359 / 360);
 	}
 
 	// the curves of the toolpath: lines whose segments keep the depth of their start (Segment::depth)
@@ -147,30 +147,30 @@ public:
 		if (_tree == nullptr)
 			return;
 		std::vector<Curve> curves = _tree->curves();
-		glm::vec2 low(1e30f), high(-1e30f);
+		glm::dvec2 low(1e30), high(-1e30);
 		for (Curve& c : curves)
 			for (const Segment& s : c)
 			{
-				const glm::vec2 r = s.type == SegmentType::Line ? glm::vec2(0) : glm::vec2(s.type == SegmentType::Circle ? s.radius : glm::distance(s.point, s.center));
-				const glm::vec2 p = s.type == SegmentType::Circle ? s.center : s.point;
+				const glm::dvec2 r = s.type == SegmentType::Line ? glm::dvec2(0) : glm::dvec2(s.type == SegmentType::Circle ? s.radius : glm::distance(s.point, s.center));
+				const glm::dvec2 p = s.type == SegmentType::Circle ? s.center : s.point;
 				low = glm::min(low, p - r);
 				high = glm::max(high, p + r);
 			}
 		if (low.x > high.x)
 			return;
 		// by default a 2000th of the biggest side of the drawing: the same precision in millimetres and in inches
-		const float extent = (std::max)(high.x - low.x, high.y - low.y);
-		const float step = _step > 0 ? _step : extent / 2000;
+		const double extent = (std::max)(high.x - low.x, high.y - low.y);
+		const double step = _step > 0 ? _step : extent / 2000;
 		if (step <= 0)
 			return;
 
-		std::vector<std::vector<glm::vec2>> contours;
+		std::vector<std::vector<glm::dvec2>> contours;
 		for (Curve& c : curves)
 		{
 			const bool circle = c.size() > 0 && c[0].type == SegmentType::Circle;
 			if (!circle && !c.closed())
 				continue;
-			std::vector<glm::vec2> points;
+			std::vector<glm::dvec2> points;
 			for (size_t i = 0; i < c.size(); i++)
 				if (i + 1 < c.size() || c[i].type == SegmentType::Circle)
 					flatten(c[i], c[i + 1 < c.size() ? i + 1 : i].point, step, points);
@@ -187,15 +187,15 @@ public:
 			if (_max_depth <= 0 || _radius <= 0)
 				return;
 			const medial::Field field(contours, (std::max)(step, extent / 1500));
-			const float first = wall_width() + _radius;
-			const float apart = _floor > 0 ? (std::min)(_floor, _radius * 1.8f) : _radius;
+			const double first = wall_width() + _radius;
+			const double apart = _floor > 0 ? (std::min)(_floor, _radius * 1.8) : _radius;
 			std::vector<medial::Branch> lines;
 			for (int k = 0; k < 2000 && first + k * apart < field.biggest(); k++)
 			{
 				const auto ring = field.lines(first + k * apart);
 				lines.insert(lines.end(), ring.begin(), ring.end());
 			}
-			for (const medial::Branch& line : medial::refine(lines, step * 0.15f, [](float) { return 0.0f; }))
+			for (const medial::Branch& line : medial::refine(lines, step * 0.15, [](double) { return 0.0; }))
 			{
 				Curve c;
 				for (const medial::Point& p : line)
@@ -210,14 +210,14 @@ public:
 			return;
 		}
 
-		auto height = [this](float radius) { return depth_of(radius); };
-		auto branches = medial::refine(medial::axis(contours, step), step * 0.15f, height);
+		auto height = [this](double radius) { return depth_of(radius); };
+		auto branches = medial::refine(medial::axis(contours, step), step * 0.15, height);
 		std::vector<medial::Branch> bottom;
 		if (_max_depth > 0)
 		{
 			// where a stroke is too wide for the depth: the axis stops, the cutter follows the lines at the distance which gives the
 			// maximum depth (the walls), then lines further inside clear the flat bottom
-			const float limit = limit_radius();
+			const double limit = limit_radius();
 			branches = medial::below(branches, limit);
 			const medial::Field field(contours, (std::max)(step, extent / 1500));
 			bottom = field.lines(limit);
@@ -231,7 +231,7 @@ public:
 			for (medial::Branch& line : bottom)
 				for (medial::Point& p : line)
 					p.radius = limit;
-			bottom = medial::refine(bottom, step * 0.15f, height);
+			bottom = medial::refine(bottom, step * 0.15, height);
 		}
 		std::vector<medial::Branch> paths = medial::join(branches, extent / 20);
 		paths.insert(paths.end(), bottom.begin(), bottom.end());
@@ -273,20 +273,20 @@ public:
 		// the cutter belongs to the operation; a flat bottom asks the angle of the walls, left by the cutter of another one
 		if (_mode == VCarveMode::FlatBottom)
 		{
-			float a = _angle;
+			double a = _angle;
 			if (property_float(Lang::l("SIM_ANGLE"), "##VC_ANGLE", a))
 				modify([&] { angle(a); });
 		}
-		float d = _max_depth;
+		double d = _max_depth;
 		if (property_float(Lang::l("VCARVE_MAX_DEPTH"), "##VC_DEPTH", d))
 			modify([&] { max_depth(d); });
 		if (_mode == VCarveMode::FlatBottom || (_mode == VCarveMode::Complete && _max_depth > 0))
 		{
-			float f = _floor;
+			double f = _floor;
 			if (property_float(Lang::l("VCARVE_FLOOR"), "##VC_FLOOR", f))
 				modify([&] { floor_step(f); });
 		}
-		float s = _step;
+		double s = _step;
 		if (property_float(Lang::l("VCARVE_PRECISION"), "##VC_STEP", s))
 			modify([&] { step(s); });
 	}
@@ -327,7 +327,7 @@ public:
 		return result;
 	}
 
-	void read(std::string value, float version = 0) override
+	void read(std::string value, double version = 0) override
 	{
 		_original.clear();
 		auto data = stringex::split(value, ';');

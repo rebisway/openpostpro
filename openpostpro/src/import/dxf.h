@@ -46,12 +46,12 @@ class DxfCode
 protected:
 	int _code = 0;
 	std::string _val;
-	std::map<std::string, std::variant<int, float, glm::vec4, std::string>> _properties;
+	std::map<std::string, std::variant<int, double, glm::vec4, std::string>> _properties;
 
 public:
-	std::map<std::string, std::variant<int, float, glm::vec4, std::string>> properties() { return _properties; }
-	std::variant<int, float, glm::vec4, std::string> properties(std::string key) { return _properties[key]; }
-	void properties(std::string key, std::variant<int, float, glm::vec4, std::string> value) { _properties[key] = value; }
+	std::map<std::string, std::variant<int, double, glm::vec4, std::string>> properties() { return _properties; }
+	std::variant<int, double, glm::vec4, std::string> properties(std::string key) { return _properties[key]; }
+	void properties(std::string key, std::variant<int, double, glm::vec4, std::string> value) { _properties[key] = value; }
 	void read_line(std::ifstream& input);
 };
 
@@ -159,11 +159,11 @@ class DxfLineType : public DxfCode
 {
 private:
 	std::string _name;
-	std::vector<float> _pattern;
+	std::vector<double> _pattern;
 
 public:
 	std::string name() { return _name; }
-	std::vector<float> pattern() { return _pattern; }
+	std::vector<double> pattern() { return _pattern; }
 
 	DxfLineType();
 
@@ -210,16 +210,16 @@ class DxfBlock
 {
 private:
 	std::string _name;
-	float _x = 0.0f;			// base point
-	float _y = 0.0f;
+	double _x = 0.0;			// base point
+	double _y = 0.0;
 	std::vector<DxfEntity*> _items;
 
 public:
 	std::string name() { return _name; }
 	void name(std::string value) { _name = value; }
-	float x() { return _x; }
-	float y() { return _y; }
-	void base(float x, float y) { _x = x; _y = y; }
+	double x() { return _x; }
+	double y() { return _y; }
+	void base(double x, double y) { _x = x; _y = y; }
 	std::vector<DxfEntity*>& items() { return _items; }
 
 	~DxfBlock();

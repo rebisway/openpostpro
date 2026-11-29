@@ -35,10 +35,10 @@ private:
 	std::vector<int> _indices;
 	bool _climb = true;
 	PocketMode _mode = PocketMode::Offset;
-	float _finishing = 0.0f;
-	float _stepover = 0.0f;
-	float _angle = 0.0f;
-	float _rest = 0.0f;	// diameter of the tool which has already cleared the pocket (0: none)
+	double _finishing = 0.0;
+	double _stepover = 0.0;
+	double _angle = 0.0;
+	double _rest = 0.0;	// diameter of the tool which has already cleared the pocket (0: none)
 	bool _contours = true;
 	bool _outward = false;
 	// number of curves of the toolpath which are the finishing pass (the last ones)
@@ -52,21 +52,21 @@ public:
 	PocketMode mode() { return _mode; }
 	void mode(PocketMode value);
 
-	float finishing() const { return _finishing; }
-	void finishing(float value);
+	double finishing() const { return _finishing; }
+	void finishing(double value);
 
 	// distance between two scan lines of the zigzag, the radius of the tool by default
-	float stepover() { return _stepover; }
-	void stepover(float value);
-	float step() { return _stepover > 0 ? _stepover : radius(); }
+	double stepover() { return _stepover; }
+	void stepover(double value);
+	double step() { return _stepover > 0 ? _stepover : radius(); }
 
 	// angle of the scan lines of the zigzag, in degrees
-	float angle() { return _angle; }
-	void angle(float value);
+	double angle() { return _angle; }
+	void angle(double value);
 
 	// rest machining: only what a tool of this diameter has left is machined (0, or not larger than the tool: the whole pocket)
-	float rest() const { return _rest; }
-	void rest(float value);
+	double rest() const { return _rest; }
+	void rest(double value);
 
 	// if false, the zigzag is machined without the contour of the roughing area
 	bool contours() { return _contours; }
@@ -99,14 +99,14 @@ public:
 	void scaled() override;
 	std::vector<Curve> coordinates() override;
 	// the contours of the shapes of the pocket (outlines and islands), as lines
-	std::vector<std::vector<glm::vec2>> boundaries();
+	std::vector<std::vector<glm::dvec2>> boundaries();
 	size_t final_count() override { return _final_count; }
 
 	void properties() override;
 
 	// IO
 	std::string write() override;
-	void read(std::string value, float version = 0) override;
+	void read(std::string value, double version = 0) override;
 };
 
 #endif

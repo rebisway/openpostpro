@@ -28,15 +28,15 @@
 
 Ellipse::Ellipse(Renderer* r) : Shape(r)
 {
-	std::vector<glm::vec3> vertices{ glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f) };
+	std::vector<glm::vec3> vertices{ glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, 0.0, 0.0) };
 	_buffer = r->create_buffer(vertices);
 
 	_a1 = new Anchor(r);
 	_a2 = new Anchor(r);
 	_a3 = new Anchor(r);
 
-	_start = 0.0f;
-	_stop = 2 * glm::pi<float>();
+	_start = 0.0;
+	_stop = 2 * glm::pi<double>();
 }
 
 Ellipse::~Ellipse()
@@ -60,7 +60,7 @@ Shape* Ellipse::clone()
 	return e;
 }
 
-std::vector<glm::vec2> Ellipse::coordinates()
+std::vector<glm::dvec2> Ellipse::coordinates()
 {
 	return _coordinates;
 }
@@ -74,7 +74,7 @@ void Ellipse::reverse()
 	//compute();
 }
 
-void Ellipse::center(glm::vec2 value)
+void Ellipse::center(glm::dvec2 value)
 {
 	if (_center != value)
 	{
@@ -90,7 +90,7 @@ void Ellipse::center(glm::vec2 value)
 	}
 }
 
-void Ellipse::start(float value)
+void Ellipse::start(double value)
 {
 	if (_start != value)
 	{
@@ -106,7 +106,7 @@ void Ellipse::start(float value)
 	}
 }
 
-void Ellipse::stop(float value)
+void Ellipse::stop(double value)
 {
 	if (_stop != value)
 	{
@@ -122,7 +122,7 @@ void Ellipse::stop(float value)
 	}
 }
 
-void Ellipse::minor(float value)
+void Ellipse::minor(double value)
 {
 	if (_minor != value)
 	{
@@ -138,7 +138,7 @@ void Ellipse::minor(float value)
 	}
 }
 
-void Ellipse::major(float value)
+void Ellipse::major(double value)
 {
 	if (_major != value)
 	{
@@ -154,7 +154,7 @@ void Ellipse::major(float value)
 	}
 }
 
-void Ellipse::angle(float value)
+void Ellipse::angle(double value)
 {
 	if (_angle != value)
 	{
@@ -170,7 +170,7 @@ void Ellipse::angle(float value)
 	}
 }
 
-void Ellipse::set(glm::vec2 center, float minor, float major, float start, float stop, float angle)
+void Ellipse::set(glm::dvec2 center, double minor, double major, double start, double stop, double angle)
 {
 	if (_center != center || _minor != minor || _major != major || _start != start || _stop != stop || _angle != angle)
 	{
@@ -191,7 +191,7 @@ void Ellipse::set(glm::vec2 center, float minor, float major, float start, float
 	}
 }
 
-Anchor* Ellipse::anchor(glm::vec2 point)
+Anchor* Ellipse::anchor(glm::dvec2 point)
 {
 	if (_a1->is_over(point))
 		return _a1;
@@ -207,9 +207,9 @@ std::vector<Anchor*> Ellipse::anchors()
 	return std::vector<Anchor*>({_a1, _a2, _a3});
 }
 
-std::vector<glm::vec2> Ellipse::magnets()
+std::vector<glm::dvec2> Ellipse::magnets()
 {
-	std::vector<glm::vec2> points;
+	std::vector<glm::dvec2> points;
 	if (done())
 	{
 		if (modification() == nullptr)
@@ -227,7 +227,7 @@ std::vector<glm::vec2> Ellipse::magnets()
 	return points;
 }
 
-Shape* Ellipse::symmetry(glm::vec2 p1, glm::vec2 p2)
+Shape* Ellipse::symmetry(glm::dvec2 p1, glm::dvec2 p2)
 {
 	Ellipse* e = new Ellipse(_render);
 	e->center(geometry::symmetry(_center, p1, p2));
@@ -239,7 +239,7 @@ Shape* Ellipse::symmetry(glm::vec2 p1, glm::vec2 p2)
 	return e;
 }
 
-Shape* Ellipse::symmetry(glm::vec2 center)
+Shape* Ellipse::symmetry(glm::dvec2 center)
 {
 	Ellipse* e = new Ellipse(_render);
 	e->center(geometry::symmetry(_center, center));
@@ -251,13 +251,13 @@ Shape* Ellipse::symmetry(glm::vec2 center)
 	return e;
 }
 
-void Ellipse::transform(glm::tmat4x4<float> mat)
+void Ellipse::transform(glm::tmat4x4<double> mat)
 {
 	_center = mat * glm::vec4(_center.x, _center.y, 1, 1);
 	compute();
 }
 
-void Ellipse::move(glm::vec2 point)
+void Ellipse::move(glm::dvec2 point)
 {
 	if (done())
 	{
@@ -265,7 +265,7 @@ void Ellipse::move(glm::vec2 point)
 			_center = point;
 		else if (_a2 == modification())
 		{
-			auto pmin = geometry::position(glm::half_pi<float>() + _angle, _minor / 2.0f, _center);
+			auto pmin = geometry::position(glm::half_pi<double>() + _angle, _minor / 2.0, _center);
 			auto projection = geometry::projection(point, _center, pmin);
 			if (projection.y != point.y)
 				_minor = _minor;
@@ -273,7 +273,7 @@ void Ellipse::move(glm::vec2 point)
 		}
 		else if (_a3 == modification())
 		{
-			auto pmaj = geometry::position(_angle, _major / 2.0f, _center);
+			auto pmaj = geometry::position(_angle, _major / 2.0, _center);
 			auto projection = geometry::projection(point, _center, pmaj);
 			_major = glm::distance(_center, projection) * 2;
 		}
@@ -282,25 +282,25 @@ void Ellipse::move(glm::vec2 point)
 	{
 		if (_major == -1)
 		{
-			_vertices[1] = glm::vec3(point, 0.0f);
+			_vertices[1] = glm::vec3(point, 0.0);
 		}
 		else
 		{
-			auto h = geometry::position(_angle + glm::half_pi<float>(), 100.0f, _center);
+			auto h = geometry::position(_angle + glm::half_pi<double>(), 100.0, _center);
 			auto p = geometry::projection(point, _center, h);
-			_minor = glm::distance(_center, p) * 2.0f;
+			_minor = glm::distance(_center, p) * 2.0;
 		}
 	}
 	compute();
 }
 
-bool Ellipse::point(glm::vec2 point)
+bool Ellipse::point(glm::dvec2 point)
 {
 	if (_center == geometry::vec2_empty)
 	{
 		_center = point;
-		_vertices.push_back(glm::vec3(_center, 0.0f));
-		_vertices.push_back(glm::vec3(_center, 0.0f));
+		_vertices.push_back(glm::vec3(_center, 0.0));
+		_vertices.push_back(glm::vec3(_center, 0.0));
 	}
 	else if (_major == -1)
 	{
@@ -310,9 +310,9 @@ bool Ellipse::point(glm::vec2 point)
 	}
 	else
 	{
-		auto h = geometry::position(_angle + glm::half_pi<float>(), 100.0f, _center);
+		auto h = geometry::position(_angle + glm::half_pi<double>(), 100.0, _center);
 		auto p = geometry::projection(point, _center, h);
-		_minor = glm::distance(_center, p) * 2.0f;
+		_minor = glm::distance(_center, p) * 2.0;
 		done(true);
 		compute();
 		return true;
@@ -321,13 +321,13 @@ bool Ellipse::point(glm::vec2 point)
 }
 
 
-float Ellipse::distance(glm::vec2 point)
+double Ellipse::distance(glm::dvec2 point)
 {
 	// the last 4 vertices are the axes
 	return _vertices.size() > 4 ? strip_distance(_vertices, 0, _vertices.size() - 4, point) : FLT_MAX;
 }
 
-bool Ellipse::is_over(glm::vec2 point)
+bool Ellipse::is_over(glm::dvec2 point)
 {
 	return _a1->is_over(point) || distance(point) < Shape::precision;
 }
@@ -336,11 +336,11 @@ void Ellipse::compute()
 {
 	if (done())
 	{
-		_coordinates = geometry::ellipse(_center, _minor, _major, _start, _stop, _angle, 0.5f);
+		_coordinates = geometry::ellipse(_center, _minor, _major, _start, _stop, _angle, 0.5);
 
 		// update clip rect
 		_bounds.max();
-		for (glm::vec2 p : _coordinates)
+		for (glm::dvec2 p : _coordinates)
 		{
 			_bounds.top_left.x = (glm::min)(_bounds.top_left.x, p.x);
 			_bounds.top_left.y = (glm::max)(_bounds.top_left.y, p.y);
@@ -351,24 +351,24 @@ void Ellipse::compute()
 		// update vertices
 		//std::vector<glm::vec3> vertices;
 		_vertices.clear();
-		for (glm::vec2 v : _coordinates)
+		for (glm::dvec2 v : _coordinates)
 			_vertices.push_back(glm::vec3(v.x, v.y, 0));
 
 		// add vertices to draw selected lines
-		auto pmin = geometry::position(glm::half_pi<float>() + _angle, _minor / 2.0f, _center);
-		auto pmaj = geometry::position(_angle, _major / 2.0f, _center);
-		_vertices.push_back(glm::vec3(pmin, 0.0f));
-		_vertices.push_back(glm::vec3(geometry::symmetry(pmin, _center), 0.0f));
-		_vertices.push_back(glm::vec3(geometry::symmetry(pmaj, _center), 0.0f));
-		_vertices.push_back(glm::vec3(pmaj, 0.0f));
+		auto pmin = geometry::position(glm::half_pi<double>() + _angle, _minor / 2.0, _center);
+		auto pmaj = geometry::position(_angle, _major / 2.0, _center);
+		_vertices.push_back(glm::vec3(pmin, 0.0));
+		_vertices.push_back(glm::vec3(geometry::symmetry(pmin, _center), 0.0));
+		_vertices.push_back(glm::vec3(geometry::symmetry(pmaj, _center), 0.0));
+		_vertices.push_back(glm::vec3(pmaj, 0.0));
 	}
 	else if (_center != geometry::vec2_empty)
 	{
 		if (_major != -1)
 		{
 			_vertices.clear();
-			std::vector<glm::vec2> coordinates = geometry::ellipse(_center, _minor, _major, _start, _stop, _angle, 0.5f);
-			for (glm::vec2 v : coordinates)
+			std::vector<glm::dvec2> coordinates = geometry::ellipse(_center, _minor, _major, _start, _stop, _angle, 0.5);
+			for (glm::dvec2 v : coordinates)
 				_vertices.push_back(glm::vec3(v.x, v.y, 0));
 		}
 	}
@@ -385,8 +385,8 @@ void Ellipse::update()
 		else
 			_buffer->flush(_vertices);
 
-		auto pmin = geometry::position(glm::half_pi<float>() + _angle, _minor / 2.0f, _center);
-		auto pmaj = geometry::position(_angle, _major / 2.0f, _center);
+		auto pmin = geometry::position(glm::half_pi<double>() + _angle, _minor / 2.0, _center);
+		auto pmaj = geometry::position(_angle, _major / 2.0, _center);
 
 		_a1->point(_center);
 		_a2->point(pmin);
@@ -473,7 +473,7 @@ std::string Ellipse::write()
 		WS(block());
 }
 
-void Ellipse::read(std::string value, float version)
+void Ellipse::read(std::string value, double version)
 {
 	auto data = stringex::split(value, ';');
 	if (data.size() == 11 || data.size() == 12)
@@ -482,13 +482,13 @@ void Ellipse::read(std::string value, float version)
 		_id = (unsigned int)std::stoi(data[1]);
 		parent(data[2]);
 		_name = data[3];
-		_center.x = std::stof(data[4]);
-		_center.y = std::stof(data[5]);
-		_major = std::stof(data[6]);
-		_minor = std::stof(data[7]);
-		_start = std::stof(data[8]);
-		_stop = std::stof(data[9]);
-		_angle = std::stof(data[10]);
+		_center.x = std::stod(data[4]);
+		_center.y = std::stod(data[5]);
+		_major = std::stod(data[6]);
+		_minor = std::stod(data[7]);
+		_start = std::stod(data[8]);
+		_stop = std::stod(data[9]);
+		_angle = std::stod(data[10]);
 		RS(_block, 11);
 
 		done(true);

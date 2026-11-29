@@ -67,5 +67,5 @@ public:
 
 	// IO
 	std::string write() override;
-	void read(std::string value, float version = 0) override;
+	void read(std::string value, double version = 0) override;
 };

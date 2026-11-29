@@ -20,30 +20,30 @@ struct TestRenderer : Renderer
 	Buffer* create_buffer(std::vector<glm::vec3> vertices, std::vector<glm::vec3> normales = std::vector<glm::vec3>(), int usage = 0) override { return new Buffer(); }
 };
 
-typedef std::vector<glm::vec2> Contour;
+typedef std::vector<glm::dvec2> Contour;
 
 static double area(const Contour& c)
 {
 	double sum = 0;
 	for (size_t i = 0; i < c.size(); i++)
 	{
-		const glm::vec2 a = c[i], b = c[(i + 1) % c.size()];
+		const glm::dvec2 a = c[i], b = c[(i + 1) % c.size()];
 		sum += (double)a.x * b.y - (double)b.x * a.y;
 	}
 	return sum / 2;
 }
 
 // the contours of one letter, centered on its width, the baseline at y = 0, then rotated and moved
-static std::vector<Contour> letter(Renderer* r, char c, float height, glm::vec2 place, float angle)
+static std::vector<Contour> letter(Renderer* r, char c, float height, glm::dvec2 place, float angle)
 {
 	Text t(r);
 	t.set(std::string(1, c), "arial", false, true, height);
-	t.point(glm::vec2(0, 0));
+	t.point(glm::dvec2(0, 0));
 	t.compute();
 	std::vector<Contour> result = t.coordinates();
 	float left = 1e30f, right = -1e30f;
 	for (Contour& line : result)
-		for (glm::vec2 p : line)
+		for (glm::dvec2 p : line)
 		{
 			left = (std::min)(left, p.x);
 			right = (std::max)(right, p.x);
@@ -53,10 +53,10 @@ static std::vector<Contour> letter(Renderer* r, char c, float height, glm::vec2 
 	for (Contour& line : result)
 	{
 		Contour out;
-		for (glm::vec2 p : line)
+		for (glm::dvec2 p : line)
 		{
 			p.x -= (left + right) / 2;
-			const glm::vec2 q = place + glm::vec2(p.x * cs - p.y * sn, p.x * sn + p.y * cs);
+			const glm::dvec2 q = place + glm::dvec2(p.x * cs - p.y * sn, p.x * sn + p.y * cs);
 			if (out.empty() || glm::distance(out.back(), q) > 0.001f)
 				out.push_back(q);
 		}
@@ -73,7 +73,7 @@ static Curve to_curve(Contour c, bool counter_clockwise)
 	if ((area(c) > 0) != counter_clockwise)
 		std::reverse(c.begin(), c.end());
 	Curve curve;
-	for (glm::vec2 p : c)
+	for (glm::dvec2 p : c)
 		curve.add(p);
 	curve.add(c.front());
 	return curve;
@@ -92,7 +92,7 @@ int main(int argc, char** argv)
 	const float radius = 350;
 	Contour disc;
 	for (int i = 0; i < 720; i++)
-		disc.push_back(radius * glm::vec2(std::cos(6.28318530718f * i / 720), std::sin(6.28318530718f * i / 720)));
+		disc.push_back(radius * glm::dvec2(std::cos(6.28318530718f * i / 720), std::sin(6.28318530718f * i / 720)));
 	Curve wheel = to_curve(disc, true);
 	std::vector<Curve> holes;
 	const std::string name = "OpenPostPro";
@@ -100,7 +100,7 @@ int main(int argc, char** argv)
 	{
 		// clockwise from the top left, the baseline a little inside the disc
 		const float angle = 3.14159265359f * 0.5f + 0.95f - (float)i * 6.28318530718f / name.size();
-		const glm::vec2 way(std::cos(angle), std::sin(angle));
+		const glm::dvec2 way(std::cos(angle), std::sin(angle));
 		const float height = 170;
 		// a letter with a descender goes down to the disc by its tail
 		const float sink = name[i] == 'p' ? -16.0f : 6.0f;
@@ -118,7 +118,7 @@ int main(int argc, char** argv)
 			{
 				// a counter which stays out of the disc is a hole of the wheel
 				bool out = true;
-				for (glm::vec2 p : contours[k])
+				for (glm::dvec2 p : contours[k])
 					out = out && glm::length(p) > radius + 1;
 				if (out)
 					holes.push_back(to_curve(contours[k], false));
@@ -152,13 +152,13 @@ int main(int argc, char** argv)
 	for (int n = 0; n < 9; n++)
 	{
 		const float place = 6.28318530718f * n / 8 + 0.39f;
-		const glm::vec2 center = n == 8 ? glm::vec2(0) : 225.0f * glm::vec2(std::cos(place), std::sin(place));
+		const glm::dvec2 center = n == 8 ? glm::dvec2(0) : 225.0f * glm::dvec2(std::cos(place), std::sin(place));
 		for (size_t i = 0; i < ring.size(); i++)
 		{
 			if (ring[i] == ' ')
 				continue;
 			const float angle = 3.14159265359f / 2 - (float)i * 6.28318530718f / ring.size() + n * 0.7f;
-			const glm::vec2 at = center + 52.0f * glm::vec2(std::cos(angle), std::sin(angle));
+			const glm::dvec2 at = center + 52.0f * glm::dvec2(std::cos(angle), std::sin(angle));
 			for (Contour& c : letter(&renderer, ring[i], 30, at, angle - 3.14159265359f / 2))
 				curves.push_back(to_curve(c, true));
 		}
@@ -190,7 +190,7 @@ int main(int argc, char** argv)
 		for (size_t i = 0; i + 1 < c.size(); i++)
 		{
 			const Segment& s = c[i];
-			const glm::vec2 to = c[i + 1].point;
+			const glm::dvec2 to = c[i + 1].point;
 			ids.push_back(id);
 			char text[256];
 			if (s.type == SegmentType::Line)

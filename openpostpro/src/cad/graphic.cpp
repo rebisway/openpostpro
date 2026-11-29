@@ -19,6 +19,7 @@
 #ifndef _GRAPHIC_H
 #define _GRAPHIC_H
 
+#include <imgui_real.h>
 #include "graphic.h"
 #include <imgui.h>
 #include <logger.h>
@@ -109,7 +110,7 @@ void Graphic::property_label(const char* label)
 	ImGui::PushItemWidth(-FLT_MIN);
 }
 
-bool Graphic::property_point(const char* label, const char* id, glm::vec2& value)
+bool Graphic::property_point(const char* label, const char* id, glm::dvec2& value)
 {
 	char input[32];
 	bool changed = false;
@@ -124,7 +125,7 @@ bool Graphic::property_point(const char* label, const char* id, glm::vec2& value
 		{
 			try
 			{
-				glm::vec2 point(std::stof(numbers[0]), std::stof(numbers[1]));
+				glm::dvec2 point(std::stod(numbers[0]), std::stod(numbers[1]));
 				if (point != value)
 				{
 					value = point;
@@ -140,7 +141,7 @@ bool Graphic::property_point(const char* label, const char* id, glm::vec2& value
 	return changed;
 }
 
-bool Graphic::property_float(const char* label, const char* id, float& value)
+bool Graphic::property_float(const char* label, const char* id, double& value)
 {
 	char input[32];
 	bool changed = false;
@@ -151,7 +152,7 @@ bool Graphic::property_float(const char* label, const char* id, float& value)
 	{
 		try
 		{
-			auto number = std::stof(input);
+			auto number = std::stod(input);
 			if (number != value)
 			{
 				value = number;
@@ -232,7 +233,7 @@ void Graphic::property_text(const char* label, const std::string& value)
 	ImGui::Text("%s", value.c_str());
 }
 
-bool Graphic::property_int(const char* label, const char* id, int& value, float reserved)
+bool Graphic::property_int(const char* label, const char* id, int& value, double reserved)
 {
 	char input[32];
 	bool changed = false;
@@ -240,7 +241,7 @@ bool Graphic::property_int(const char* label, const char* id, int& value, float 
 	sprintf_s(input, "%d", value);
 	property_label(label);
 	if (reserved > 0)
-		ImGui::SetNextItemWidth(-reserved);
+		ImGui::SetNextItemWidth((float)-reserved);
 	if (ImGui::InputText(id, input, sizeof(input), ImGuiInputTextFlags_EnterReturnsTrue))
 	{
 		try
@@ -261,7 +262,7 @@ bool Graphic::property_int(const char* label, const char* id, int& value, float 
 	return changed;
 }
 
-bool Graphic::property_slider(const char* label, const char* id, float& value, float min, float max)
+bool Graphic::property_slider(const char* label, const char* id, double& value, double min, double max)
 {
 	property_label(label);
 	bool changed = ImGui::SliderFloat(id, &value, min, max);

@@ -20,22 +20,22 @@
 #include "shape.h"
 #include <anchor.h>
 
-#define POINT_SIZE 10.0f
+#define POINT_SIZE 10.0
 
 class Point : public Shape
 {
 private:
-	glm::vec2 _p1 = geometry::vec2_empty;	// coordinates
+	glm::dvec2 _p1 = geometry::vec2_empty;	// coordinates
 	Anchor* _a1 = nullptr;				// anchor on _p1
-	float _scale = 0.0f;				// used to store actual scale factor as a ref_point is drawing with always the same size
+	double _scale = 0.0;				// used to store actual scale factor as a ref_point is drawing with always the same size
 	Buffer* _buffer = nullptr;			// vertices buffer for drawing
 
 public:
-	static float point_size;			// length of cross lines representing the ref_point
+	static double point_size;			// length of cross lines representing the ref_point
 
 	// properties
-	glm::vec2 p1();
-	void p1(glm::vec2 value);
+	glm::dvec2 p1();
+	void p1(glm::dvec2 value);
 
 	// constructor
 	Point(Renderer* r);
@@ -47,28 +47,28 @@ public:
 	GraphicType type() override { return GraphicType::Point; }
 
 	// Matrix transformation
-	void transform(glm::tmat4x4<float> mat) override;
+	void transform(glm::tmat4x4<double> mat) override;
 
 	// mouse construction / modification
-	void move(glm::vec2 point) override;
-	bool point(glm::vec2 point) override;
+	void move(glm::dvec2 point) override;
+	bool point(glm::dvec2 point) override;
 
 	// ref_point is over shape
-	bool is_over(glm::vec2 point) override;
-	float distance(glm::vec2 point) override;
+	bool is_over(glm::dvec2 point) override;
+	double distance(glm::dvec2 point) override;
 
 	// return anchor under ref_point
-	Anchor* anchor(glm::vec2 point) override;
+	Anchor* anchor(glm::dvec2 point) override;
 
 	// return anchor under ref_point
 	virtual std::vector<Anchor*> anchors() override;
 
 	// return magnet points
-	std::vector<glm::vec2> magnets() override;
+	std::vector<glm::dvec2> magnets() override;
 
 	// construction
-	Shape* symmetry(glm::vec2 p1, glm::vec2 p2) override;
-	Shape* symmetry(glm::vec2 center) override;
+	Shape* symmetry(glm::dvec2 p1, glm::dvec2 p2) override;
+	Shape* symmetry(glm::dvec2 center) override;
 
 	// display
 	void compute() override;
@@ -80,5 +80,5 @@ public:
 
 	// IO
 	std::string write() override;
-	void read(std::string value, float version = 0) override;
+	void read(std::string value, double version = 0) override;
 };

@@ -24,11 +24,11 @@
 #include <history.h>
 #include <config.h>
 
-float Point::point_size = POINT_SIZE;
+double Point::point_size = POINT_SIZE;
 
 Point::Point(Renderer* r) : Shape(r)
 {
-	std::vector<glm::vec3> vertices{ glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f) };
+	std::vector<glm::vec3> vertices{ glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, 0.0, 0.0) };
 	_buffer = r->create_buffer(vertices);
 	_a1 = new Anchor(r);
 }
@@ -48,12 +48,12 @@ Shape* Point::clone()
 	return p;
 }
 
-glm::vec2 Point::p1() 
+glm::dvec2 Point::p1() 
 { 
 	return _p1; 
 }
 
-void Point::p1(glm::vec2 value) 
+void Point::p1(glm::dvec2 value) 
 { 
 	if (_p1 != value)
 	{
@@ -66,23 +66,23 @@ void Point::p1(glm::vec2 value)
 	}
 }
 
-void Point::transform(glm::tmat4x4<float> mat)
+void Point::transform(glm::tmat4x4<double> mat)
 {
 	_p1 = mat * glm::vec4(_p1.x, _p1.y, 1, 1);
 	compute();
 }
 
-float Point::distance(glm::vec2 point)
+double Point::distance(glm::dvec2 point)
 {
 	return glm::distance(_p1, point);
 }
 
-bool Point::is_over(glm::vec2 point)
+bool Point::is_over(glm::dvec2 point)
 {
 	return distance(point) < Shape::precision;
 }
 
-Anchor* Point::anchor(glm::vec2 point)
+Anchor* Point::anchor(glm::dvec2 point)
 {
 	if (_a1->is_over(point))
 		return _a1;
@@ -94,15 +94,15 @@ std::vector<Anchor*> Point::anchors()
 	return std::vector<Anchor*>({_a1});
 }
 
-std::vector<glm::vec2> Point::magnets()
+std::vector<glm::dvec2> Point::magnets()
 {
 	if (done())
-		return std::vector<glm::vec2>({ _a1->point() });
+		return std::vector<glm::dvec2>({ _a1->point() });
 	else
-		return std::vector<glm::vec2>();
+		return std::vector<glm::dvec2>();
 }
 
-Shape* Point::symmetry(glm::vec2 p1, glm::vec2 p2)
+Shape* Point::symmetry(glm::dvec2 p1, glm::dvec2 p2)
 {
 	Point* p = new Point(_render);
 	p->p1(geometry::symmetry(_p1, p1, p2));
@@ -111,7 +111,7 @@ Shape* Point::symmetry(glm::vec2 p1, glm::vec2 p2)
 	return p;
 }
 
-Shape* Point::symmetry(glm::vec2 center)
+Shape* Point::symmetry(glm::dvec2 center)
 {
 	Point* p = new Point(_render);
 	p->p1(geometry::symmetry(_p1, center));
@@ -120,13 +120,13 @@ Shape* Point::symmetry(glm::vec2 center)
 	return p;
 }
 
-void Point::move(glm::vec2 point)
+void Point::move(glm::dvec2 point)
 {
-	_p1 = glm::vec2(point.x, point.y);
+	_p1 = glm::dvec2(point.x, point.y);
 	compute();
 }
 
-bool Point::point(glm::vec2 point)
+bool Point::point(glm::dvec2 point)
 {
 	_p1 = point;
 	done(true);
@@ -154,17 +154,17 @@ void Point::update()
 	if (config.show_point_as_cross)
 	{
 		std::vector<glm::vec3> vertices{
-			glm::vec3(_p1.x - Point::point_size / _scale, _p1.y, 0.0f),
-			glm::vec3(_p1.x + Point::point_size / _scale, _p1.y, 0.0f),
-			glm::vec3(_p1.x, _p1.y - Point::point_size / _scale, 0.0f),
-			glm::vec3(_p1.x, _p1.y + Point::point_size / _scale, 0.0f)
+			glm::vec3(_p1.x - Point::point_size / _scale, _p1.y, 0.0),
+			glm::vec3(_p1.x + Point::point_size / _scale, _p1.y, 0.0),
+			glm::vec3(_p1.x, _p1.y - Point::point_size / _scale, 0.0),
+			glm::vec3(_p1.x, _p1.y + Point::point_size / _scale, 0.0)
 		};
 		_buffer->flush(vertices);
 	}
 	else
 	{
 		std::vector<glm::vec3> vertices{
-			glm::vec3(_p1.x, _p1.y, 0.0f)
+			glm::vec3(_p1.x, _p1.y, 0.0)
 		};
 		_buffer->flush(vertices);
 	}
@@ -177,7 +177,7 @@ void Point::draw()
 {
 	Graphic::draw();
 
-	float scale = _render->camera()->scale();
+	double scale = _render->camera()->scale();
 	if (scale != _scale)
 	{
 		_scale = scale;
@@ -219,7 +219,7 @@ std::string Point::write()
 		WS(block());
 }
 
-void Point::read(std::string value, float version)
+void Point::read(std::string value, double version)
 {
 	auto data = stringex::split(value, ';');
 	if (data.size() == 6 || data.size() == 7)
@@ -228,8 +228,8 @@ void Point::read(std::string value, float version)
 		_id = (unsigned int)std::stoi(data[1]);
 		parent(data[2]);
 		_name = data[3];
-		_p1.x = std::stof(data[4]);
-		_p1.y = std::stof(data[5]);
+		_p1.x = std::stod(data[4]);
+		_p1.y = std::stod(data[5]);
 		RS(_block, 6);
 
 		done(true);

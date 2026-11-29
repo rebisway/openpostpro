@@ -65,9 +65,9 @@ struct MachineSerial
 struct Machine
 {
 	std::string name;
-	float width = 600;			// travel of X, in millimeters
-	float depth = 400;			// travel of Y
-	float height = 100;			// travel of Z
+	double width = 600;			// travel of X, in millimeters
+	double depth = 400;			// travel of Y
+	double height = 100;			// travel of Z
 	MachineOrigin origin = MachineOrigin::BottomLeft;
 	bool invert_x = false;
 	bool invert_y = false;
@@ -75,16 +75,16 @@ struct Machine
 	MachineSerial serial;
 
 	// the area in the coordinates of the drawing: x, y of the corner low-left, then high-right
-	void area(glm::vec2& low, glm::vec2& high) const;
-	bool contains(glm::vec2 point, float tolerance = 0.001f) const;
+	void area(glm::dvec2& low, glm::dvec2& high) const;
+	bool contains(glm::dvec2 point, double tolerance = 0.001) const;
 
 	// the program axes from the drawing ones, and back (the same operation: it is a change of sign)
-	glm::vec3 to_machine(glm::vec3 point) const { return glm::vec3(invert_x ? -point.x : point.x, invert_y ? -point.y : point.y, invert_z ? -point.z : point.z); }
-	glm::vec3 from_machine(glm::vec3 point) const { return to_machine(point); }
+	glm::dvec3 to_machine(glm::dvec3 point) const { return glm::dvec3(invert_x ? -point.x : point.x, invert_y ? -point.y : point.y, invert_z ? -point.z : point.z); }
+	glm::dvec3 from_machine(glm::dvec3 point) const { return to_machine(point); }
 	// an arc in the plane XY turns the other way when one axis is reversed (and not when both are)
 	bool flips_arcs() const { return invert_x != invert_y; }
 	// the center of an arc (relative to its start, or absolute: the same change of sign) and its direction, in the program
-	void arc_to_machine(float& i, float& j, bool& cw) const
+	void arc_to_machine(double& i, double& j, bool& cw) const
 	{
 		if (invert_x) i = -i;
 		if (invert_y) j = -j;

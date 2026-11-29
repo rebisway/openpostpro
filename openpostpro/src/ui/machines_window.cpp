@@ -14,6 +14,7 @@
 //
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
+#include <imgui_real.h>
 #include "machines_window.h"
 #include <imgui.h>
 #include <document.h>
@@ -127,8 +128,8 @@ void MachinesWindow::draw(Document* document)
 		changed |= ImGui::InputFloat("##M_DEPTH", &machine->depth, 0, 0, "%.1f");
 		ImGui::TextUnformatted(Lang::l("MACHINE_HEIGHT"));
 		changed |= ImGui::InputFloat("##M_HEIGHT", &machine->height, 0, 0, "%.1f");
-		machine->width = (std::max)(machine->width, 1.0f);
-		machine->depth = (std::max)(machine->depth, 1.0f);
+		machine->width = (std::max)(machine->width, 1.0);
+		machine->depth = (std::max)(machine->depth, 1.0);
 
 		const char* origins[]{ Lang::l("MACHINE_ORIGIN_BL"), Lang::l("MACHINE_ORIGIN_BR"), Lang::l("MACHINE_ORIGIN_TL"), Lang::l("MACHINE_ORIGIN_TR"), Lang::l("MACHINE_ORIGIN_C") };
 		int origin = (int)machine->origin;

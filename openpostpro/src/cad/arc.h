@@ -31,11 +31,11 @@ enum class ArcMode
 class Arc : public Shape
 {
 private:
-	glm::vec2 _start = geometry::vec2_empty;
-	glm::vec2 _center = geometry::vec2_empty;
-	glm::vec2 _stop = geometry::vec2_empty;
+	glm::dvec2 _start = geometry::vec2_empty;
+	glm::dvec2 _center = geometry::vec2_empty;
+	glm::dvec2 _stop = geometry::vec2_empty;
 	bool _cw = true;
-	float _radius = 10.0f;
+	double _radius = 10.0;
 	int _move_anchor = 0;
 	ArcMode _mode = ArcMode::Center;
 	int _points_count = 0;
@@ -53,19 +53,19 @@ private:
 
 public:
 	// properties
-	glm::vec2 start() { return _start; }
-	glm::vec2 center() { return _center; }
-	glm::vec2 stop() { return _stop; }
+	glm::dvec2 start() { return _start; }
+	glm::dvec2 center() { return _center; }
+	glm::dvec2 stop() { return _stop; }
 	bool cw() { return _cw; }
-	float radius() { return _radius; }
-	float start_angle() { return geometry::oriented_angle(_start, _center); }
-	float stop_angle() { return geometry::oriented_angle(_stop, _center); }
+	double radius() { return _radius; }
+	double start_angle() { return geometry::oriented_angle(_start, _center); }
+	double stop_angle() { return geometry::oriented_angle(_stop, _center); }
 
-	void start(glm::vec2 value);
-	void center(glm::vec2 value);
-	void stop(glm::vec2 value);
+	void start(glm::dvec2 value);
+	void center(glm::dvec2 value);
+	void stop(glm::dvec2 value);
 	void cw(bool value);
-	void set(glm::vec2 s, glm::vec2 c, glm::vec2 d, bool cw);
+	void set(glm::dvec2 s, glm::dvec2 c, glm::dvec2 d, bool cw);
 
 	// constructor/destructor
 	Arc(Renderer* r);
@@ -79,37 +79,37 @@ public:
 	
 	void reverse() override;
 
-	glm::vec2 first() override;
-	void first(glm::vec2 value) override;
-	glm::vec2 last() override;
-	void last(glm::vec2 value) override;
+	glm::dvec2 first() override;
+	void first(glm::dvec2 value) override;
+	glm::dvec2 last() override;
+	void last(glm::dvec2 value) override;
 
 	// Shape type
 	GraphicType type() override { return GraphicType::Arc; }
 
 	// Matrix transformation
-	void transform(glm::tmat4x4<float> mat) override;
+	void transform(glm::tmat4x4<double> mat) override;
 
 	// mouse construction / modification
-	void move(glm::vec2 point) override;
-	bool point(glm::vec2 point) override;
+	void move(glm::dvec2 point) override;
+	bool point(glm::dvec2 point) override;
 
 	// ref_point is over shape
-	bool is_over(glm::vec2 point) override;
-	float distance(glm::vec2 point) override;
+	bool is_over(glm::dvec2 point) override;
+	double distance(glm::dvec2 point) override;
 
 	// return anchor under ref_point
-	Anchor* anchor(glm::vec2 point) override;
+	Anchor* anchor(glm::dvec2 point) override;
 
 	// return anchor under ref_point
 	virtual std::vector<Anchor*> anchors() override;
 
 	// return magnet points
-	std::vector<glm::vec2> magnets() override;
+	std::vector<glm::dvec2> magnets() override;
 
 	// construction
-	Shape* symmetry(glm::vec2 p1, glm::vec2 p2) override;
-	Shape* symmetry(glm::vec2 center) override;
+	Shape* symmetry(glm::dvec2 p1, glm::dvec2 p2) override;
+	Shape* symmetry(glm::dvec2 center) override;
 
 	// display
 	void compute() override;
@@ -120,7 +120,7 @@ public:
 
 	// IO
 	std::string write() override;
-	void read(std::string value, float version = 0) override;
+	void read(std::string value, double version = 0) override;
 };
 
 #endif

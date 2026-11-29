@@ -31,9 +31,9 @@
 class Glyph
 {
 private:
-	std::vector<std::vector<glm::vec2>> _contours;
-	std::vector<glm::vec2> _construction;
-	glm::vec2 _first = geometry::vec2_empty;
+	std::vector<std::vector<glm::dvec2>> _contours;
+	std::vector<glm::dvec2> _construction;
+	glm::dvec2 _first = geometry::vec2_empty;
 	int _width = 0;
 	int _height = 0;
 	int _horiAdvance = 0;
@@ -62,11 +62,11 @@ public:
 	int vertiBearingY() { return _vertiBearingY; }
 	int index() { return _index; }
 	float scale() { return _scale; }
-	std::vector<std::vector<glm::vec2>> contours() { return _contours; };
-	glm::vec2 current() { return _construction.back(); }
-	void append(glm::vec2 point);
-	void append(std::vector<glm::vec2> vertices);
-	void move(glm::vec2 point);
+	std::vector<std::vector<glm::dvec2>> contours() { return _contours; };
+	glm::dvec2 current() { return _construction.back(); }
+	void append(glm::dvec2 point);
+	void append(std::vector<glm::dvec2> vertices);
+	void move(glm::dvec2 point);
 
 	void extract(FT_Face& face, unsigned int character, float height);
 	// a character of a shape font: only its sizes are kept in the glyph
@@ -97,7 +97,7 @@ private:
 	std::unique_ptr<ShapeFont> _shape;
 	mutable float _shape_scale = 1.0f;	// of the last text which was asked
 	float shape_advance(unsigned int character, float scale) const;
-	std::vector<std::vector<glm::vec2>> shape_text(const std::string& text, std::vector<int>* indices, std::vector<geometry::rectangle>* bounds, float height, float inter_char) const;
+	std::vector<std::vector<glm::dvec2>> shape_text(const std::string& text, std::vector<int>* indices, std::vector<geometry::rectangle>* bounds, float height, float inter_char) const;
 
 public:
 	std::string family() { return _family; }
@@ -130,7 +130,7 @@ public:
 	/// <param name="character">character to represent</param>
 	/// <param name="scale">desired max character height, if 0.0f no scaling, else the glyph is scaled</param>
 	/// <returns>polyline list</returns>
-	std::vector<std::vector<glm::vec2>> get_glyph_coordinates(unsigned int character, float height = 0.0f);
+	std::vector<std::vector<glm::dvec2>> get_glyph_coordinates(unsigned int character, float height = 0.0f);
 
 	/// <summary>
 	/// return a list of polylines representing the glyphs
@@ -139,7 +139,7 @@ public:
 	/// <param name="indices">a reference to store table indices of polyline that represent one character.</param>
 	/// <param name="scale">desired max character height, if 0.0f no scaling, else the glyph is scaled</param>
 	/// <returns>polyline list</returns>
-	std::vector<std::vector<glm::vec2>> get_text_coordinates(std::string text, std::vector<int>& indices, float height=0.0f, float inter_char=0.0f);
+	std::vector<std::vector<glm::dvec2>> get_text_coordinates(std::string text, std::vector<int>& indices, float height=0.0f, float inter_char=0.0f);
 
 	/// <summary>
 	/// return a list of bounding boxes for each glyph
@@ -150,7 +150,7 @@ public:
 	/// <returns></returns>
 	std::vector<geometry::rectangle> get_text_bounds(std::string text, float height = 0.0f, float inter_char = 0.0f);
 
-	glm::vec2 get_face_size(float height);
+	glm::dvec2 get_face_size(float height);
 };
 
 #endif

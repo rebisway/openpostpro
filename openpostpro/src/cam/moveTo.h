@@ -34,8 +34,8 @@ public:
 	void pause(int value) { _pause = value; }
 	int pause() { return _pause; }
 
-	glm::vec2 point() { return _original[0][0].point; }
-	void point(glm::vec2 value) { _original[0][0].point = value; }
+	glm::dvec2 point() { return _original[0][0].point; }
+	void point(glm::dvec2 value) { _original[0][0].point = value; }
 
 	MoveTo(Renderer* r);
 	~MoveTo();
@@ -48,7 +48,7 @@ public:
 
 	// IO
 	std::string write() override;
-	void read(std::string value, float version = 0) override;
+	void read(std::string value, double version = 0) override;
 };
 
 #endif

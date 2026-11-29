@@ -18,10 +18,10 @@
 
 static int g_fail = 0, g_run = 0;
 #define CHECK(cond, msg) do { g_run++; if (!(cond)) { g_fail++; std::printf("  FAIL line %d: %s\n", __LINE__, msg); } } while (0)
-static void check_point(int line, glm::vec2 got, float ex, float ey, const char* msg)
+static void check_point(int line, glm::dvec2 got, float ex, float ey, const char* msg)
 {
 	g_run++;
-	if (glm::distance(got, glm::vec2(ex, ey)) > 0.01f)
+	if (glm::distance(got, glm::dvec2(ex, ey)) > 0.01f)
 	{
 		g_fail++;
 		std::printf("  FAIL line %d: %s (got %g,%g expected %g,%g)\n", line, msg, got.x, got.y, ex, ey);
@@ -38,7 +38,7 @@ struct TestRenderer : Renderer
 static Curve square()
 {
 	Curve c;
-	c.add(glm::vec2(0, 0)); c.add(glm::vec2(10, 0)); c.add(glm::vec2(10, 10)); c.add(glm::vec2(0, 10)); c.add(glm::vec2(0, 0));
+	c.add(glm::dvec2(0, 0)); c.add(glm::dvec2(10, 0)); c.add(glm::dvec2(10, 10)); c.add(glm::dvec2(0, 10)); c.add(glm::dvec2(0, 0));
 	return c;
 }
 
@@ -79,7 +79,7 @@ int main()
 	{
 		// an open path (an L) has the direction of the path closed by a straight line: the follow direction gives it
 		Curve l;
-		l.add(glm::vec2(0, 0)); l.add(glm::vec2(10, 0)); l.add(glm::vec2(10, 10));
+		l.add(glm::dvec2(0, 0)); l.add(glm::dvec2(10, 0)); l.add(glm::dvec2(10, 10));
 		Follow f(&renderer);
 		f.add(l);
 		f.cw(false);
@@ -95,12 +95,12 @@ int main()
 	std::puts("entry as an arc on a circle and on an ellipse");
 	{
 		Curve circle;
-		circle.add(glm::vec2(0, 0), 20.0f, false);
+		circle.add(glm::dvec2(0, 0), 20.0f, false);
 		Curve ellipse;
 		for (int i = 0; i <= 120; i++)
 		{
 			float a = glm::two_pi<float>() * i / 120;
-			ellipse.add(glm::vec2(30 * std::cos(a), 15 * std::sin(a)));
+			ellipse.add(glm::dvec2(30 * std::cos(a), 15 * std::sin(a)));
 		}
 		ellipse.back().point = ellipse.front().point;	// exactly closed
 		Curve shapes[2] = { circle, ellipse };
@@ -123,7 +123,7 @@ int main()
 				Curve& c = out[0];
 				// the entry is on the outside of the shape by default: its center is farther from the middle than the contour
 				if (k % 2 == 0)
-					CHECK(glm::distance(c.front().center, glm::vec2(0, 0)) > 20.0f, "the entry of a circle is on the requested side");
+					CHECK(glm::distance(c.front().center, glm::dvec2(0, 0)) > 20.0f, "the entry of a circle is on the requested side");
 				CHECK(c.front().type == SegmentType::Arc, "the entry is an arc");
 				// a quarter of circle of radius 5: the chord is 5 * sqrt(2)
 				CHECK(std::fabs(glm::distance(c.front().point, c[1].point) - 5.0f * std::sqrt(2.0f)) < 0.05f, "the entry is a quarter of circle");
@@ -148,7 +148,7 @@ int main()
 			Curve& c = out[0];
 			// the square (4 sides + the closing point) with the entry in front and the exit behind: the exit starts on the closing point
 			CHECK(c.size() == 7, "the contour, the entry and the exit");
-			glm::vec2 source = c.front().point;
+			glm::dvec2 source = c.front().point;
 			CHECK_POINT(c.back().point, source.x, source.y, "the path ends where the entry starts");
 			CHECK(std::fabs(glm::distance(source, c[1].point) - 5.0f) < 0.01f, "the entry is as long as the distance");
 			CHECK(c[c.size() - 2].type == SegmentType::Line, "the exit is a line");
@@ -229,7 +229,7 @@ int main()
 	{
 		// a square of 40, followed clockwise from its bottom-left corner (going up), tool radius 3, entry distance 6
 		Curve big;
-		big.add(glm::vec2(0, 0)); big.add(glm::vec2(0, 40)); big.add(glm::vec2(40, 40)); big.add(glm::vec2(40, 0)); big.add(glm::vec2(0, 0));
+		big.add(glm::dvec2(0, 0)); big.add(glm::dvec2(0, 40)); big.add(glm::dvec2(40, 40)); big.add(glm::dvec2(40, 0)); big.add(glm::dvec2(0, 0));
 		auto make = [&](Follow& f, StartPointType type, float start)
 		{
 			f.add(big);
@@ -259,7 +259,7 @@ int main()
 			if (out.size() == 1)
 			{
 				// where the tool starts is inside of the square, at least the radius of the tool away from the sides
-				glm::vec2 p = out[0].front().point;
+				glm::dvec2 p = out[0].front().point;
 				CHECK(p.x >= 2.9f && p.x <= 37.1f && p.y >= 2.9f && p.y <= 37.1f, "inside: the entry starts inside the part");
 			}
 

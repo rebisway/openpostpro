@@ -5,7 +5,7 @@
 
 static int checks = 0, failed = 0;
 #define CHECK(c, text) { checks++; if (!(c)) { failed++; std::printf("  FAIL line %d: %s\n", __LINE__, text); } }
-static bool close(glm::vec2 a, glm::vec2 b) { return glm::distance(a, b) < 0.01f; }
+static bool close(glm::dvec2 a, glm::dvec2 b) { return glm::distance(a, b) < 0.01; }
 
 int main(int argc, char** argv)
 {
@@ -23,11 +23,11 @@ int main(int argc, char** argv)
 	auto a = font.character('A');
 	CHECK(a.strokes.size() == 1 && a.strokes[0].size() == 3 && close(a.strokes[0][2], { 4, 3 }) && close(a.advance, { 6, 0 }), "vectors, displacement and pen up");
 	auto b = font.character('B');
-	float low = 0;
+	double low = 0;
 	for (auto p : b.strokes.at(0)) low = glm::min(low, p.y);
-	CHECK(close(b.advance, { 10, 0 }) && std::fabs(low + 5) < 0.01f, "a positive bulge of 127 is a half circle counter clockwise");
+	CHECK(close(b.advance, { 10, 0 }) && std::fabs(low + 5) < 0.01, "a positive bulge of 127 is a half circle counter clockwise");
 	auto c = font.character('C');
-	CHECK(close(c.advance, { -10, 0 }) && std::fabs(c.strokes.at(0)[c.strokes[0].size() / 2].y - 5) < 0.01f, "an octant arc");
+	CHECK(close(c.advance, { -10, 0 }) && std::fabs(c.strokes.at(0)[c.strokes[0].size() / 2].y - 5) < 0.01, "an octant arc");
 	auto d = font.character('D');
 	CHECK(d.strokes.size() == 2 && close(d.strokes[1][0], { 0, 0 }) && close(d.advance, { 6, 0 }), "push, pop and sub shape");
 	auto e = font.character('E');
@@ -67,8 +67,8 @@ int main(int argc, char** argv)
 					auto ch = font.character(code);
 					if (!ch.strokes.empty()) drawn++;
 					// a character which ends far from its base line or goes far out of the box of the font is read wrong
-					const float h = font.above() + font.below();
-					bool bad = std::fabs(ch.advance.y) > 0.06f * h || ch.advance.x < 0 || ch.advance.x > 3 * h;
+					const double h = font.above() + font.below();
+					bool bad = std::fabs(ch.advance.y) > 0.06 * h || ch.advance.x < 0 || ch.advance.x > 3 * h;
 					for (auto& s : ch.strokes)
 						for (auto p : s)
 							bad = bad || p.y > 2 * h || p.y < -h || p.x < -h || p.x > 3 * h;

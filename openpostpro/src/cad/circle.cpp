@@ -51,7 +51,7 @@ Shape* Circle::clone()
 	return c;
 }
 
-void Circle::center(glm::vec2 p)
+void Circle::center(glm::dvec2 p)
 {
 	if (_center != p)
 	{
@@ -67,7 +67,7 @@ void Circle::center(glm::vec2 p)
 	}
 }
 
-void Circle::radius(float r)
+void Circle::radius(double r)
 {
 	if (r > 0 && r != _radius) 
 	{ 
@@ -80,7 +80,7 @@ void Circle::radius(float r)
 	}
 }
 
-void Circle::set(glm::vec2 p, float r)
+void Circle::set(glm::dvec2 p, double r)
 {
 	if (_center != p || (r > 0 && r != _radius))
 	{
@@ -97,9 +97,9 @@ void Circle::set(glm::vec2 p, float r)
 	}
 }
 
-void Circle::transform(glm::tmat4x4<float> mat)
+void Circle::transform(glm::tmat4x4<double> mat)
 {
-	auto p = glm::vec2(_center.x + _radius, _center.y);
+	auto p = glm::dvec2(_center.x + _radius, _center.y);
 	_center = mat * glm::vec4(_center.x, _center.y, 1, 1);
 	p = mat * glm::vec4(p.x, p.y, 1, 1);
 	// the radius is the distance between the center and the moved point (a division by the radius gave NaN for a radius of 0)
@@ -107,7 +107,7 @@ void Circle::transform(glm::tmat4x4<float> mat)
 	compute();
 }
 
-void Circle::move(glm::vec2 point)
+void Circle::move(glm::dvec2 point)
 {
 	if (_center != geometry::vec2_empty)
 	{
@@ -119,7 +119,7 @@ void Circle::move(glm::vec2 point)
 	}
 }
 
-bool Circle::point(glm::vec2 point)
+bool Circle::point(glm::dvec2 point)
 {
 	if (_center == geometry::vec2_empty)
 	{
@@ -135,18 +135,18 @@ bool Circle::point(glm::vec2 point)
 	}
 }
 
-float Circle::distance(glm::vec2 point)
+double Circle::distance(glm::dvec2 point)
 {
 	return glm::abs(glm::distance(_center, point) - _radius);
 }
 
-bool Circle::is_over(glm::vec2 point)
+bool Circle::is_over(glm::dvec2 point)
 {
 	// a selected circle is also taken by its center
 	return distance(point) < Shape::precision || (_selected && glm::distance(_center, point) < Shape::precision);
 }
 
-Anchor* Circle::anchor(glm::vec2 point)
+Anchor* Circle::anchor(glm::dvec2 point)
 {
 	if (_a1->is_over(point))
 		return _a1;
@@ -160,23 +160,23 @@ std::vector<Anchor*> Circle::anchors()
 	return std::vector<Anchor*>({_a1, _a2});
 }
 
-std::vector<glm::vec2> Circle::magnets()
+std::vector<glm::dvec2> Circle::magnets()
 {
 	if (done())
 	{
-		return std::vector<glm::vec2>({
+		return std::vector<glm::dvec2>({
 		   _a1->point(),
 		   _a2->point(),
-		   glm::vec2(_center.x - _radius, _center.y),
-		   glm::vec2(_center.x, _center.y + _radius),
-		   glm::vec2(_center.x, _center.y - _radius),
+		   glm::dvec2(_center.x - _radius, _center.y),
+		   glm::dvec2(_center.x, _center.y + _radius),
+		   glm::dvec2(_center.x, _center.y - _radius),
 			});
 	}
 	else
-		return std::vector<glm::vec2>();
+		return std::vector<glm::dvec2>();
 }
 
-Shape* Circle::symmetry(glm::vec2 p1, glm::vec2 p2)
+Shape* Circle::symmetry(glm::dvec2 p1, glm::dvec2 p2)
 {
 	Circle* c = new Circle(_render);
 	c->center(geometry::symmetry(_center, p1, p2));
@@ -186,7 +186,7 @@ Shape* Circle::symmetry(glm::vec2 p1, glm::vec2 p2)
 	return c;
 }
 
-Shape* Circle::symmetry(glm::vec2 center)
+Shape* Circle::symmetry(glm::dvec2 center)
 {
 	Circle* c = new Circle(_render);
 	c->center(geometry::symmetry(_center, center));
@@ -202,11 +202,11 @@ void Circle::compute()
 	{
 		_bounds = geometry::rectangle(_center.x - _radius, _center.y + _radius, _center.x + _radius, _center.y - _radius);
 
-		std::vector<glm::vec2> coordinates = geometry::circle(_radius, 0.5f);
+		std::vector<glm::dvec2> coordinates = geometry::circle(_radius, 0.5);
 
 		// update vertices
 		_vertices.clear();
-		for (glm::vec2 v : coordinates)
+		for (glm::dvec2 v : coordinates)
 			_vertices.push_back(glm::vec3(v.x + _center.x, v.y + _center.y, 0));
 		_vertices.push_back(_vertices.front());
 	}
@@ -226,7 +226,7 @@ void Circle::update()
 			_buffer->flush(_vertices);
 
 		_a1->point(_center);
-		_a2->point(glm::vec2(_center.x + _radius, _center.y));
+		_a2->point(glm::dvec2(_center.x + _radius, _center.y));
 	}
 }
 
@@ -264,7 +264,7 @@ void Circle::properties()
 
 	auto diameter = _radius * 2;
 	if (property_float(Lang::l("DIAMETER"), "##2", diameter))
-		modify([&] { this->radius(diameter / 2.0f); });
+		modify([&] { this->radius(diameter / 2.0); });
 }
 
 std::string Circle::write()
@@ -280,7 +280,7 @@ std::string Circle::write()
 		WS(block());
 }
 
-void Circle::read(std::string value, float version)
+void Circle::read(std::string value, double version)
 {
 	auto data = stringex::split(value, ';');
 	if (data.size() == 7 || data.size() == 8)
@@ -289,9 +289,9 @@ void Circle::read(std::string value, float version)
 		_id = (unsigned int)std::stoi(data[1]);
 		parent(data[2]);
 		_name = data[3];
-		_center.x = std::stof(data[4]);
-		_center.y = std::stof(data[5]);
-		_radius = std::stof(data[6]);
+		_center.x = std::stod(data[4]);
+		_center.y = std::stod(data[5]);
+		_radius = std::stod(data[6]);
 		RS(_block, 7);
 
 		done(true);

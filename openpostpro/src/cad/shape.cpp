@@ -22,13 +22,13 @@
 #include <lang.h>
 #include "stringex.h"
 
-float Shape::precision = PRECISION;
+double Shape::precision = PRECISION;
 
-float Shape::segment_distance(glm::vec2 p1, glm::vec2 p2, glm::vec2 point)
+double Shape::segment_distance(glm::dvec2 p1, glm::dvec2 p2, glm::dvec2 point)
 {
-	const glm::vec2 e = p2 - p1;
-	const float l2 = glm::dot(e, e);
-	const float t = l2 > 0 ? glm::clamp(glm::dot(point - p1, e) / l2, 0.0f, 1.0f) : 0.0f;
+	const glm::dvec2 e = p2 - p1;
+	const double l2 = glm::dot(e, e);
+	const double t = l2 > 0 ? glm::clamp(glm::dot(point - p1, e) / l2, 0.0, 1.0) : 0.0;
 	return glm::distance(point, p1 + e * t);
 }
 
@@ -82,12 +82,12 @@ geometry::rectangle& Shape::bounds()
 	return _bounds;
 }
 
-glm::vec2& Shape::topLeft()
+glm::dvec2& Shape::topLeft()
 {
 	return _bounds.top_left;
 }
 
-glm::vec2& Shape::bottomRight()
+glm::dvec2& Shape::bottomRight()
 {
 	return _bounds.bottom_right;
 }

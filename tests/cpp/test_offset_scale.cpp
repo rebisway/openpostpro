@@ -21,11 +21,11 @@ struct TestRenderer : Renderer
 	Buffer* create_buffer(std::vector<glm::vec3> vertices, std::vector<glm::vec3> normales = std::vector<glm::vec3>(), int usage = 0) override { return new Buffer(); }
 };
 
-static bool near(glm::vec2 a, glm::vec2 b) { return glm::distance(a, b) < 0.0005f; }
+static bool near(glm::dvec2 a, glm::dvec2 b) { return glm::distance(a, b) < 0.0005; }
 
 // the chain of shapes of the application (ModCad::look_for_siblings): the shapes are reversed in place.
 // `tolerance` is the distance under which two ends are the same point (1e-6 in the application)
-static std::vector<Shape*> look_for_siblings(Shape* s, const std::vector<Shape*>& everything, float tolerance)
+static std::vector<Shape*> look_for_siblings(Shape* s, const std::vector<Shape*>& everything, double tolerance)
 {
 	std::vector<Shape*> result;
 	result.push_back(s);
@@ -37,7 +37,7 @@ static std::vector<Shape*> look_for_siblings(Shape* s, const std::vector<Shape*>
 
 	if (shapes.size() > 0)
 	{
-		glm::vec2 left = s->first(), right = s->last();
+		glm::dvec2 left = s->first(), right = s->last();
 
 		std::vector<Shape*>::iterator it = shapes.begin();
 		while (it != shapes.end())
@@ -85,28 +85,28 @@ struct Measure
 	size_t points = 0, wrong = 0;	// points of the result which are not at the distance of the offset
 };
 
-static Measure measure(std::vector<Curve>& result, const std::vector<glm::vec2>& source, float r)
+static Measure measure(std::vector<Curve>& result, const std::vector<glm::dvec2>& source, double r)
 {
 	Measure m;
 	m.count = result.size();
 	for (Curve& c : result)
 	{
-		const std::vector<glm::vec2> line = rest_machining::outline(c);
+		const std::vector<glm::dvec2> line = rest_machining::outline(c);
 		for (size_t i = 0; i + 1 < line.size(); i++)
 			m.length += glm::distance(line[i], line[i + 1]);
-		for (glm::vec2 v : line)
+		for (glm::dvec2 v : line)
 		{
-			float nearest = (std::numeric_limits<float>::max)();
+			double nearest = (std::numeric_limits<double>::max)();
 			for (size_t i = 0; i + 1 < source.size(); i++)
 			{
-				const glm::vec2 a = source[i], d = source[i + 1] - a;
-				const float l2 = glm::dot(d, d), t = l2 > 0 ? glm::clamp(glm::dot(v - a, d) / l2, 0.0f, 1.0f) : 0.0f;
-				const glm::vec2 e = v - (a + d * t);
+				const glm::dvec2 a = source[i], d = source[i + 1] - a;
+				const double l2 = glm::dot(d, d), t = l2 > 0 ? glm::clamp(glm::dot(v - a, d) / l2, 0.0, 1.0) : 0.0;
+				const glm::dvec2 e = v - (a + d * t);
 				nearest = (std::min)(nearest, glm::dot(e, e));
 			}
 			nearest = std::sqrt(nearest);
 			m.points++;
-			if (nearest < r * 0.85f || nearest > r * 1.15f)
+			if (nearest < r * 0.85 || nearest > r * 1.15)
 				m.wrong++;
 		}
 	}
@@ -117,41 +117,41 @@ static int g_run = 0, g_differ = 0, g_lost = 0;
 static size_t g_wrong_direct = 0, g_wrong_scaled = 0;
 
 // OFFSET_STUDY=1: no comparison, one line for each offset (to compare settings): OFFSET_REF (threshold), OFFSET_SHIFT (distance from the origin)
-static float env(const char* name, float fallback) { const char* v = std::getenv(name); return v ? (float)std::atof(v) : fallback; }
+static double env(const char* name, double fallback) { const char* v = std::getenv(name); return v ? (double)std::atof(v) : fallback; }
 
-static void study(const std::string& name, Curve& c, const std::vector<float>& radii)
+static void study(const std::string& name, Curve& c, const std::vector<double>& radii)
 {
-	const std::vector<glm::vec2> source = rest_machining::outline(c);
-	const glm::vec2 shift(env("OFFSET_SHIFT", 0));
-	std::vector<float> all = radii;
-	all.insert(all.end(), { radii.back() * 2.5f, radii.back() * 6, radii.back() * 12 });
-	for (float r : all)
+	const std::vector<glm::dvec2> source = rest_machining::outline(c);
+	const glm::dvec2 shift(env("OFFSET_SHIFT", 0));
+	std::vector<double> all = radii;
+	all.insert(all.end(), { radii.back() * 2.5, radii.back() * 6, radii.back() * 12 });
+	for (double r : all)
 		for (int side = -1; side <= 1; side += 2)
 		{
 			Curve moved = c;
-			moved.normalize(-shift, 1.0f);
+			moved.normalize(-shift, 1.0);
 			auto result = moved.offset(r * side, 0, true);
 			for (Curve& piece : result)
-				piece.normalize(shift, 1.0f);
+				piece.normalize(shift, 1.0);
 			const Measure m = measure(result, source, r);
 			std::printf("CASE\t%s %g %d\t%g\t%zu\t%zu\t%zu\n", name.c_str(), r, side, m.length, m.wrong, m.points, m.count);
 		}
 }
 
-static void compare(const std::string& name, Curve& c, const std::vector<float>& radii)
+static void compare(const std::string& name, Curve& c, const std::vector<double>& radii)
 {
 	if (std::getenv("OFFSET_STUDY"))
 	{
 		study(name, c, radii);
 		return;
 	}
-	const std::vector<glm::vec2> source = rest_machining::outline(c);
-	for (float r : radii)
+	const std::vector<glm::dvec2> source = rest_machining::outline(c);
+	for (double r : radii)
 		for (int side = -1; side <= 1; side += 2)
 		{
 			Curve direct = c;
 			auto a = direct.offset(r * side, 0, true);
-			const float k = 25.0f;
+			const double k = 25.0;
 			Curve large = c;
 			large.scale(k);
 			auto b = large.offset(r * k * side, 0, true);
@@ -181,31 +181,31 @@ int main(int argc, char** argv)
 	Camera camera;
 	renderer.camera(&camera);
 	Curve::offset_reference = env("OFFSET_REF", Curve::offset_reference);
-	const std::vector<float> radii = { 0.02f, 0.1f, 0.25f, 0.45f };
+	const std::vector<double> radii = { 0.02, 0.1, 0.25, 0.45 };
 
 	// shapes of a few units, with details smaller than a unit: a drawing in inches
-	auto polygon = [](std::initializer_list<glm::vec2> points)
+	auto polygon = [](std::initializer_list<glm::dvec2> points)
 	{
 		Curve c;
-		for (glm::vec2 p : points)
+		for (glm::dvec2 p : points)
 			c.add(p);
 		c.close();
 		return c;
 	};
 	std::vector<std::pair<std::string, Curve>> made = {
 		{ "rectangle", polygon({ {0, 0}, {4, 0}, {4, 3}, {0, 3} }) },
-		{ "neck", polygon({ {0, 0}, {2, 0}, {2, 0.9f}, {2.3f, 0.9f}, {2.3f, 0}, {4.3f, 0}, {4.3f, 2}, {2.3f, 2}, {2.3f, 1.1f}, {2, 1.1f}, {2, 2}, {0, 2} }) },
-		{ "comb", polygon({ {0, 0}, {3, 0}, {3, 2}, {2.5f, 2}, {2.5f, 0.5f}, {2, 0.5f}, {2, 2}, {1.5f, 2}, {1.5f, 0.5f}, {1, 0.5f}, {1, 2}, {0, 2} }) },
-		{ "star", polygon({ {0, 2}, {0.45f, 0.62f}, {1.9f, 0.62f}, {0.73f, -0.24f}, {1.18f, -1.62f}, {0, -0.76f}, {-1.18f, -1.62f}, {-0.73f, -0.24f}, {-1.9f, 0.62f}, {-0.45f, 0.62f} }) } };
+		{ "neck", polygon({ {0, 0}, {2, 0}, {2, 0.9}, {2.3, 0.9}, {2.3, 0}, {4.3, 0}, {4.3, 2}, {2.3, 2}, {2.3, 1.1}, {2, 1.1}, {2, 2}, {0, 2} }) },
+		{ "comb", polygon({ {0, 0}, {3, 0}, {3, 2}, {2.5, 2}, {2.5, 0.5}, {2, 0.5}, {2, 2}, {1.5, 2}, {1.5, 0.5}, {1, 0.5}, {1, 2}, {0, 2} }) },
+		{ "star", polygon({ {0, 2}, {0.45, 0.62}, {1.9, 0.62}, {0.73, -0.24}, {1.18, -1.62}, {0, -0.76}, {-1.18, -1.62}, {-0.73, -0.24}, {-1.9, 0.62}, {-0.45, 0.62} }) } };
 	Curve disc;
-	disc.add(glm::vec2(1, 1), 0.8f, false);
+	disc.add(glm::dvec2(1, 1), 0.8, false);
 	made.push_back({ "circle", disc });
 	for (auto& m : made)
 	{
 		compare(m.first, m.second, radii);
 		Curve inches = m.second;
-		inches.scale(1 / 25.4f);
-		compare(m.first + " /25.4", inches, { 0.002f, 0.008f, 0.02f });
+		inches.scale(1 / 25.4);
+		compare(m.first + " /25.4", inches, { 0.002, 0.008, 0.02 });
 	}
 
 	for (int f = 1; f < argc; f++)
@@ -226,13 +226,13 @@ int main(int argc, char** argv)
 			if (text.rfind("103;", 0) == 0)
 			{
 				Line* l = new Line(&renderer);
-				l->read(text, 0.1f);
+				l->read(text, 0.1);
 				remaining.push_back(l);
 			}
 			else if (text.rfind("102;", 0) == 0)
 			{
 				Arc* a = new Arc(&renderer);
-				a->read(text, 0.1f);
+				a->read(text, 0.1);
 				remaining.push_back(a);
 			}
 		}
@@ -241,10 +241,10 @@ int main(int argc, char** argv)
 		const int before = g_differ;
 		while (!remaining.empty())
 		{
-			std::vector<Shape*> chain = look_for_siblings(remaining.front(), everything, 0.01f);
+			std::vector<Shape*> chain = look_for_siblings(remaining.front(), everything, 0.01);
 			for (Shape* s : chain)
 				remaining.erase(std::remove(remaining.begin(), remaining.end(), s), remaining.end());
-			if (geometry::distance(chain.front()->first(), chain.back()->last()) >= 0.01f)
+			if (geometry::distance(chain.front()->first(), chain.back()->last()) >= 0.01)
 				continue;
 			Curve c;
 			for (Shape* s : chain)
@@ -256,11 +256,11 @@ int main(int argc, char** argv)
 			}
 			c.close();
 			contour++;
-			compare(std::string(argv[f]) + " #" + std::to_string(contour), c, { 0.1f, 0.25f, 0.45f });
+			compare(std::string(argv[f]) + " #" + std::to_string(contour), c, { 0.1, 0.25, 0.45 });
 			// the same contour as a drawing in inches
 			Curve inches = c;
-			inches.scale(1 / 25.4f);
-			compare(std::string(argv[f]) + " /25.4 #" + std::to_string(contour), inches, { 0.01f });
+			inches.scale(1 / 25.4);
+			compare(std::string(argv[f]) + " /25.4 #" + std::to_string(contour), inches, { 0.01 });
 		}
 		std::printf("%s: %d contours, %d differences\n", argv[f], contour, g_differ - before);
 	}

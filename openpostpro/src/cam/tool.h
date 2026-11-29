@@ -48,12 +48,12 @@ enum class TipShape
 // What an operation tells its toolpaths about its tool, each time it changes (see Toolpath::tool_specs)
 struct ToolSpecs
 {
-	float radius = 0;
-	float depth = 0;			// from the surface of the material down to the depth of the operation (positive)
+	double radius = 0;
+	double depth = 0;			// from the surface of the material down to the depth of the operation (positive)
 	TipShape tip = TipShape::Flat;
-	float corner_radius = 0;	// Torus
-	float angle = 90;			// Cone: included angle, in degrees
-	float tip_diameter = 0;		// Cone: width of the flat at the point
+	double corner_radius = 0;	// Torus
+	double angle = 90;			// Cone: included angle, in degrees
+	double tip_diameter = 0;		// Cone: width of the flat at the point
 };
 
 // A tool of the tool table. The number is the Tn of the program, and the key of the table.
@@ -63,23 +63,23 @@ struct Tool
 	std::string name;
 	ToolType type = ToolType::Mill;
 	int flutes = 2;				// number of teeth (for the computation of the feed)
-	float diameter = 6;			// cutting width for a torch
-	float feed = 1000;			// cutting speed
-	float plunge_feed = 500;
-	float pass = 1;				// depth of one pass
-	float spindle_speed = 0;
+	double diameter = 6;			// cutting width for a torch
+	double feed = 1000;			// cutting speed
+	double plunge_feed = 500;
+	double pass = 1;				// depth of one pass
+	double spindle_speed = 0;
 	bool spindle_cw = true;
 	CoolingType cooling = CoolingType::None;
 	TipShape tip = TipShape::Flat;	// a mill only
-	float corner_radius = 1;	// Torus: radius of the corner
-	float angle = 90;			// Cone: included angle, in degrees
-	float tip_diameter = 0;		// Cone: width of the flat at the point (0: sharp)
-	float shank_diameter = 6;	// a mill: diameter of the part held by the spindle
+	double corner_radius = 1;	// Torus: radius of the corner
+	double angle = 90;			// Cone: included angle, in degrees
+	double tip_diameter = 0;		// Cone: width of the flat at the point (0: sharp)
+	double shank_diameter = 6;	// a mill: diameter of the part held by the spindle
 
 	// Cone: the height of the point, from its end to the full diameter. It follows from the angle and the diameters.
-	float tip_length() const;
+	double tip_length() const;
 	// Cone: sets the angle from the height of the point (ignored without a cone: no height or no difference of diameters)
-	void tip_length(float length);
+	void tip_length(double length);
 
 	bool torch() const { return is_torch(type); }
 };

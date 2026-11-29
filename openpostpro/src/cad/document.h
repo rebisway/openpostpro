@@ -55,12 +55,12 @@ private:
 	// display of all the toolpaths at once, on top of the visibility of each group. Not saved in the file
 	bool _show_toolpaths = true;
 
-	float _scale = 1.0f;					// last camera scale factor
+	double _scale = 1.0;					// last camera scale factor
 	// the view read from the file: the zoom steps, and the point of the drawing which is at the middle of the screen (the screen
 	// can have another size than the one of the person who saved the file)
 	bool _has_view = false;
 	int _view_zoom = 0;
-	glm::vec2 _view_middle = glm::vec2(0.0f);
+	glm::dvec2 _view_middle = glm::dvec2(0.0);
 	Machine _machine;						// the machine of the document (a copy of the one of the table: the document can be opened elsewhere)
 	bool _has_machine = false;
 	Unit _unit = Unit::Millimeter;			// unit of the coordinates
@@ -68,8 +68,8 @@ private:
 public:
 	bool has_view() { return _has_view; }
 	int view_zoom() { return _view_zoom; }
-	glm::vec2 view_middle() { return _view_middle; }
-	float view_scale() { return _scale; }
+	glm::dvec2 view_middle() { return _view_middle; }
+	double view_scale() { return _scale; }
 
 	Document();
 	~Document();
@@ -120,7 +120,7 @@ public:
 	/// </summary>
 	/// <param name="r">shape to start from</param>
 	/// <returns>coordinates</returns>
-	std::vector<glm::vec2> reference(Shape* r);
+	std::vector<glm::dvec2> reference(Shape* r);
 
 	void remove_layer(Layer* value);
 	void remove_layer(std::string name);
@@ -156,6 +156,6 @@ public:
 	void check();
 
 	// IO
-	std::string write(float version = 0);
+	std::string write(double version = 0);
 	void read(std::string value);
 };

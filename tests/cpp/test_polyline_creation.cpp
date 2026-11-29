@@ -16,10 +16,10 @@
 
 static int g_fail = 0, g_run = 0;
 #define CHECK(cond, msg) do { g_run++; if (!(cond)) { g_fail++; std::printf("  FAIL line %d: %s\n", __LINE__, msg); } } while (0)
-static void check_point(int line, glm::vec2 got, float ex, float ey, const char* msg)
+static void check_point(int line, glm::dvec2 got, float ex, float ey, const char* msg)
 {
 	g_run++;
-	if (glm::distance(got, glm::vec2(ex, ey)) > 0.0001f)
+	if (glm::distance(got, glm::dvec2(ex, ey)) > 0.0001f)
 	{
 		g_fail++;
 		std::printf("  FAIL line %d: %s (got %g,%g expected %g,%g)\n", line, msg, got.x, got.y, ex, ey);
@@ -34,7 +34,7 @@ struct TestRenderer : Renderer
 };
 
 // what the tool does for a click: the mouse moves to the point, then the point is added
-static void click(Polyline& p, glm::vec2 at)
+static void click(Polyline& p, glm::dvec2 at)
 {
 	p.move(at);
 	p.point(at);
@@ -50,13 +50,13 @@ int main()
 	std::puts("double click");
 	{
 		Polyline p(&renderer);
-		click(p, glm::vec2(0, 0));
-		click(p, glm::vec2(10, 0));
-		click(p, glm::vec2(10, 10));		// the first click of the double click
+		click(p, glm::dvec2(0, 0));
+		click(p, glm::dvec2(10, 0));
+		click(p, glm::dvec2(10, 10));		// the first click of the double click
 		CHECK(p.points().size() == 4, "three points placed and the moving one");
 
 		// the mouse moves a little, then the second click comes: it is not added, the polyline is validated
-		p.move(glm::vec2(10.4f, 9.7f));
+		p.move(glm::dvec2(10.4f, 9.7f));
 		p.done(true);
 		auto pts = p.points();
 		CHECK(pts.size() == 3, "the moving point is dropped");
@@ -71,9 +71,9 @@ int main()
 	std::puts("two points");
 	{
 		Polyline p(&renderer);
-		click(p, glm::vec2(0, 0));
-		click(p, glm::vec2(5, 5));
-		p.move(glm::vec2(5.3f, 4.8f));
+		click(p, glm::dvec2(0, 0));
+		click(p, glm::dvec2(5, 5));
+		p.move(glm::dvec2(5.3f, 4.8f));
 		p.done(true);
 		auto pts = p.points();
 		CHECK(pts.size() == 2, "a polyline of two points");
@@ -84,7 +84,7 @@ int main()
 	std::puts("first point");
 	{
 		Polyline p(&renderer);
-		click(p, glm::vec2(0, 0));
+		click(p, glm::dvec2(0, 0));
 		// not enough points: the tool does not validate (the points placed are the first one and the moving one)
 		CHECK(p.points().size() == 2, "only the first point and the moving one: the tool ignores the double click");
 	}

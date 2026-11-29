@@ -42,11 +42,11 @@ private:
 	std::string _extention;
 	bool _ijk_relative = true;
 
-	glm::vec3 _pos = glm::vec3(0,0,0);
+	glm::dvec3 _pos = glm::dvec3(0,0,0);
 
 	// the machine of the document when its axes are reversed (the values of the program are the opposite of the ones of the drawing)
 	const Machine* _machine = nullptr;
-	glm::vec3 to_machine(glm::vec3 value) { return _machine ? _machine->to_machine(value) : value; }
+	glm::dvec3 to_machine(glm::dvec3 value) { return _machine ? _machine->to_machine(value) : value; }
 
 	bool _first_call = true;
 
@@ -65,9 +65,9 @@ private:
 
 	// postloop calling
 	int get_line_count();
-	glm::vec3 get_current_position();
+	glm::dvec3 get_current_position();
 	void set_postpro();
-	void set_safe_position(float value);
+	void set_safe_position(double value);
 
 	bool get_disable_z();
 
@@ -88,7 +88,7 @@ private:
 	
 	//std::string get_string(std::string method, const char* format = NULL, ...);
 	//int get_int(std::string method, const char* format = NULL, ...);
-	//float get_float(std::string method, const char* format = NULL, ...);
+	//double get_float(std::string method, const char* format = NULL, ...);
 	//bool get_bool(std::string method, const char* format = NULL, ...);
 
 	//void set(std::string method, const char* format = NULL, ...);
@@ -120,15 +120,15 @@ public:
 	bool ijk_relative();
 
 	std::string comment(std::string value);
-	std::string rapid(char axe, float value);
-	std::string rapid(glm::vec3 value);
-	std::string linear(glm::vec3 value, bool rapid = false);
-	std::string circular(glm::vec3 value, glm::vec2 center, bool cw);
-	std::string feed(float value);
-	std::string drilling(glm::vec3 value, float retract, int pause);
-	std::string pecking(glm::vec3 value, float retract, float delta);
-	std::string tapping(glm::vec3 value, float retract);
-	std::string boring(glm::vec3 value, float retract, int pause);
+	std::string rapid(char axe, double value);
+	std::string rapid(glm::dvec3 value);
+	std::string linear(glm::dvec3 value, bool rapid = false);
+	std::string circular(glm::dvec3 value, glm::dvec2 center, bool cw);
+	std::string feed(double value);
+	std::string drilling(glm::dvec3 value, double retract, int pause);
+	std::string pecking(glm::dvec3 value, double retract, double delta);
+	std::string tapping(glm::dvec3 value, double retract);
+	std::string boring(glm::dvec3 value, double retract, int pause);
 	std::string pause(int value);
 	std::string line(std::string value);
 	std::string start_single_path();

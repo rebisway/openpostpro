@@ -91,10 +91,10 @@ static std::string run_document(Renderer* renderer, const std::filesystem::path&
 
 	Curve c;
 	if (circle)
-		c.add(glm::vec2(30, 20), 15.0f, false);
+		c.add(glm::dvec2(30, 20), 15.0f, false);
 	else
 	{
-		c.add(glm::vec2(10, 10)); c.add(glm::vec2(40, 10)); c.add(glm::vec2(40, 30)); c.add(glm::vec2(10, 30)); c.add(glm::vec2(10, 10));
+		c.add(glm::dvec2(10, 10)); c.add(glm::dvec2(40, 10)); c.add(glm::dvec2(40, 30)); c.add(glm::dvec2(10, 30)); c.add(glm::dvec2(10, 10));
 	}
 	Follow* f = new Follow(renderer);
 	f->add(c);

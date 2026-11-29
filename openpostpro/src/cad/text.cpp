@@ -35,12 +35,12 @@ std::function<bool(const std::string&)> Text::on_button;
 
 Text::Text(Renderer* r) : Shape(r)
 {
-	std::vector<glm::vec3> vertices{ glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, 0.0f) };
+	std::vector<glm::vec3> vertices{ glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, 0.0, 0.0), glm::vec3(0.0, 0.0, 0.0) };
 	_buffer = r->create_buffer(vertices);
 	_a1 = new Anchor(r);
 
 	_family = environment::default_font_name();
-	_height = 50.0f;
+	_height = 50.0;
 	_text = "no_text";
 	_mirror = false;
 }
@@ -64,7 +64,7 @@ Shape* Text::clone()
 	return t;
 }
 
-std::vector<std::vector<glm::vec2>> Text::coordinates()
+std::vector<std::vector<glm::dvec2>> Text::coordinates()
 {
 	return _transf;
 }
@@ -82,7 +82,7 @@ void Text::text(std::string value)
 	}
 }
 
-void Text::p1(glm::vec2 value)
+void Text::p1(glm::dvec2 value)
 {
 	if (_p1 != value)
 	{
@@ -121,7 +121,7 @@ void Text::bold(bool value)
 	}
 }
 
-void Text::inter(float value)
+void Text::inter(double value)
 {
 	if (_inter != value)
 	{
@@ -131,7 +131,7 @@ void Text::inter(float value)
 	}
 }
 
-void Text::height(float value) 
+void Text::height(double value) 
 {
 	if (_height != value) 
 	{ 
@@ -171,7 +171,7 @@ void Text::reference(int value)
 	}
 }
 
-void Text::reference_path(std::vector<glm::vec2> path, bool closed)
+void Text::reference_path(std::vector<glm::dvec2> path, bool closed)
 {
 	_reference_path.clear();
 	_reference_length = 0;
@@ -187,7 +187,7 @@ void Text::reference_path(std::vector<glm::vec2> path, bool closed)
 	}
 }
 
-void Text::reference_pos(float value)
+void Text::reference_pos(double value)
 {
 	if (_reference_pos != value)
 	{
@@ -197,7 +197,7 @@ void Text::reference_pos(float value)
 	}
 }
 
-void Text::set(std::string text, std::string family, bool italic, bool bold, float height) 
+void Text::set(std::string text, std::string family, bool italic, bool bold, double height) 
 { 
 	if (_text != text || _family != family || _italic != italic || _bold != bold || _height != height)
 	{
@@ -218,7 +218,7 @@ void Text::warp(bool value)
 	_warp = value;
 	if (_warp && _warp_bottom.size() < 2)
 	{
-		_warp_bottom.assign(5, glm::vec2(0));
+		_warp_bottom.assign(5, glm::dvec2(0));
 		_warp_top = _warp_bottom;
 	}
 	warp_sync();
@@ -238,22 +238,22 @@ void Text::warp_anchors(int count)
 
 void Text::warp_reset()
 {
-	_warp_bottom.assign(_warp_bottom.size(), glm::vec2(0));
+	_warp_bottom.assign(_warp_bottom.size(), glm::dvec2(0));
 	_warp_top = _warp_bottom;
 	compute();
 }
 
-void Text::warp_scale(float factor)
+void Text::warp_scale(double factor)
 {
-	for (std::vector<glm::vec2>* line : { &_warp_bottom, &_warp_top })
-		for (glm::vec2& d : *line)
+	for (std::vector<glm::dvec2>* line : { &_warp_bottom, &_warp_top })
+		for (glm::dvec2& d : *line)
 			d *= factor;
 	if (_warp)
 		compute();
 }
 
 // the displacements of a whole line, as many as the number of anchors
-void Text::warp_line(bool top, std::vector<glm::vec2> value)
+void Text::warp_line(bool top, std::vector<glm::dvec2> value)
 {
 	if (value.size() != _warp_bottom.size())
 		return;
@@ -275,13 +275,13 @@ void Text::warp_sync()
 		_warp_anchors.push_back(new Anchor(_render));
 }
 
-glm::vec2 Text::warp_rest(int line, int index) const
+glm::dvec2 Text::warp_rest(int line, int index) const
 {
 	const int count = (int)_warp_bottom.size();
-	return _warp_low + glm::vec2(_warp_size.x * index / (count - 1), line == 0 ? 0.0f : _warp_size.y);
+	return _warp_low + glm::dvec2(_warp_size.x * index / (count - 1), line == 0 ? 0.0 : _warp_size.y);
 }
 
-void Text::transform(glm::tmat4x4<float> mat)
+void Text::transform(glm::tmat4x4<double> mat)
 {
 	if (_reference == -1)
 	{
@@ -290,7 +290,7 @@ void Text::transform(glm::tmat4x4<float> mat)
 	}
 }
 
-void Text::move(glm::vec2 point)
+void Text::move(glm::dvec2 point)
 {
 	if (done())
 	{
@@ -300,18 +300,18 @@ void Text::move(glm::vec2 point)
 		{
 			if (_warp_anchors[i] != modification())
 				continue;
-			std::vector<glm::vec2>& line = i < count ? _warp_bottom : _warp_top;
+			std::vector<glm::dvec2>& line = i < count ? _warp_bottom : _warp_top;
 			line[i % count] = point - _p1 - warp_rest(i / count, i % count);
 			compute();
 			return;
 		}
 
 		if (_reference == -1)
-			transform(glm::translate(glm::vec3(point - _p1, 0.0f)));
+			transform(glm::translate(glm::vec3(point - _p1, 0.0)));
 		else
 		{
 			auto p1 = _reference_point, p2 = point;
-			auto l1 = std::numeric_limits<float>::max(), l2 = std::numeric_limits<float>::max();
+			auto l1 = std::numeric_limits<double>::max(), l2 = std::numeric_limits<double>::max();
 			int i1 = 0, i2 = 0;
 			for (int i = 0; i + 1 < _reference_path.size(); i++)
 			{
@@ -350,7 +350,7 @@ void Text::move(glm::vec2 point)
 			l2 += geometry::distance(_reference_path[i1], p2);
 
 			// compute difference
-			float diff = 0.0f;
+			double diff = 0.0;
 			int sign = 1;
 			if (i1 < i2)
 			{
@@ -379,7 +379,7 @@ void Text::move(glm::vec2 point)
 	}
 }
 
-bool Text::point(glm::vec2 point)
+bool Text::point(glm::dvec2 point)
 {
 	_p1 = point;
 	_update_origin = true;
@@ -389,10 +389,10 @@ bool Text::point(glm::vec2 point)
 	return true;
 }
 
-float Text::distance(glm::vec2 point)
+double Text::distance(glm::dvec2 point)
 {
 	// one line per contour of the letters (_indices holds their numbers of vertices)
-	float d = FLT_MAX;
+	double d = FLT_MAX;
 	size_t first = 0;
 	for (int count : _indices)
 	{
@@ -402,14 +402,14 @@ float Text::distance(glm::vec2 point)
 	return d;
 }
 
-bool Text::is_over(glm::vec2 point)
+bool Text::is_over(glm::dvec2 point)
 {
 	if (_selected && anchor(point) != nullptr)
 		return true;
 	return _bounds.offset(Shape::precision).contains(point) && distance(point) < Shape::precision;
 }
 
-Anchor* Text::anchor(glm::vec2 point)
+Anchor* Text::anchor(glm::dvec2 point)
 {
 	if (_a1->is_over(point))
 	{
@@ -490,13 +490,13 @@ void Text::compute()
 
 		// bounds is an array of characheters bounding box
 		// we use the vertical middle axis as reference for matrix operation to orientate the letter with the shape reference position
-		auto bounds = _font->get_text_bounds(t, _height, _inter);
+		auto bounds = _font->get_text_bounds(t, (float)_height, (float)_inter);
 		auto length = bounds.back().right();
 
 		std::string test = "é";
 
 		if (_update_origin)
-			_origin = _font->get_text_coordinates(t, _chars, _height, _inter);
+			_origin = _font->get_text_coordinates(t, _chars, (float)_height, (float)_inter);
 
 		_update_origin = false;
 
@@ -508,26 +508,26 @@ void Text::compute()
 			// a position read from an old file was the end of the text: it is now the start
 			if (_reference_legacy)
 			{
-				_reference_pos = glm::max(0.0f, glm::min(_reference_pos, _reference_length) - length);
+				_reference_pos = glm::max(0.0, glm::min(_reference_pos, _reference_length) - length);
 				_reference_legacy = false;
 			}
 
-			float y = 0;
-			float h = (float)_font->get_glyph('o')->height();
+			double y = 0;
+			double h = (double)_font->get_glyph('o')->height();
 			if (_position == TextPos::Middle)
-				y = h / 2; // _font->height() / 2.0f;
+				y = h / 2; // _font->height() / 2.0;
 			else if (_position == TextPos::Down)
-				y = h; // _font->height() * 2.0f / 3.0f;
+				y = h; // _font->height() * 2.0 / 3.0;
 
 			// _origin reference is (0;0) coordinates
 			// so we compute letter vertical axis coordinates for each letter
-			std::vector<glm::vec2> axis;
+			std::vector<glm::dvec2> axis;
 			int from = 0;
 			for (int to : _chars)
 			{
 				if (to != -1) // -1 is for non graphical characters such as space char.
 				{
-					axis.push_back(glm::vec2(bounds[axis.size()].left() + (bounds[axis.size()].right() - bounds[axis.size()].left()) / 2.0f, y));
+					axis.push_back(glm::dvec2(bounds[axis.size()].left() + (bounds[axis.size()].right() - bounds[axis.size()].left()) / 2.0, y));
 					from = to + 1;
 				}
 				else
@@ -536,8 +536,8 @@ void Text::compute()
 
 			// position and direction of the path at a distance from its start. On a closed path the distance goes round; on an open
 			// path the first and the last segment go on in a straight line, so a letter is never out of place when the text is longer than the path
-			bool closed = _reference_closed || geometry::distance(_reference_path.front(), _reference_path.back()) < 0.001f;
-			auto at = [&](float s, glm::vec2& position, float& angle)
+			bool closed = _reference_closed || geometry::distance(_reference_path.front(), _reference_path.back()) < 0.001;
+			auto at = [&](double s, glm::dvec2& position, double& angle)
 			{
 				if (closed && _reference_length > 0)
 				{
@@ -546,12 +546,12 @@ void Text::compute()
 						s += _reference_length;
 				}
 				int segment = 0;
-				float done = 0;
+				double done = 0;
 				int last = (int)_reference_path.size() - 2;
 				for (int i = 0; i <= last; i++)
 				{
 					auto l = geometry::distance(_reference_path[i], _reference_path[i + 1]);
-					if (l < 0.00001f && i != last)
+					if (l < 0.00001 && i != last)
 						continue;		// a segment of length zero has no direction
 					segment = i;
 					if (i == last || done + l >= s)
@@ -566,22 +566,22 @@ void Text::compute()
 			std::vector<glm::mat4> matrices;
 			for (int a = 0; a < axis.size(); a++)
 			{
-				glm::vec2 position;
-				float angle = 0;
+				glm::dvec2 position;
+				double angle = 0;
 				at(_reference_pos + axis[a].x, position, angle);
 
 				if (_mirror)
-					angle = geometry::oriented_angle(angle + glm::pi<float>());
+					angle = geometry::oriented_angle(angle + glm::pi<double>());
 
 				// now we can compute the matrix
-				auto m = glm::translate(glm::vec3(-axis[a].x, -axis[a].y, 1));
-				m = glm::rotate(angle, glm::vec3(0.0f, 0.0f, 1.0f)) * m;
-				m = glm::translate(glm::vec3(position.x, position.y, 1)) * m;
+				auto m = glm::translate(glm::dvec3(-axis[a].x, -axis[a].y, 1));
+				m = glm::rotate(angle, glm::dvec3(0.0, 0.0, 1.0)) * m;
+				m = glm::translate(glm::dvec3(position.x, position.y, 1)) * m;
 
 				matrices.push_back(m);
 
 				if (a == 0)
-					_reference_point = m * glm::vec4(0, 0, 1, 1);
+					_reference_point = m * glm::dvec4(0, 0, 1, 1);
 			}
 
 			int index = 0;
@@ -592,11 +592,11 @@ void Text::compute()
 				{
 					for (int i = from; i <= to; i++)
 					{
-						std::vector<glm::vec2> c;
+						std::vector<glm::dvec2> c;
 						for (auto v : _origin[i])
 						{
 							auto p = matrices[glm::min<int>(index, (int)matrices.size()-1)] * glm::vec4(v.x, v.y, 1, 1);
-							c.push_back(glm::vec2(p.x, p.y));
+							c.push_back(glm::dvec2(p.x, p.y));
 						}
 						_transf.push_back(c);
 					}
@@ -615,41 +615,41 @@ void Text::compute()
 			text_warp::Envelope envelope;
 			if (_warp)
 			{
-				glm::vec2 low(FLT_MAX), high(-FLT_MAX);
-				for (const std::vector<glm::vec2>& p : _origin)
-					for (glm::vec2 v : p)
+				glm::dvec2 low(FLT_MAX), high(-FLT_MAX);
+				for (const std::vector<glm::dvec2>& p : _origin)
+					for (glm::dvec2 v : p)
 					{
 						low = glm::min(low, v);
 						high = glm::max(high, v);
 					}
-				_warp_low = low.x <= high.x ? low : glm::vec2(0);
-				_warp_size = low.x <= high.x ? high - low : glm::vec2(0);
+				_warp_low = low.x <= high.x ? low : glm::dvec2(0);
+				_warp_size = low.x <= high.x ? high - low : glm::dvec2(0);
 				envelope.low = _warp_low;
 				envelope.size = _warp_size;
 				envelope.bottom = &_warp_bottom;
 				envelope.top = &_warp_top;
 			}
 			// flat lines leave the letters as they are: no segment is cut for nothing
-			auto moved = [](const std::vector<glm::vec2>& line) { for (glm::vec2 d : line) if (d != glm::vec2(0)) return true; return false; };
+			auto moved = [](const std::vector<glm::dvec2>& line) { for (glm::dvec2 d : line) if (d != glm::dvec2(0)) return true; return false; };
 			const bool deform = _warp && _warp_size.x > 0 && _warp_size.y > 0 && (moved(_warp_bottom) || moved(_warp_top));
 
-			for (const std::vector<glm::vec2>& p : _origin)
+			for (const std::vector<glm::dvec2>& p : _origin)
 			{
 				// the tolerance follows the size of the letters: the same quality in millimetres and in inches
-				_transf.push_back(deform ? envelope.map(p, _height * 0.002f) : p);
-				for (glm::vec2& v : _transf.back())
+				_transf.push_back(deform ? envelope.map(p, _height * 0.002) : p);
+				for (glm::dvec2& v : _transf.back())
 					v += _pt;
 			}
 		}
 
 		_indices.clear();
 		_vertices.clear();
-		for (std::vector<glm::vec2> poly : _transf)
+		for (std::vector<glm::dvec2> poly : _transf)
 		{
 			std::vector<glm::vec3> vertices;
 			vertices.reserve(poly.size());
-			for (glm::vec2 v : poly)
-				_vertices.push_back(glm::vec3(v.x, v.y, 0.0f));
+			for (glm::dvec2 v : poly)
+				_vertices.push_back(glm::vec3(v.x, v.y, 0.0));
 			_indices.push_back((int)poly.size());
 		}
 
@@ -658,7 +658,7 @@ void Text::compute()
 	// update clip rect
 	_bounds.max();
 
-	for (glm::vec2 p : _vertices)
+	for (glm::dvec2 p : _vertices)
 	{
 		_bounds.top_left.x = glm::min(_bounds.top_left.x, p.x);
 		_bounds.top_left.y = glm::max(_bounds.top_left.y, p.y);
@@ -705,10 +705,10 @@ void Text::update()
 		for (int line = 0; line < 2; line++)
 			for (int i = 0; i < _warp_samples; i++)
 			{
-				const float u = (float)i / (_warp_samples - 1);
-				const glm::vec2 q = _pt + _warp_low + glm::vec2(_warp_size.x * u, line == 0 ? 0.0f : _warp_size.y)
+				const double u = (double)i / (_warp_samples - 1);
+				const glm::dvec2 q = _pt + _warp_low + glm::dvec2(_warp_size.x * u, line == 0 ? 0.0 : _warp_size.y)
 					+ text_warp::evaluate(line == 0 ? _warp_bottom : _warp_top, u);
-				vertices.push_back(glm::vec3(q.x, q.y, 0.0f));
+				vertices.push_back(glm::vec3(q.x, q.y, 0.0));
 			}
 		if (_warp_buffer == nullptr)
 			_warp_buffer = _render->create_buffer(vertices);
@@ -837,7 +837,7 @@ void Text::properties()
 		{
 			int count = warp_anchors();
 			// the icon of the reset is on the line of the number: the field leaves it its width (icon of 15 and its frame)
-			if (property_int(Lang::l("FONT_WARP_ANCHORS"), "##FT_WARP_ANCHORS", count, 17.0f + ImGui::GetStyle().ItemSpacing.x))
+			if (property_int(Lang::l("FONT_WARP_ANCHORS"), "##FT_WARP_ANCHORS", count, 17.0 + ImGui::GetStyle().ItemSpacing.x))
 				modify([&] { warp_anchors(count); });
 			ImGui::SameLine();
 			if (on_button && on_button("TEXT_WARP_RESET"))
@@ -856,7 +856,7 @@ void Text::properties()
 
 		// the start of the text along the path; the undo step of a slider is pushed by the helper
 		auto reference = _reference_pos;
-		if (property_slider(Lang::l("FONT_LENGTH"), "##REF_LENGTH", reference, 0.0f, _reference_length))
+		if (property_slider(Lang::l("FONT_LENGTH"), "##REF_LENGTH", reference, 0.0, _reference_length))
 			reference_pos(reference);
 	}
 }
@@ -893,15 +893,15 @@ std::string Text::write()
 	if (_warp)
 	{
 		result += "W;" + std::to_string(_warp_bottom.size()) + ';';
-		for (const std::vector<glm::vec2>* line : { &_warp_bottom, &_warp_top })
-			for (glm::vec2 d : *line)
+		for (const std::vector<glm::dvec2>* line : { &_warp_bottom, &_warp_top })
+			for (glm::dvec2 d : *line)
 				result += std::to_string(d.x) + ';' + std::to_string(d.y) + ';';
 	}
 
 	return result;
 }
 
-void Text::read(std::string value, float version)
+void Text::read(std::string value, double version)
 {
 	auto data = stringex::split(value, ';');
 
@@ -913,24 +913,24 @@ void Text::read(std::string value, float version)
 	_text = stringex::from_escape(data[5]);
 	_italic = (bool)std::stoi(data[6]);
 	_bold = (bool)std::stoi(data[7]);
-	_height = std::stof(data[8]);
-	_p1.x = std::stof(data[9]);
-	_p1.y = std::stof(data[10]);
+	_height = std::stod(data[8]);
+	_p1.x = std::stod(data[9]);
+	_p1.y = std::stod(data[10]);
 	_reference = std::stoi(data[11]);
-	_reference_pos = std::stof(data[12]);
+	_reference_pos = std::stod(data[12]);
 	_reference_closed = (bool)std::stoi(data[13]);
 	_position = (TextPos)std::stoi(data[14]);
 	_mirror = (bool)std::stoi(data[15]);
-	_inter = std::stof(data[16]);
+	_inter = std::stod(data[16]);
 
 	int count = std::stoi(data[17]) * 2;
 	
 	_reference_path.clear();
 	for (int i = 0; i < count; i+=2)
 	{
-		float x = std::stof(data[18 + i]);
-		float y = std::stof(data[18 + i + 1]);
-		_reference_path.push_back(glm::vec2(x, y));
+		double x = std::stod(data[18 + i]);
+		double y = std::stod(data[18 + i + 1]);
+		_reference_path.push_back(glm::dvec2(x, y));
 	}
 	_update_origin = true;
 
@@ -949,7 +949,7 @@ void Text::read(std::string value, float version)
 		if (anchors >= 2 && anchors <= 64 && w + 2 + anchors * 4 <= data.size())
 		{
 			for (size_t i = 0; i < anchors * 2; i++)
-				(i < anchors ? _warp_bottom : _warp_top).push_back(glm::vec2(std::stof(data[w + 2 + i * 2]), std::stof(data[w + 3 + i * 2])));
+				(i < anchors ? _warp_bottom : _warp_top).push_back(glm::dvec2(std::stod(data[w + 2 + i * 2]), std::stod(data[w + 3 + i * 2])));
 			_warp = true;
 		}
 	}

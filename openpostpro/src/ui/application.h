@@ -51,8 +51,8 @@ private:
 	bool _initialized = false;
 	std::string _imgui_ini;
 
-	glm::vec2 _top_left = glm::vec2();
-	glm::vec2 _bottom_right = glm::vec2();
+	glm::dvec2 _top_left = glm::dvec2();
+	glm::dvec2 _bottom_right = glm::dvec2();
 
 	Texture* _splash = nullptr;				// the image of the start, drawn while the application loads
 	bool _splash_on = true;

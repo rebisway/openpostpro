@@ -35,11 +35,11 @@ static bool merge_plausible(Curve& a, Curve& b, std::vector<Curve>& result)
 {
 	geometry::rectangle& ba = a.bounds();
 	geometry::rectangle& bb = b.bounds();
-	const float margin = geometry::ERR_FLOAT2;
-	const float min_x = glm::min(glm::min(ba.top_left.x, ba.bottom_right.x), glm::min(bb.top_left.x, bb.bottom_right.x)) - margin;
-	const float max_x = glm::max(glm::max(ba.top_left.x, ba.bottom_right.x), glm::max(bb.top_left.x, bb.bottom_right.x)) + margin;
-	const float min_y = glm::min(glm::min(ba.top_left.y, ba.bottom_right.y), glm::min(bb.top_left.y, bb.bottom_right.y)) - margin;
-	const float max_y = glm::max(glm::max(ba.top_left.y, ba.bottom_right.y), glm::max(bb.top_left.y, bb.bottom_right.y)) + margin;
+	const double margin = geometry::ERR_FLOAT2;
+	const double min_x = glm::min(glm::min(ba.top_left.x, ba.bottom_right.x), glm::min(bb.top_left.x, bb.bottom_right.x)) - margin;
+	const double max_x = glm::max(glm::max(ba.top_left.x, ba.bottom_right.x), glm::max(bb.top_left.x, bb.bottom_right.x)) + margin;
+	const double min_y = glm::min(glm::min(ba.top_left.y, ba.bottom_right.y), glm::min(bb.top_left.y, bb.bottom_right.y)) - margin;
+	const double max_y = glm::max(glm::max(ba.top_left.y, ba.bottom_right.y), glm::max(bb.top_left.y, bb.bottom_right.y)) + margin;
 
 	size_t size = 0;
 	for (Curve& c : result)
@@ -71,7 +71,7 @@ void Pocket::outward(bool value)
 	}
 }
 
-void Pocket::stepover(float value)
+void Pocket::stepover(double value)
 {
 	if (value != _stepover)
 	{
@@ -89,7 +89,7 @@ void Pocket::contours(bool value)
 	}
 }
 
-void Pocket::angle(float value)
+void Pocket::angle(double value)
 {
 	if (value != _angle)
 	{
@@ -98,7 +98,7 @@ void Pocket::angle(float value)
 	}
 }
 
-void Pocket::finishing(float value)
+void Pocket::finishing(double value)
 {
 	if (value != _finishing)
 	{
@@ -107,7 +107,7 @@ void Pocket::finishing(float value)
 	}
 }
 
-void Pocket::rest(float value)
+void Pocket::rest(double value)
 {
 	if (value != _rest)
 	{
@@ -121,10 +121,10 @@ namespace
 	// crossing of a scan line with a curve
 	struct ZigzagCrossing
 	{
-		glm::vec2 point;
+		glm::dvec2 point;
 		int curve = 0;			// index of the crossed curve
 		int segment = 0;		// index of the crossed segment
-		float position = 0;		// distance from the start of the segment, to sort the crossings along the curve
+		double position = 0;		// distance from the start of the segment, to sort the crossings along the curve
 		int row = 0;
 		int interval = -1;		// the interval of the row which has this crossing as one of its ends
 		int rank = 0;			// index among the crossings of the curve, sorted along it
@@ -139,20 +139,20 @@ namespace
 	};
 
 	// angle swept from the start of an arc to a point, following the direction of the arc
-	float zigzag_sweep(Segment& s, glm::vec2 p)
+	double zigzag_sweep(Segment& s, glm::dvec2 p)
 	{
-		float a0 = std::atan2(s.point.y - s.center.y, s.point.x - s.center.x);
-		float a1 = std::atan2(p.y - s.center.y, p.x - s.center.x);
-		float a = s.cw ? a0 - a1 : a1 - a0;
+		double a0 = std::atan2(s.point.y - s.center.y, s.point.x - s.center.x);
+		double a1 = std::atan2(p.y - s.center.y, p.x - s.center.x);
+		double a = s.cw ? a0 - a1 : a1 - a0;
 		while (a < 0)
-			a += glm::two_pi<float>();
-		while (a >= glm::two_pi<float>())
-			a -= glm::two_pi<float>();
+			a += glm::two_pi<double>();
+		while (a >= glm::two_pi<double>())
+			a -= glm::two_pi<double>();
 		return a;
 	}
 
 	// a scan line which goes through a vertex, or which is tangent to an arc, gives crossings which can not be counted safely
-	bool zigzag_clear(std::vector<Curve>& curves, float y)
+	bool zigzag_clear(std::vector<Curve>& curves, double y)
 	{
 		for (Curve& c : curves)
 			for (Segment& s : c)
@@ -165,19 +165,19 @@ namespace
 		return true;
 	}
 
-	void zigzag_cross(std::vector<ZigzagCrossing>& crossings, Curve& c, int curve, float y, int row)
+	void zigzag_cross(std::vector<ZigzagCrossing>& crossings, Curve& c, int curve, double y, int row)
 	{
 		for (int i = 0; i < (int)c.size(); i++)
 		{
 			Segment& s = c[i];
-			glm::vec2 dst = c[i == (int)c.size() - 1 ? 0 : i + 1].point;
+			glm::dvec2 dst = c[i == (int)c.size() - 1 ? 0 : i + 1].point;
 
 			if (s.type == SegmentType::Line)
 			{
 				if ((s.point.y < y) != (dst.y < y))
 				{
 					ZigzagCrossing x;
-					x.point = glm::vec2(s.point.x + (y - s.point.y) * (dst.x - s.point.x) / (dst.y - s.point.y), y);
+					x.point = glm::dvec2(s.point.x + (y - s.point.y) * (dst.x - s.point.x) / (dst.y - s.point.y), y);
 					x.curve = curve;
 					x.segment = i;
 					x.position = glm::distance(s.point, x.point);
@@ -187,18 +187,18 @@ namespace
 			}
 			else
 			{
-				float dy = y - s.center.y;
+				double dy = y - s.center.y;
 				if (glm::abs(dy) >= s.radius)
 					continue;
 
-				float dx = glm::sqrt(s.radius * s.radius - dy * dy);
+				double dx = glm::sqrt(s.radius * s.radius - dy * dy);
 				// an arc which ends where it starts is a whole circle, a very small sweep is a very small arc
-				float total = glm::distance(s.point, dst) < geometry::ERR_FLOAT6 ? glm::two_pi<float>() : zigzag_sweep(s, dst);
+				double total = glm::distance(s.point, dst) < geometry::ERR_FLOAT6 ? glm::two_pi<double>() : zigzag_sweep(s, dst);
 
 				for (int k = -1; k <= 1; k += 2)
 				{
-					glm::vec2 p(s.center.x + k * dx, y);
-					float a = zigzag_sweep(s, p);
+					glm::dvec2 p(s.center.x + k * dx, y);
+					double a = zigzag_sweep(s, p);
 					if (a < total)
 					{
 						ZigzagCrossing x;
@@ -215,7 +215,7 @@ namespace
 	}
 
 	// add the start of a piece of the path, which follows the segment s from the point p, in its direction or backwards
-	void zigzag_add(Curve& path, glm::vec2 p, Segment& s, bool forward)
+	void zigzag_add(Curve& path, glm::dvec2 p, Segment& s, bool forward)
 	{
 		if (s.type == SegmentType::Line)
 			path.add(p);
@@ -255,14 +255,14 @@ namespace
 	}
 
 	// the curves are the outer contours and the islands of the same part, the scan lines are horizontal and go from the bottom to the top
-	std::vector<Curve> zigzag_lines(std::vector<Curve>& curves, float step)
+	std::vector<Curve> zigzag_lines(std::vector<Curve>& curves, double step)
 	{
 		std::vector<Curve> result;
 
 		if (curves.size() == 0 || step <= 0)
 			return result;
 
-		float bottom = std::numeric_limits<float>::max(), top = std::numeric_limits<float>::lowest();
+		double bottom = std::numeric_limits<double>::max(), top = std::numeric_limits<double>::lowest();
 		for (Curve& c : curves)
 		{
 			bottom = glm::min(bottom, c.bounds().bottom());
@@ -276,7 +276,7 @@ namespace
 		int rows = 0;
 		for (int r = 1; bottom + r * step < top; r++)
 		{
-			float y = bottom + r * step;
+			double y = bottom + r * step;
 			while (!zigzag_clear(curves, y))
 				y += 2 * geometry::ERR_FLOAT3;
 
@@ -388,14 +388,14 @@ std::vector<Curve> Pocket::zigzag(std::vector<Curve>& curves)
 	}
 
 	// the scan lines are horizontal : the curves are turned by the opposite of the angle of the lines, and the lines are turned back
-	const float rotation = glm::radians(_angle);
-	auto rotate = [](Curve& c, float angle)
+	const double rotation = glm::radians(_angle);
+	auto rotate = [](Curve& c, double angle)
 	{
-		float cs = glm::cos(angle), sn = glm::sin(angle);
+		double cs = glm::cos(angle), sn = glm::sin(angle);
 		for (Segment& s : c)
 		{
-			s.point = glm::vec2(s.point.x * cs - s.point.y * sn, s.point.x * sn + s.point.y * cs);
-			s.center = glm::vec2(s.center.x * cs - s.center.y * sn, s.center.x * sn + s.center.y * cs);
+			s.point = glm::dvec2(s.point.x * cs - s.point.y * sn, s.point.x * sn + s.point.y * cs);
+			s.center = glm::dvec2(s.center.x * cs - s.center.y * sn, s.center.x * sn + s.center.y * cs);
 		}
 		c.reset_bounds();
 	};
@@ -408,10 +408,10 @@ std::vector<Curve> Pocket::zigzag(std::vector<Curve>& curves)
 			if (c.size() > 0 && c[0].type == SegmentType::Circle)
 			{
 				Curve arcs;
-				glm::vec2 center = c[0].center;
-				float r = c[0].radius;
-				arcs.add(center + glm::vec2(r, 0), center, r, c[0].cw);
-				arcs.add(center - glm::vec2(r, 0), center, r, c[0].cw);
+				glm::dvec2 center = c[0].center;
+				double r = c[0].radius;
+				arcs.add(center + glm::dvec2(r, 0), center, r, c[0].cw);
+				arcs.add(center - glm::dvec2(r, 0), center, r, c[0].cw);
 				arcs.level(c.level());
 				c = arcs;
 			}
@@ -494,8 +494,8 @@ std::vector<Curve> Pocket::offset(std::vector<Curve>& curves)
 		// the curves of the pocket stay in the outer contour of the group : a curve which gets out of it comes from a boolean operation
 		// that failed (touching offsets for instance), and it would grow forever
 		// (all the curves which are the material of the group are used, the first one can be a small piece)
-		float outer_min_x = std::numeric_limits<float>::max(), outer_max_x = -std::numeric_limits<float>::max();
-		float outer_min_y = std::numeric_limits<float>::max(), outer_max_y = -std::numeric_limits<float>::max();
+		double outer_min_x = std::numeric_limits<double>::max(), outer_max_x = -std::numeric_limits<double>::max();
+		double outer_min_y = std::numeric_limits<double>::max(), outer_max_y = -std::numeric_limits<double>::max();
 		for (Curve& c : inter)
 		{
 			if (c.level() != inter.front().level())
@@ -528,7 +528,7 @@ std::vector<Curve> Pocket::offset(std::vector<Curve>& curves)
 			{
 				// the offset curves of the previous pass can have vertices which are almost on a line : they make the next offset fail
 				// (the inner contour of a letter came out empty), so they are removed first
-				c.simplify(radius() * 0.005f);
+				c.simplify(radius() * 0.005);
 				auto o = c.offset((c.cw() == cw ? -radius() : radius()), 0, true, true);
 				smaller_level = glm::min(smaller_level, c.level());
 				if (o.size() > 0)
@@ -732,11 +732,11 @@ std::vector<Curve> Pocket::spiral(std::vector<Curve> loops)
 		if (c.size() > 0 && c[0].type == SegmentType::Circle)
 		{
 			Curve arcs;
-			glm::vec2 center = c[0].center;
-			float r = c[0].radius;
-			arcs.add(center + glm::vec2(r, 0), center, r, c[0].cw);
-			arcs.add(center - glm::vec2(r, 0), center, r, c[0].cw);
-			arcs.add(center + glm::vec2(r, 0), center, r, c[0].cw);
+			glm::dvec2 center = c[0].center;
+			double r = c[0].radius;
+			arcs.add(center + glm::dvec2(r, 0), center, r, c[0].cw);
+			arcs.add(center - glm::dvec2(r, 0), center, r, c[0].cw);
+			arcs.add(center + glm::dvec2(r, 0), center, r, c[0].cw);
 			arcs.level(c.level());
 			c = arcs;
 		}
@@ -758,15 +758,15 @@ std::vector<Curve> Pocket::spiral(std::vector<Curve> loops)
 	};
 
 	// links longer than that start a new spiral (another island of the pocket)
-	const float max_link = radius() * 6.0f;
+	const double max_link = radius() * 6.0;
 
 	// point at a distance along a closed curve
-	auto point_at = [](Curve& c, float d)
+	auto point_at = [](Curve& c, double d)
 	{
 		for (size_t k = 0; k + 1 < c.size(); k++)
 		{
 			if (d <= c[k].length || k + 2 == c.size())
-				return c[k].coordinates_at(glm::clamp(d, 0.0f, c[k].length), c[k + 1].point);
+				return c[k].coordinates_at(glm::clamp(d, 0.0, c[k].length), c[k + 1].point);
 			d -= c[k].length;
 		}
 		return c.front().point;
@@ -779,14 +779,14 @@ std::vector<Curve> Pocket::spiral(std::vector<Curve> loops)
 
 	while (!loops.empty())
 	{
-		glm::vec2 end = chains.back().back().back().point;
-		float best = std::numeric_limits<float>::max();
+		glm::dvec2 end = chains.back().back().back().point;
+		double best = std::numeric_limits<double>::max();
 		int best_loop = 0, best_vertex = 0;
 		for (int i = 0; i < (int)loops.size(); i++)
 		{
 			for (int k = 0; k < (int)loops[i].size() - 1; k++)
 			{
-				float d = glm::distance(end, loops[i][k].point);
+				double d = glm::distance(end, loops[i][k].point);
 				if (d < best)
 				{
 					best = d;
@@ -811,7 +811,7 @@ std::vector<Curve> Pocket::spiral(std::vector<Curve> loops)
 		for (std::vector<Curve>& chain : chains)
 			std::reverse(chain.begin(), chain.end());
 
-	const float sample = glm::max(radius() / 2.0f, 0.05f);
+	const double sample = glm::max(radius() / 2.0, 0.05);
 	for (std::vector<Curve>& chain : chains)
 	{
 		Curve path;
@@ -825,13 +825,13 @@ std::vector<Curve> Pocket::spiral(std::vector<Curve> loops)
 		{
 			Curve& a = chain[i];
 			Curve& b = chain[i + 1];
-			float la = a.length(), lb = b.length();
+			double la = a.length(), lb = b.length();
 			int count = glm::clamp((int)glm::ceil(glm::max(la, lb) / sample), 16, 4000);
 			for (int n = 0; n < count; n++)
 			{
-				float t = (float)n / count;
-				glm::vec2 pa = point_at(a, t * la), pb = point_at(b, t * lb);
-				path.push_back(Segment(pa * (1.0f - t) + pb * t));
+				double t = (double)n / count;
+				glm::dvec2 pa = point_at(a, t * la), pb = point_at(b, t * lb);
+				path.push_back(Segment(pa * (1.0 - t) + pb * t));
 			}
 		}
 
@@ -1150,7 +1150,7 @@ void Pocket::calculate()
 
 		// A small tool (or a drawing in inches) is computed on a larger copy of the shapes, where the fixed tolerances of the
 		// geometry are small compared with the radius: the lengths of the pocket follow, and are given back afterwards
-		glm::vec2 low((std::numeric_limits<float>::max)()), high(-(std::numeric_limits<float>::max)());
+		glm::dvec2 low((std::numeric_limits<double>::max)()), high(-(std::numeric_limits<double>::max)());
 		for (std::vector<Curve>& region : regions)
 			for (Curve& c : region)
 			{
@@ -1159,16 +1159,16 @@ void Pocket::calculate()
 				high = glm::max(high, glm::max(box.top_left, box.bottom_right));
 			}
 		const bool any = low.x <= high.x;
-		const glm::vec2 origin = any ? (low + high) * 0.5f : glm::vec2(0);
-		const float factor = any ? Curve::working_scale(radius(), Curve::offset_reference, (std::max)(high.x - low.x, high.y - low.y) * 0.5f) : 1.0f;
+		const glm::dvec2 origin = any ? (low + high) * 0.5 : glm::dvec2(0);
+		const double factor = any ? Curve::working_scale(radius(), Curve::offset_reference, (std::max)(high.x - low.x, high.y - low.y) * 0.5) : 1.0;
 		struct Lengths
 		{
 			Pocket* pocket;
-			float radius, finishing, stepover, rest;
+			double radius, finishing, stepover, rest;
 			~Lengths() { pocket->_radius = radius; pocket->_finishing = finishing; pocket->_stepover = stepover; pocket->_rest = rest; }
 		} lengths{ this, _radius, _finishing, _stepover, _rest };
 		// a pocket far from the origin is also computed on a centered copy
-		const bool copy = factor > 1.0f || (any && Curve::is_far(origin));
+		const bool copy = factor > 1.0 || (any && Curve::is_far(origin));
 		if (copy)
 		{
 			_radius *= factor;
@@ -1190,7 +1190,7 @@ void Pocket::calculate()
 
 
 			// rest machining: where the centers of the larger tool could go
-			const float large_radius = _rest / 2;
+			const double large_radius = _rest / 2;
 			const bool rest_only = large_radius > radius();
 			std::vector<Curve> large;
 
@@ -1199,7 +1199,7 @@ void Pocket::calculate()
 			{
 				// the vertices which do not move the outline by more than a small part of the radius are useless (a text offset by the
 				// radius has thousands of them): the tolerance follows the radius, so it does not depend on the unit of the document
-				c.simplify(radius() * 0.005f);
+				c.simplify(radius() * 0.005);
 				auto curves = c.offset((c.cw() == cw ? -radius() : radius()), 0, true, true);
 				inner.insert(inner.end(), curves.begin(), curves.end());
 				if (rest_only)
@@ -1289,9 +1289,9 @@ std::vector<Curve> Pocket::coordinates()
 	return _computed;
 }
 
-std::vector<std::vector<glm::vec2>> Pocket::boundaries()
+std::vector<std::vector<glm::dvec2>> Pocket::boundaries()
 {
-	std::vector<std::vector<glm::vec2>> result;
+	std::vector<std::vector<glm::dvec2>> result;
 	if (_tree == nullptr)
 		return result;
 	for (Curve& c : _tree->curves())
@@ -1306,21 +1306,21 @@ void Pocket::properties()
 	if (property_combo(Lang::l("MODE"), "##MODE", mode_index, { "Zigzag", "Offset", "Spiral" }))
 		modify([&] { mode((PocketMode)mode_index); });
 
-	float finishing_value = _finishing;
+	double finishing_value = _finishing;
 	if (property_float(Lang::l("FINISHING"), "##FINISHING", finishing_value))
-		modify([&] { finishing(glm::max(finishing_value, 0.0f)); });
+		modify([&] { finishing(glm::max(finishing_value, 0.0)); });
 
-	float rest_value = _rest;
+	double rest_value = _rest;
 	if (property_float(Lang::l("POCKET_REST"), "##POCKET_REST", rest_value))
-		modify([&] { rest(glm::max(rest_value, 0.0f)); });
+		modify([&] { rest(glm::max(rest_value, 0.0)); });
 
 	if (_mode == PocketMode::Zigzag)
 	{
-		float step_value = step();
+		double step_value = step();
 		if (property_float(Lang::l("STEPOVER"), "##STEPOVER", step_value))
-			modify([&] { stepover(glm::max(step_value, 0.0f)); });
+			modify([&] { stepover(glm::max(step_value, 0.0)); });
 
-		float angle_value = _angle;
+		double angle_value = _angle;
 		if (property_float(Lang::l("ANGLE"), "##ANGLE", angle_value))
 			modify([&] { angle(angle_value); });
 
@@ -1377,7 +1377,7 @@ std::string Pocket::write()
 	return result;
 }
 
-void Pocket::read(std::string value, float version)
+void Pocket::read(std::string value, double version)
 {
 	_original.clear();
 	auto data = stringex::split(value, ';');

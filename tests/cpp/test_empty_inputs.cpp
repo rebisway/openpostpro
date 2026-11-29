@@ -22,8 +22,8 @@ static int g_fail = 0, g_run = 0;
 int main()
 {
 	setvbuf(stdout, nullptr, _IONBF, 0);
-	std::vector<glm::vec2> none, one = { {1, 2} }, two = { {0, 0}, {1, 1} };
-	std::vector<glm::vec2> hits;
+	std::vector<glm::dvec2> none, one = { {1, 2} }, two = { {0, 0}, {1, 1} };
+	std::vector<glm::dvec2> hits;
 
 	std::puts("curves");
 	CHECK(geometry::bezier(none).empty(), "bezier of nothing");
@@ -35,11 +35,11 @@ int main()
 	for (auto* list : { &none, &one })
 	{
 		hits.clear();
-		CHECK(!geometry::segment_polyline_intersect(glm::vec2(0, 0), glm::vec2(5, 5), *list, hits), "segment against a short polyline");
+		CHECK(!geometry::segment_polyline_intersect(glm::dvec2(0, 0), glm::dvec2(5, 5), *list, hits), "segment against a short polyline");
 		hits.clear();
-		CHECK(geometry::circle_polyline_intersect(glm::vec2(0, 0), 5.0f, *list, hits) == 0, "circle against a short polyline");
+		CHECK(geometry::circle_polyline_intersect(glm::dvec2(0, 0), 5.0f, *list, hits) == 0, "circle against a short polyline");
 		hits.clear();
-		CHECK(geometry::arc_polyline_intersect(0.0f, glm::vec2(0, 0), 1.5f, 5.0f, false, *list, hits) == 0, "arc against a short polyline");
+		CHECK(geometry::arc_polyline_intersect(0.0f, glm::dvec2(0, 0), 1.5f, 5.0f, false, *list, hits) == 0, "arc against a short polyline");
 		hits.clear();
 		CHECK(geometry::polyline_polyline_intersect(*list, two, hits) == 0, "short polyline against a polyline");
 		hits.clear();
@@ -56,7 +56,7 @@ int main()
 		auto pieces = c.split_at_intersections();
 		CHECK(pieces.empty() || pieces[0].empty(), "split of an empty curve");
 		Curve single;
-		single.add(glm::vec2(1, 1));
+		single.add(glm::dvec2(1, 1));
 		single.reverse();
 		CHECK(single.size() == 1, "reverse of a curve of one point");
 	}

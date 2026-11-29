@@ -26,7 +26,7 @@ static Ring circle_ring(float cx, float cy, float r, int n = 48)
 static Ring round_rect(float x, float y, float w, float h, float r)
 {
 	Ring ring;
-	glm::vec2 c[4] = { {x + w - r, y + r}, {x + w - r, y + h - r}, {x + r, y + h - r}, {x + r, y + r} };
+	glm::dvec2 c[4] = { {x + w - r, y + r}, {x + w - r, y + h - r}, {x + r, y + h - r}, {x + r, y + r} };
 	for (int k = 0; k < 4; k++)
 		for (int i = 0; i <= 8; i++)
 		{
@@ -71,7 +71,7 @@ static Part slotted(float w, float h, float r, int slots)
 	return p;
 }
 
-static Part polygon(std::vector<glm::vec2> pts)
+static Part polygon(std::vector<glm::dvec2> pts)
 {
 	Part p;
 	p.outer = pts;
@@ -94,7 +94,7 @@ static void verify(const std::vector<Part>& parts, const std::vector<Placement>&
 	std::vector<Ring> rings;
 	std::vector<int> owner(1100 * 600, -1);
 	bool clash = false;
-	auto inside = [](const Ring& r, glm::vec2 p)
+	auto inside = [](const Ring& r, glm::dvec2 p)
 	{
 		bool in = false;
 		for (size_t i = 0, j = r.size() - 1; i < r.size(); j = i++)
@@ -111,13 +111,13 @@ static void verify(const std::vector<Part>& parts, const std::vector<Placement>&
 		std::vector<Ring> hs;
 		for (const Ring& h : part.inner)
 			hs.push_back(transform(h, result[k].angle, result[k].offset));
-		glm::vec2 mn(1e9f), mx(-1e9f);
-		for (glm::vec2 p : outer) { mn = glm::min(mn, p); mx = glm::max(mx, p); }
+		glm::dvec2 mn(1e9f), mx(-1e9f);
+		for (glm::dvec2 p : outer) { mn = glm::min(mn, p); mx = glm::max(mx, p); }
 		for (int y = std::max(0, (int)mn.y); y < std::min(600, (int)mx.y + 1); y++)
 			for (int x = std::max(0, (int)mn.x); x < std::min(1100, (int)mx.x + 1); x++)
 			{
 				// not the exact middle of the cell: two parts which touch along a line (no spacing) would both own a point which is on it
-				glm::vec2 c(x + 0.4973f, y + 0.5021f);
+				glm::dvec2 c(x + 0.4973f, y + 0.5021f);
 				if (!inside(outer, c))
 					continue;
 				int around = 0;

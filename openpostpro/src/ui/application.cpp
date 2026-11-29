@@ -945,7 +945,7 @@ void Application::onRenderGUI()
 			_bottom_right.y = height + 1;
 
 			for (Module* m : _modules)
-				m->display(_top_left.x, _top_left.y, _bottom_right.x, _bottom_right.y);
+				m->display((float)_top_left.x, (float)_top_left.y, (float)_bottom_right.x, (float)_bottom_right.y);
 		}
 
 		for (int i = 0; i < _modules.size(); i++)

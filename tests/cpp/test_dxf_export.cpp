@@ -29,7 +29,7 @@ static int g_fail = 0, g_run = 0;
 #define CHECK_NEAR(a, b, tol, msg) do { g_run++; double _a = (a), _b = (b); if (std::fabs(_a - _b) > (tol)) { g_fail++; std::printf("  FAIL line %d: %s (got %g, expected %g)\n", __LINE__, msg, _a, _b); } } while (0)
 
 // the outlines of the texts are not needed here: the font code is not linked
-std::vector<std::vector<glm::vec2>> Text::coordinates() { return std::vector<std::vector<glm::vec2>>(); }
+std::vector<std::vector<glm::dvec2>> Text::coordinates() { return std::vector<std::vector<glm::dvec2>>(); }
 
 struct TestRenderer : Renderer
 {
@@ -126,44 +126,44 @@ int main()
 	second.locked(true);
 
 	Line* line = new Line(&renderer);
-	line->set(glm::vec2(1, 2), glm::vec2(10.5f, -2));
+	line->set(glm::dvec2(1, 2), glm::dvec2(10.5f, -2));
 	layer.add(line);
 
 	Circle* circle = new Circle(&renderer);
-	circle->set(glm::vec2(5, 5), 2.5f);
+	circle->set(glm::dvec2(5, 5), 2.5f);
 	second.add(circle);
 
 	Point* point = new Point(&renderer);
-	point->p1(glm::vec2(3, 4));
+	point->p1(glm::dvec2(3, 4));
 	layer.add(point);
 
 	// counter clockwise quarter of the circle of radius 10, from (10, 0) to (0, 10)
 	Arc* ccw = new Arc(&renderer);
-	ccw->set(glm::vec2(10, 0), glm::vec2(0, 0), glm::vec2(0, 10), false);
+	ccw->set(glm::dvec2(10, 0), glm::dvec2(0, 0), glm::dvec2(0, 10), false);
 	layer.add(ccw);
 	// clockwise quarter, from (0, 10) to (10, 0): the same arc as the first one
 	Arc* cw = new Arc(&renderer);
-	cw->set(glm::vec2(0, 10), glm::vec2(0, 0), glm::vec2(10, 0), true);
+	cw->set(glm::dvec2(0, 10), glm::dvec2(0, 0), glm::dvec2(10, 0), true);
 	layer.add(cw);
 
 	Polyline* open = new Polyline(&renderer);
-	open->points({ glm::vec2(0, 0), glm::vec2(5, 0), glm::vec2(5, 5) });
+	open->points({ glm::dvec2(0, 0), glm::dvec2(5, 0), glm::dvec2(5, 5) });
 	layer.add(open);
 	Polyline* closed = new Polyline(&renderer);
-	closed->points({ glm::vec2(0, 0), glm::vec2(4, 0), glm::vec2(4, 4), glm::vec2(0, 0) });
+	closed->points({ glm::dvec2(0, 0), glm::dvec2(4, 0), glm::dvec2(4, 4), glm::dvec2(0, 0) });
 	layer.add(closed);
 
 	// a slot: two lines and two half circles, counter clockwise
 	Spline* slot = new Spline(&renderer);
-	slot->add(glm::vec2(0, 0));
-	slot->add(glm::vec2(10, 0), glm::vec2(10, 5), 5, false, SegmentType::Arc);
-	slot->add(glm::vec2(10, 10));
-	slot->add(glm::vec2(0, 10), glm::vec2(0, 5), 5, false, SegmentType::Arc);
-	slot->add(glm::vec2(0, 0));
+	slot->add(glm::dvec2(0, 0));
+	slot->add(glm::dvec2(10, 0), glm::dvec2(10, 5), 5, false, SegmentType::Arc);
+	slot->add(glm::dvec2(10, 10));
+	slot->add(glm::dvec2(0, 10), glm::dvec2(0, 5), 5, false, SegmentType::Arc);
+	slot->add(glm::dvec2(0, 0));
 	layer.add(slot);
 
 	Ellipse* ellipse = new Ellipse(&renderer);
-	ellipse->set(glm::vec2(0, 0), 2, 4, 0, glm::two_pi<float>(), 0);
+	ellipse->set(glm::dvec2(0, 0), 2, 4, 0, glm::two_pi<float>(), 0);
 	ellipse->compute();
 	layer.add(ellipse);
 
@@ -257,11 +257,11 @@ int main()
 		Layer l2(&renderer);
 		l2.name("A");
 		Spline* s = new Spline(&renderer);
-		s->add(glm::vec2(0, 0));
-		s->add(glm::vec2(0, 10), glm::vec2(5, 10), 5, true, SegmentType::Arc);
-		s->add(glm::vec2(10, 10));
-		s->add(glm::vec2(10, 0), glm::vec2(5, 0), 5, true, SegmentType::Arc);
-		s->add(glm::vec2(0, 0));
+		s->add(glm::dvec2(0, 0));
+		s->add(glm::dvec2(0, 10), glm::dvec2(5, 10), 5, true, SegmentType::Arc);
+		s->add(glm::dvec2(10, 10));
+		s->add(glm::dvec2(10, 0), glm::dvec2(5, 0), 5, true, SegmentType::Arc);
+		s->add(glm::dvec2(0, 0));
 		l2.add(s);
 		auto out = DxfExport::to_string(std::vector<Layer*>{ &l2 }, Unit::Inch);
 		auto vertex = of_type(section(out, "ENTITIES"), "VERTEX");

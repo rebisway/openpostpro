@@ -27,7 +27,7 @@ class Spline : public Shape
 {
 private:
 	Curve _curve;									// curve coordinates
-	std::vector<glm::vec2> _coordinates;			// array of points to display
+	std::vector<glm::dvec2> _coordinates;			// array of points to display
 	Buffer* _buffer = nullptr;						// vertices buffer for drawing
 	bool _transform = false;						// true if a transformation is applied
 	int count = 0;
@@ -39,14 +39,14 @@ private:
 
 	Buffer* _inter_buffer = nullptr;				// vertices buffer for drawing intersection spots - TEST
 	std::vector<int> _inter_indices;
-	std::vector<glm::vec2> _inter_points;
+	std::vector<glm::dvec2> _inter_points;
 	
-	float _current_offset = 0;
+	double _current_offset = 0;
 
 public:
-	void add(glm::vec2 point);
-	void add(glm::vec2 point, glm::vec2 center, float radius, bool cw, SegmentType type = SegmentType::Arc);
-	void add(glm::vec2 center, float radius, bool cw, SegmentType type = SegmentType::Arc);
+	void add(glm::dvec2 point);
+	void add(glm::dvec2 point, glm::dvec2 center, double radius, bool cw, SegmentType type = SegmentType::Arc);
+	void add(glm::dvec2 center, double radius, bool cw, SegmentType type = SegmentType::Arc);
 	void add(Curve& c);
 
 	size_t size() { return _curve.size(); }
@@ -60,27 +60,27 @@ public:
 	~Spline() override;
 	Shape* clone() override;
 
-	std::vector<glm::vec2> coordinates();
+	std::vector<glm::dvec2> coordinates();
 
 	void reverse() override;
 
-	glm::vec2 first() override;
+	glm::dvec2 first() override;
 
-	glm::vec2 last() override;
+	glm::dvec2 last() override;
 
 	// overrides
 	// Shape type
 	GraphicType type() override { return GraphicType::Spline; }
 
 	// Matrix transformation
-	void transform(glm::tmat4x4<float> mat) override;
+	void transform(glm::tmat4x4<double> mat) override;
 
 	// ref_point is over shape
-	bool is_over(glm::vec2 point) override;
-	float distance(glm::vec2 point) override;
+	bool is_over(glm::dvec2 point) override;
+	double distance(glm::dvec2 point) override;
 
 	// return magnet points
-	std::vector<glm::vec2> magnets() override;
+	std::vector<glm::dvec2> magnets() override;
 
 	void scaled() override;
 
@@ -91,16 +91,16 @@ public:
 	void properties() override;
 
 	// construction
-	Shape* symmetry(glm::vec2 p1, glm::vec2 p2) override;
-	Shape* symmetry(glm::vec2 center) override;
+	Shape* symmetry(glm::dvec2 p1, glm::dvec2 p2) override;
+	Shape* symmetry(glm::dvec2 center) override;
 
 	// IO
 	std::string write() override;
-	void read(std::string value, float version = 0) override;
+	void read(std::string value, double version = 0) override;
 
 
 	// TEST
-	void offset(float o);
+	void offset(double o);
 };
 
 #endif

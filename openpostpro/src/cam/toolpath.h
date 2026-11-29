@@ -40,7 +40,7 @@ private:
 
 protected:
 	bool _cw = false;
-	float _radius = 0;
+	double _radius = 0;
 	std::vector<Curve> _original;
 	TreeCurve* _tree = nullptr;
 	std::vector<Curve> _computed;
@@ -50,20 +50,20 @@ protected:
 	std::vector<int> _deco_indices;
 
 	StartPointType _start_point_type = StartPointType::normal;
-	float _start_point_length = 0;
-	float _start_point_offset = 0;
+	double _start_point_length = 0;
+	double _start_point_offset = 0;
 	bool _start_point_inside = false;
 	// the path leaves the contour before the tool goes back up: as a line, back to the start of the entry; as an arc, a quarter of
 	// circle which goes on tangent after the start of the contour. Only with an entry
 	bool _lead_out = false;
 
-	float _tabs_count = 0;
-	float _tabs_length = 0;
-	float _tabs_height = 0;
+	double _tabs_count = 0;
+	double _tabs_length = 0;
+	double _tabs_height = 0;
 	// position of the center of each tab, in length along the curve (independent of the start point)
-	std::vector<float> _tabs_positions;
+	std::vector<double> _tabs_positions;
 	int _tab_selected = 0;
-	float _tabs_total = 0;
+	double _tabs_total = 0;
 	Buffer* _tab_buffer = nullptr;
 	// end index in the buffer and index of the tab of each drawn part
 	std::vector<std::pair<int, int>> _tab_indices;
@@ -72,9 +72,9 @@ protected:
 	// splits a closed curve to flag the moves which are tabs (tabs_count tabs of tabs_length, evenly spread)
 	// positions: the tabs are at _tabs_positions (single closed curve), otherwise they are evenly spread.
 	// offset: length of the curve which has been moved to the start of the curve.
-	Curve generate_tabs(Curve& curve, float offset = 0, bool positions = false);
+	Curve generate_tabs(Curve& curve, double offset = 0, bool positions = false);
 	// evenly spread positions when the number of tabs changed
-	void tabs_init_positions(float total);
+	void tabs_init_positions(double total);
 	void generate_tabs_deco(std::vector<Curve>& curves);
 	void tabs_properties(const Curve& curve);
 	void generate_data(std::vector<Curve>& curves);
@@ -87,8 +87,8 @@ public:
 	void name(std::string value) { _name = value; }
 	std::string name() { return _name; }
 
-	void radius(float value) { _radius = value; }
-	float radius() { return _radius; }
+	void radius(double value) { _radius = value; }
+	double radius() { return _radius; }
 
 	// the contours the toolpath is made from, before the entry, the exit, the tabs and the offset
 	std::vector<Curve>& original() { return _original; }
@@ -113,14 +113,14 @@ public:
 	void start_point_type(StartPointType value);
 	StartPointType start_point_type() { return _start_point_type; }
 
-	void start_point_length(float value);
-	float start_point_length() { return _start_point_length; }
+	void start_point_length(double value);
+	double start_point_length() { return _start_point_length; }
 
-	void start_point_offset(float value);
-	float start_point_offset() { return _start_point_offset; }
+	void start_point_offset(double value);
+	double start_point_offset() { return _start_point_offset; }
 
 	void start_point_inside(bool value);
-	float start_point_inside() { return _start_point_inside; }
+	double start_point_inside() { return _start_point_inside; }
 
 	bool lead_out() { return _lead_out && _start_point_type != StartPointType::normal; }
 	void lead_out(bool value);
@@ -133,16 +133,16 @@ public:
 	// side of the tool relative to the direction of the movement (G41 / G42), None for the toolpaths which are not compensated
 	virtual ToolRadiusCompensation radius_compensation() { return ToolRadiusCompensation::None; }
 
-	void tabs_count(float value);
-	float tabs_count() { return _tabs_count; }
+	void tabs_count(double value);
+	double tabs_count() { return _tabs_count; }
 
-	void tabs_length(float value);
-	float tabs_length() { return _tabs_length; }
+	void tabs_length(double value);
+	double tabs_length() { return _tabs_length; }
 
-	void tabs_height(float value);
-	float tabs_height() { return _tabs_height; }
+	void tabs_height(double value);
+	double tabs_height() { return _tabs_height; }
 
-	void tab_position(int index, float value);
+	void tab_position(int index, double value);
 	// text of the positions for write() and reading them back
 	std::string tabs_write();
 	void tabs_read(const std::vector<std::string>& data, int index);

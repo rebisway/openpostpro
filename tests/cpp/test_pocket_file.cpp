@@ -61,7 +61,7 @@ int main(int argc, char** argv)
 				biggest = (std::max)(biggest, c.size());
 				c.length();
 				for (Segment& s : c)
-					if (s.length >= 0 && s.length < 0.05f)
+					if (s.length >= 0 && s.length < 0.05)
 						tiny++;
 			}
 			std::printf("  compute %.2f s, %zu curves, %zu segments (biggest curve %zu), %zu segments under 0.05\n", seconds, curves.size(), total, biggest, tiny);
@@ -81,7 +81,7 @@ int main(int argc, char** argv)
 			for (Curve& c : curves)
 			{
 				out << "C " << c.level() << ' ' << c.cw() << ' ' << c.size() << "\n";
-				for (const glm::vec2& v : c.coordinates())
+				for (const glm::dvec2& v : c.coordinates())
 					out << v.x << ' ' << v.y << "\n";
 			}
 		}
@@ -104,11 +104,11 @@ int main(int argc, char** argv)
 		// the rapid moves between the curves: in the order of the pocket, and sorted (the finishing pass stays at the end)
 		{
 			const size_t split = curves.size() - pocket.final_count();
-			float natural = 0, sorted = 0;
-			glm::vec2 end_natural(0.0f), end_sorted(0.0f);
+			double natural = 0, sorted = 0;
+			glm::dvec2 end_natural(0.0), end_sorted(0.0);
 			for (int part = 0; part < 2; part++)
 			{
-				std::vector<glm::vec2> starts, ends;
+				std::vector<glm::dvec2> starts, ends;
 				for (size_t i = part == 0 ? 0 : split; i < (part == 0 ? split : curves.size()); i++)
 				{
 					starts.push_back(curves[i].front().point);
@@ -119,7 +119,7 @@ int main(int argc, char** argv)
 					natural += glm::distance(end_natural, starts[i]);
 					end_natural = ends[i];
 				}
-				glm::vec2 cursor = end_sorted;
+				glm::dvec2 cursor = end_sorted;
 				for (int i : sort_by_travel(starts, ends, cursor))
 				{
 					sorted += glm::distance(end_sorted, starts[i]);

@@ -32,11 +32,11 @@
 namespace text_warp
 {
 	// the displacement given by a line at u: natural cubic spline through the displacements, straight beyond the ends
-	inline glm::vec2 evaluate(const std::vector<glm::vec2>& d, float u)
+	inline glm::dvec2 evaluate(const std::vector<glm::dvec2>& d, double u)
 	{
 		const int n = (int)d.size();
 		if (n == 0)
-			return glm::vec2(0);
+			return glm::dvec2(0);
 		if (n == 1)
 			return d[0];
 
@@ -63,57 +63,57 @@ namespace text_warp
 		if (x < 0)
 		{
 			const glm::dvec2 slope = glm::dvec2(d[1]) - glm::dvec2(d[0]) - m[1] / 6.0;
-			return glm::vec2(glm::dvec2(d[0]) + slope * x);
+			return glm::dvec2(glm::dvec2(d[0]) + slope * x);
 		}
 		if (x > n - 1)
 		{
 			const glm::dvec2 slope = glm::dvec2(d[n - 1]) - glm::dvec2(d[n - 2]) + m[n - 2] / 6.0;
-			return glm::vec2(glm::dvec2(d[n - 1]) + slope * (x - (n - 1)));
+			return glm::dvec2(glm::dvec2(d[n - 1]) + slope * (x - (n - 1)));
 		}
 		const int i = (std::min)((int)x, n - 2);
-		return glm::vec2(value(i, x - i));
+		return glm::dvec2(value(i, x - i));
 	}
 
 	// the same lines with another number of anchors: the new ones are on the old curves
-	inline std::vector<glm::vec2> resample(const std::vector<glm::vec2>& d, int count)
+	inline std::vector<glm::dvec2> resample(const std::vector<glm::dvec2>& d, int count)
 	{
-		std::vector<glm::vec2> result(count, glm::vec2(0));
+		std::vector<glm::dvec2> result(count, glm::dvec2(0));
 		for (int i = 0; i < count; i++)
-			result[i] = evaluate(d, count > 1 ? (float)i / (count - 1) : 0.0f);
+			result[i] = evaluate(d, count > 1 ? (double)i / (count - 1) : 0.0);
 		return result;
 	}
 
 	struct Envelope
 	{
-		glm::vec2 low = glm::vec2(0);	// lower left corner of the flat drawing
-		glm::vec2 size = glm::vec2(0);
-		const std::vector<glm::vec2>* bottom = nullptr;
-		const std::vector<glm::vec2>* top = nullptr;
+		glm::dvec2 low = glm::dvec2(0);	// lower left corner of the flat drawing
+		glm::dvec2 size = glm::dvec2(0);
+		const std::vector<glm::dvec2>* bottom = nullptr;
+		const std::vector<glm::dvec2>* top = nullptr;
 
-		glm::vec2 map(glm::vec2 p) const
+		glm::dvec2 map(glm::dvec2 p) const
 		{
-			const float u = (p.x - low.x) / size.x, v = (p.y - low.y) / size.y;
-			return p + (1.0f - v) * evaluate(*bottom, u) + v * evaluate(*top, u);
+			const double u = (p.x - low.x) / size.x, v = (p.y - low.y) / size.y;
+			return p + (1.0 - v) * evaluate(*bottom, u) + v * evaluate(*top, u);
 		}
 
 		// a deformed polyline: the segments are cut as long as the middle is farther than `tolerance` from the straight line (a
 		// vertical segment stays straight and is not cut)
-		std::vector<glm::vec2> map(const std::vector<glm::vec2>& line, float tolerance) const
+		std::vector<glm::dvec2> map(const std::vector<glm::dvec2>& line, double tolerance) const
 		{
-			std::vector<glm::vec2> result;
+			std::vector<glm::dvec2> result;
 			if (line.empty())
 				return result;
 			// a long segment is first cut in pieces shorter than half the distance between two anchors: a wave is not missed
-			const float longest = size.x / (2.0f * (std::max)((size_t)2, bottom->size()));
+			const double longest = size.x / (2.0 * (std::max)((size_t)2, bottom->size()));
 			result.push_back(map(line.front()));
 			for (size_t i = 1; i < line.size(); i++)
 			{
-				const glm::vec2 a = line[i - 1], b = line[i];
+				const glm::dvec2 a = line[i - 1], b = line[i];
 				const int pieces = (std::max)(1, (int)std::ceil(glm::abs(b.x - a.x) / longest));
 				for (int k = 0; k < pieces; k++)
 				{
-					const glm::vec2 from = glm::mix(a, b, (float)k / pieces), to = glm::mix(a, b, (float)(k + 1) / pieces);
-					const glm::vec2 end = map(to);
+					const glm::dvec2 from = glm::mix(a, b, (double)k / pieces), to = glm::mix(a, b, (double)(k + 1) / pieces);
+					const glm::dvec2 end = map(to);
 					cut(from, to, result.back(), end, tolerance, 0, result);
 				}
 			}
@@ -121,10 +121,10 @@ namespace text_warp
 		}
 
 	private:
-		void cut(glm::vec2 a, glm::vec2 b, glm::vec2 wa, glm::vec2 wb, float tolerance, int depth, std::vector<glm::vec2>& result) const
+		void cut(glm::dvec2 a, glm::dvec2 b, glm::dvec2 wa, glm::dvec2 wb, double tolerance, int depth, std::vector<glm::dvec2>& result) const
 		{
-			const glm::vec2 middle = (a + b) * 0.5f, wm = map(middle);
-			if (depth < 8 && glm::distance(wm, (wa + wb) * 0.5f) > tolerance)
+			const glm::dvec2 middle = (a + b) * 0.5, wm = map(middle);
+			if (depth < 8 && glm::distance(wm, (wa + wb) * 0.5) > tolerance)
 			{
 				cut(a, middle, wa, wm, tolerance, depth + 1, result);
 				cut(middle, b, wm, wb, tolerance, depth + 1, result);

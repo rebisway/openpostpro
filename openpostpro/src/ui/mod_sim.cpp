@@ -280,12 +280,12 @@ void ModSim::load_text(const std::string& text, const std::string& name, bool fr
 		{
 			Group* group = _document->groups()[0];
 			_tool_shape = (int)group->tip();	// the shapes of the mills are in the same order
-			_tool_corner = group->corner_radius();
-			_tool_angle = group->tool_angle();
-			_tool_tip = group->tip_diameter();
+			_tool_corner = (float)(group->corner_radius());
+			_tool_angle = (float)(group->tool_angle());
+			_tool_tip = (float)(group->tip_diameter());
 			const Tool* tool = tool_table().find(group->tool_number());
 			if (tool != nullptr && !tool->torch())
-				_tool_shank = tool->shank_diameter;
+				_tool_shank = (float)(tool->shank_diameter);
 		}
 		apply_tool();
 	}
@@ -354,7 +354,7 @@ void ModSim::build_block()
 	// the machine of the document: the block is at least its table
 	if (_text_from_document && _document != nullptr && _document->has_machine())
 	{
-		glm::vec2 area_low, area_high;
+		glm::dvec2 area_low, area_high;
 		_document->machine().area(area_low, area_high);
 		corner_low = glm::min(corner_low, glm::dvec2(area_low));
 		corner_high = glm::max(corner_high, glm::dvec2(area_high));

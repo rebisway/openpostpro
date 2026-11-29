@@ -30,40 +30,40 @@
 namespace rest_machining
 {
 	// angle swept by an arc from its start to the next point, signed (negative: clockwise)
-	inline float sweep(const Segment& s, glm::vec2 to)
+	inline double sweep(const Segment& s, glm::dvec2 to)
 	{
-		const glm::vec2 a = s.point - s.center, b = to - s.center;
-		float angle = std::atan2(a.x * b.y - a.y * b.x, glm::dot(a, b));
+		const glm::dvec2 a = s.point - s.center, b = to - s.center;
+		double angle = std::atan2(a.x * b.y - a.y * b.x, glm::dot(a, b));
 		if (s.type == SegmentType::Circle)
-			return s.cw ? -glm::two_pi<float>() : glm::two_pi<float>();
-		if (s.cw && angle >= -0.000001f)
-			angle -= glm::two_pi<float>();
-		if (!s.cw && angle <= 0.000001f)
-			angle += glm::two_pi<float>();
+			return s.cw ? -glm::two_pi<double>() : glm::two_pi<double>();
+		if (s.cw && angle >= -0.000001)
+			angle -= glm::two_pi<double>();
+		if (!s.cw && angle <= 0.000001)
+			angle += glm::two_pi<double>();
 		return angle;
 	}
 
 	// the point at the fraction t of the segment which goes from s to `to`
-	inline glm::vec2 point_at(const Segment& s, glm::vec2 to, float t)
+	inline glm::dvec2 point_at(const Segment& s, glm::dvec2 to, double t)
 	{
 		if (s.type == SegmentType::Line)
 			return glm::mix(s.point, to, t);
-		const glm::vec2 a = s.point - s.center;
-		const float angle = sweep(s, to) * t;
-		return s.center + glm::vec2(a.x * std::cos(angle) - a.y * std::sin(angle), a.x * std::sin(angle) + a.y * std::cos(angle));
+		const glm::dvec2 a = s.point - s.center;
+		const double angle = sweep(s, to) * t;
+		return s.center + glm::dvec2(a.x * std::cos(angle) - a.y * std::sin(angle), a.x * std::sin(angle) + a.y * std::cos(angle));
 	}
 
 	// the curve as a line; the arcs are cut by angle, so the precision does not depend on the unit of the document
-	inline std::vector<glm::vec2> outline(const Curve& c)
+	inline std::vector<glm::dvec2> outline(const Curve& c)
 	{
-		std::vector<glm::vec2> line;
+		std::vector<glm::dvec2> line;
 		for (size_t i = 0; i + 1 < c.size(); i++)
 		{
 			const Segment& s = c[i];
-			const glm::vec2 to = c[i + 1].point;
-			const int pieces = s.type == SegmentType::Line ? 1 : (std::max)(2, (int)std::ceil(std::fabs(sweep(s, to)) / glm::two_pi<float>() * 128));
+			const glm::dvec2 to = c[i + 1].point;
+			const int pieces = s.type == SegmentType::Line ? 1 : (std::max)(2, (int)std::ceil(std::fabs(sweep(s, to)) / glm::two_pi<double>() * 128));
 			for (int k = 0; k < pieces; k++)
-				line.push_back(point_at(s, to, (float)k / pieces));
+				line.push_back(point_at(s, to, (double)k / pieces));
 		}
 		if (!c.empty())
 			line.push_back(c.back().point);
@@ -72,19 +72,19 @@ namespace rest_machining
 
 	// true if the small tool at `p` reaches material which the large one has left. `large` are the contours of the area of the
 	// centers of the large tool, `reach` the difference of the radii (and a small margin)
-	inline bool left_over(const std::vector<std::vector<glm::vec2>>& large, glm::vec2 p, float reach)
+	inline bool left_over(const std::vector<std::vector<glm::dvec2>>& large, glm::dvec2 p, double reach)
 	{
 		bool inside = false;
-		for (const std::vector<glm::vec2>& line : large)
+		for (const std::vector<glm::dvec2>& line : large)
 			for (size_t k = 0; k + 1 < line.size(); k++)
 			{
-				const glm::vec2 a = line[k], b = line[k + 1];
+				const glm::dvec2 a = line[k], b = line[k + 1];
 				// far from the segment: only the side counts
 				if ((std::min)(a.x, b.x) - reach <= p.x && (std::max)(a.x, b.x) + reach >= p.x &&
 					(std::min)(a.y, b.y) - reach <= p.y && (std::max)(a.y, b.y) + reach >= p.y)
 				{
-					const glm::vec2 e = b - a;
-					const float l = glm::dot(e, e), t = l > 0 ? glm::clamp(glm::dot(p - a, e) / l, 0.0f, 1.0f) : 0.0f;
+					const glm::dvec2 e = b - a;
+					const double l = glm::dot(e, e), t = l > 0 ? glm::clamp(glm::dot(p - a, e) / l, 0.0, 1.0) : 0.0;
 					if (glm::distance(p, a + e * t) <= reach)
 						return false;
 				}
@@ -95,14 +95,14 @@ namespace rest_machining
 	}
 
 	// The parts of the curves of the small tool which have to be machined. A curve which is wholly needed is kept as it is.
-	inline std::vector<Curve> keep(std::vector<Curve>& curves, std::vector<Curve>& large_curves, float large_radius, float radius)
+	inline std::vector<Curve> keep(std::vector<Curve>& curves, std::vector<Curve>& large_curves, double large_radius, double radius)
 	{
-		std::vector<std::vector<glm::vec2>> large;
+		std::vector<std::vector<glm::dvec2>> large;
 		for (const Curve& c : large_curves)
 			if (c.size() > 1)
 				large.push_back(outline(c));
 		// the margin leaves out the paths along the straight walls, which the large tool has finished
-		const float reach = large_radius - radius + radius * 0.05f, step = radius * 0.25f;
+		const double reach = large_radius - radius + radius * 0.05, step = radius * 0.25;
 
 		std::vector<Curve> result;
 		for (Curve& c : curves)
@@ -110,27 +110,27 @@ namespace rest_machining
 			if (c.size() < 2)
 				continue;
 			// the pieces of segments which are needed, those which follow each other in the same run
-			struct Part { Segment from; glm::vec2 to; };
+			struct Part { Segment from; glm::dvec2 to; };
 			std::vector<std::vector<Part>> runs;
 			bool open = false, whole = true, first_needed = false;
 			for (size_t i = 0; i + 1 < c.size(); i++)
 			{
 				const Segment& s = c[i];
-				const glm::vec2 to = c[i + 1].point;
-				const float length = s.type == SegmentType::Line ? glm::distance(s.point, to) : std::fabs(sweep(s, to)) * glm::distance(s.point, s.center);
+				const glm::dvec2 to = c[i + 1].point;
+				const double length = s.type == SegmentType::Line ? glm::distance(s.point, to) : std::fabs(sweep(s, to)) * glm::distance(s.point, s.center);
 				const int count = (std::max)(1, (std::min)(100000, (int)std::ceil(length / step)));
-				auto needed = [&](float t) { return left_over(large, point_at(s, to, t), reach); };
+				auto needed = [&](double t) { return left_over(large, point_at(s, to, t), reach); };
 				// where the answer changes between a and b
-				auto change = [&](float a, float b, bool at_a)
+				auto change = [&](double a, double b, bool at_a)
 				{
 					for (int n = 0; n < 20; n++)
 					{
-						const float m = (a + b) / 2;
+						const double m = (a + b) / 2;
 						(needed(m) == at_a ? a : b) = m;
 					}
 					return (a + b) / 2;
 				};
-				auto add = [&](float a, float b)
+				auto add = [&](double a, double b)
 				{
 					Part part{ s, b >= 1 ? to : point_at(s, to, b) };
 					if (a > 0)
@@ -146,14 +146,14 @@ namespace rest_machining
 				bool state = needed(0);
 				if (i == 0)
 					first_needed = state;
-				float start = 0, previous = 0;
+				double start = 0, previous = 0;
 				for (int k = 1; k <= count; k++)
 				{
-					const float t = (float)k / count;
+					const double t = (double)k / count;
 					const bool now = needed(t);
 					if (now != state)
 					{
-						const float at = change(previous, t, state);
+						const double at = change(previous, t, state);
 						if (state)
 							add(start, at);
 						else
@@ -187,7 +187,7 @@ namespace rest_machining
 			for (const std::vector<Part>& run : runs)
 			{
 				Curve piece;
-				float length = 0;
+				double length = 0;
 				for (const Part& part : run)
 				{
 					if (part.from.type == SegmentType::Line)
@@ -199,7 +199,7 @@ namespace rest_machining
 				piece.add(run.back().to);
 				piece.level(c.level());
 				// a sliver is not worth a plunge
-				if (length > radius * 0.1f)
+				if (length > radius * 0.1)
 					result.push_back(piece);
 			}
 		}

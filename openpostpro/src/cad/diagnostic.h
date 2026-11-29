@@ -48,17 +48,17 @@ namespace cad_diag
 	{
 		IssueType type = IssueType::FreeEnd;
 		Shape* shape = nullptr;		// the shape with the problem (for a duplicate, the second one: the one to delete)
-		glm::vec2 point;			// where to look: the end, or the first point of the shape
+		glm::dvec2 point;			// where to look: the end, or the first point of the shape
 	};
 
 	// Looks at the shapes of the visible layers. `tolerance` is the distance under which two points are the same point; two free
 	// ends closer than 100 times the tolerance are a gap.
-	std::vector<Issue> check(std::vector<Layer*>& layers, float tolerance = 0.01f);
+	std::vector<Issue> check(std::vector<Layer*>& layers, double tolerance = 0.01);
 
 	// The contour of a selection: the shapes of the selection and every shape of the visible layers which is connected to them, directly or
 	// through other shapes (an end of one touches an end of the other, within `tolerance`). The shapes are not modified.
 	// The selection comes first, in its order. Shapes without ends (circles, ellipses, points, texts) are only returned when selected.
-	std::vector<Shape*> contour(const std::vector<Shape*>& selection, std::vector<Layer*>& layers, float tolerance = 0.01f);
+	std::vector<Shape*> contour(const std::vector<Shape*>& selection, std::vector<Layer*>& layers, double tolerance = 0.01);
 
 	// One line of text with the number of problems of each type ("" if there is none)
 	// (the texts of the types are given by the caller, in the language of the user)

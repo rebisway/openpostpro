@@ -55,12 +55,12 @@ void OrthoCamera::center()
 /// <summary>
 /// Set the zoom and the point of the drawing which is at the middle of the screen (the size of the screen must be known)
 /// </summary>
-void OrthoCamera::view(float scale, int zoom_step, glm::vec2 middle)
+void OrthoCamera::view(float scale, int zoom_step, glm::dvec2 middle)
 {
 	_scale = scale;
 	_zoom_inc = zoom_step;
-	_xcenter = _width / 2.0f - middle.x * _scale;
-	_ycenter = _height / 2.0f + middle.y * _scale;
+	_xcenter = (float)(_width / 2.0f - middle.x * _scale);
+	_ycenter = (float)(_height / 2.0f + middle.y * _scale);
 
 	compute();
 }
@@ -123,8 +123,8 @@ void OrthoCamera::mouseWheel(float xdelta, float ydelta)
 	auto nm = getPosition(_xpos, _ypos);
 	
 	// translate difference to keep zoom centered to mouse
-	_xcenter = _xcenter + (nm.x - am.x) * _scale;
-	_ycenter = _ycenter - (nm.y - am.y) * _scale;
+	_xcenter = (float)(_xcenter + (nm.x - am.x) * _scale);
+	_ycenter = (float)(_ycenter - (nm.y - am.y) * _scale);
 
 	compute();
 	
@@ -137,9 +137,9 @@ void OrthoCamera::mouseWheel(float xdelta, float ydelta)
 /// <param name="x">x coordinate</param>
 /// <param name="y">y coordinate</param>
 /// <returns>Modelview coordinate</returns>
-glm::vec2 OrthoCamera::getPosition(float x, float y)
+glm::dvec2 OrthoCamera::getPosition(float x, float y)
 {
-	return glm::vec2( 
+	return glm::dvec2( 
 		(x - _xcenter) / _scale,
 		(-y + _ycenter) / _scale);
 }

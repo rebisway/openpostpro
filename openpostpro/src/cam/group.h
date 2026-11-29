@@ -29,43 +29,43 @@ private:
 	bool _generate = true;
 	int _tool_number = -1;
 	ToolType _tool_type = ToolType::Mill;	// a torch has no spindle, no pass depth and no plunge
-	float _tool_radius = 1;
+	double _tool_radius = 1;
 	TipShape _tip = TipShape::Flat;		// the end of the mill, from the table of the tools, can be changed in the operation
-	float _corner_radius = 1;
-	float _tool_angle = 90;
-	float _tip_diameter = 0;
+	double _corner_radius = 1;
+	double _tool_angle = 90;
+	double _tip_diameter = 0;
 	int _tool_length_compensation = -1;
 	bool _cw = true;
-	float _feed = 1000;
-	float _finition_offset = 0.5f;
-	float _finition_feed = 1000;
-	float _plung_feed = 500;
-	float _pass = 1;
-	float _origin = 0;
-	float _depth = -3;
-	float _safe = 5;
-	float _spindle_speed = 0;
+	double _feed = 1000;
+	double _finition_offset = 0.5;
+	double _finition_feed = 1000;
+	double _plung_feed = 500;
+	double _pass = 1;
+	double _origin = 0;
+	double _depth = -3;
+	double _safe = 5;
+	double _spindle_speed = 0;
 	bool _spindle_cw = true;
 	CoolingType _cooling = CoolingType::None;
-	float _dwell = 0;
-	float _back_position = 5;
+	double _dwell = 0;
+	double _back_position = 5;
 	std::string _pre_command = "";
 	std::string _post_command = "";
 	StartPointType _start_point_type = StartPointType::normal;
-	float _start_point_offset = 0;
+	double _start_point_offset = 0;
 	bool _tool_editing = false;	// the field of the tool is being typed (otherwise it shows the name of the tool of the table)
 	bool _tool_focus = false;
 	bool _oblique = false;		// the tool goes down along the entry of the offset start instead of vertically
 	bool _lead_out = false;		// the paths leave the contour (an exit) like they come to it (the entry)
 	int _repeat_x = 0;
-	float _repeat_x_offset = 10;
+	double _repeat_x_offset = 10;
 	int _repeat_y = 0;
-	float _repeat_y_offset = 10;
+	double _repeat_y_offset = 10;
 	int _pocket_entry = 0;		// how the tool goes down into the pockets: EntryMode (vertical, ramp, helix)
-	float _entry_angle = 5;		// slope of this entry, in degrees
-	float _helix_radius = 0;	// radius of the helix (0: three quarters of the radius of the tool)
-	float _ramp_out = 0;		// at both ends of an open line of a follow, the tool comes in from the surface and leaves it over this length (0: no)
-	float _ramp_fillet = -1;	// negative: adapted to the ramp
+	double _entry_angle = 5;		// slope of this entry, in degrees
+	double _helix_radius = 0;	// radius of the helix (0: three quarters of the radius of the tool)
+	double _ramp_out = 0;		// at both ends of an open line of a follow, the tool comes in from the surface and leaves it over this length (0: no)
+	double _ramp_fillet = -1;	// negative: adapted to the ramp
 
 public:
 	std::vector<Toolpath*>& toolpaths() { return _toolpaths; }
@@ -77,17 +77,17 @@ public:
 	void generate(bool value) { _generate = value; }
 	GraphicType type() override { return GraphicType::Group; }
 
-	float tool_radius() { return _tool_radius; }
-	void tool_radius(float value);
+	double tool_radius() { return _tool_radius; }
+	void tool_radius(double value);
 
 	TipShape tip() { return _tip; }
 	void tip(TipShape value);
-	float corner_radius() { return _corner_radius; }
-	void corner_radius(float value);
-	float tool_angle() { return _tool_angle; }
-	void tool_angle(float value);
-	float tip_diameter() { return _tip_diameter; }
-	void tip_diameter(float value);
+	double corner_radius() { return _corner_radius; }
+	void corner_radius(double value);
+	double tool_angle() { return _tool_angle; }
+	void tool_angle(double value);
+	double tip_diameter() { return _tip_diameter; }
+	void tip_diameter(double value);
 
 	// what the toolpaths are told about the tool, and the telling after each change
 	ToolSpecs tool_specs();
@@ -102,8 +102,8 @@ public:
 	bool spindle_cw() { return _spindle_cw; }
 	void spindle_cw(bool value) { _spindle_cw = value; }
 
-	float spindle_speed() { return _spindle_speed; }
-	void spindle_speed(float value) { _spindle_speed = value; }
+	double spindle_speed() { return _spindle_speed; }
+	void spindle_speed(double value) { _spindle_speed = value; }
 
 	int tool_number() { return _tool_number; }
 	void tool_number(int value) { _tool_number = value; }
@@ -118,26 +118,26 @@ public:
 	// the group takes the values of the tool (number, type, diameter, feeds, pass, spindle, cooling); they can be changed afterwards
 	void apply_tool(const Tool& tool);
 
-	float safe() { return _safe; }
-	void safe(float value) { _safe = value; }
+	double safe() { return _safe; }
+	void safe(double value) { _safe = value; }
 
-	float feed() { return _feed; }
-	void feed(float value) { _feed = value; }
+	double feed() { return _feed; }
+	void feed(double value) { _feed = value; }
 
-	float finition_feed() { return _finition_feed; }
-	void finition_feed(float value) { _finition_feed = value; }
+	double finition_feed() { return _finition_feed; }
+	void finition_feed(double value) { _finition_feed = value; }
 
-	float plung_feed() { return _plung_feed; }
-	void plung_feed(float value) { _plung_feed = value; }
+	double plung_feed() { return _plung_feed; }
+	void plung_feed(double value) { _plung_feed = value; }
 
-	float pass() { return _pass; }
-	void pass(float value) { _pass = value; }
+	double pass() { return _pass; }
+	void pass(double value) { _pass = value; }
 	
-	float origin() { return _origin; }
-	void origin(float value);
+	double origin() { return _origin; }
+	void origin(double value);
 
-	float depth() { return _depth; }
-	void depth(float value);
+	double depth() { return _depth; }
+	void depth(double value);
 
 	std::string pre_command() { return _pre_command; }
 	void pre_command(std::string value) { _pre_command = value; }
@@ -149,8 +149,8 @@ public:
 	StartPointType start_point_type() { return _start_point_type; }
 	void start_point_type(StartPointType value);
 
-	float start_point_offset() { return _start_point_offset; }
-	void start_point_offset(float value);
+	double start_point_offset() { return _start_point_offset; }
+	void start_point_offset(double value);
 
 	bool oblique() { return _oblique; }
 	void oblique(bool value) { _oblique = value; }
@@ -160,23 +160,23 @@ public:
 
 	int pocket_entry() { return _pocket_entry; }
 	void pocket_entry(int value) { _pocket_entry = value >= 0 && value <= 2 ? value : 0; }
-	float entry_angle() { return _entry_angle; }
-	void entry_angle(float value) { _entry_angle = value < 0.5f ? 0.5f : value > 45 ? 45.0f : value; }
-	float helix_radius() { return _helix_radius > 0 ? _helix_radius : _tool_radius * 0.75f; }
-	void helix_radius(float value) { _helix_radius = value > 0 ? value : 0; }
+	double entry_angle() { return _entry_angle; }
+	void entry_angle(double value) { _entry_angle = value < 0.5 ? 0.5 : value > 45 ? 45.0 : value; }
+	double helix_radius() { return _helix_radius > 0 ? _helix_radius : _tool_radius * 0.75; }
+	void helix_radius(double value) { _helix_radius = value > 0 ? value : 0; }
 
-	float ramp_out() { return _ramp_out; }
-	void ramp_out(float value) { _ramp_out = value > 0 ? value : 0; }
+	double ramp_out() { return _ramp_out; }
+	void ramp_out(double value) { _ramp_out = value > 0 ? value : 0; }
 
 	// length over which the junction of the ramps with the flat part is rounded
 	// By default it is adapted to the ramp and to the depth (for the whole depth here; each pass adapts it to its own depth).
-	float ramp_fillet() { return _ramp_fillet < 0 ? adapted_ramp_fillet(_ramp_out, _origin - _depth) : _ramp_fillet; }
+	double ramp_fillet() { return _ramp_fillet < 0 ? adapted_ramp_fillet(_ramp_out, _origin - _depth) : _ramp_fillet; }
 	// what the path is computed with: negative when it is adapted
-	float ramp_fillet_setting() { return _ramp_fillet; }
-	void ramp_fillet(float value) { _ramp_fillet = value > 0 ? value : 0; }
+	double ramp_fillet_setting() { return _ramp_fillet; }
+	void ramp_fillet(double value) { _ramp_fillet = value > 0 ? value : 0; }
 	bool ramp_fillet_auto() { return _ramp_fillet < 0; }
 	// leaving the automatic value keeps it as the starting point
-	void ramp_fillet_auto(bool value) { _ramp_fillet = value ? -1.0f : ramp_fillet(); }
+	void ramp_fillet_auto(bool value) { _ramp_fillet = value ? -1.0 : ramp_fillet(); }
 
 	Group(Renderer* r);
 	~Group();
@@ -196,5 +196,5 @@ public:
 
 	// IO
 	std::string write() override;
-	void read(std::string value, float version = 0) override;
+	void read(std::string value, double version = 0) override;
 };

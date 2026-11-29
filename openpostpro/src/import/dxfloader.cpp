@@ -62,7 +62,7 @@ void DxfLoader::read(std::string path, Document* document)
 				factor = to_mm / (document->unit() == Unit::Inch ? 25.4 : 1.0);
 		}
 	}
-	auto scale = glm::scale(glm::mat4(1.0f), glm::vec3((float)factor, (float)factor, 1.0f));
+	auto scale = glm::scale(glm::dmat4(1.0), glm::dvec3((double)factor, (double)factor, 1.0));
 
 	std::map<std::string, DxfLayer*> layers;
 	for(DxfTable* t : dxf.tables()->items()) {
@@ -86,7 +86,7 @@ void DxfLoader::read(std::string path, Document* document)
 				}
 				std::vector<Placed> placed;
 				if (e->type() == "INSERT")
-					add_insert(dxf, e, document->render(), glm::mat4(1.0f), layer_name, 0, placed);
+					add_insert(dxf, e, document->render(), glm::dmat4(1.0), layer_name, 0, placed);
 				else
 					for (Shape* s : add_entity(e, document->render()))
 						placed.push_back({ s, layer_name });
@@ -107,8 +107,8 @@ void DxfLoader::read(std::string path, Document* document)
 						if (s->type() == GraphicType::Text)
 						{
 							auto text = (Text*)s;
-							text->height(text->height() * (float)factor);
-							text->inter(text->inter() * (float)factor);
+							text->height(text->height() * (double)factor);
+							text->inter(text->inter() * (double)factor);
 						}
 					}
 					target->shapes().push_back(s);
@@ -163,8 +163,8 @@ std::vector<Shape*> DxfLoader::add_entity(DxfEntity* e, Renderer* r)
 std::vector<Shape*> DxfLoader::add_line(DxfEntity* e, Renderer* r)
 {
 	Line* l = new Line(r);
-	auto p1 = glm::vec2(std::get<float>(e->properties("p1.x")), std::get<float>(e->properties("p1.y")));
-	auto p2 = glm::vec2(std::get<float>(e->properties("p2.x")), std::get<float>(e->properties("p2.y")));
+	auto p1 = glm::dvec2(std::get<double>(e->properties("p1.x")), std::get<double>(e->properties("p1.y")));
+	auto p2 = glm::dvec2(std::get<double>(e->properties("p2.x")), std::get<double>(e->properties("p2.y")));
 	l->set(p1, p2);
 		
 	return std::vector<Shape*>({ l });
@@ -173,7 +173,7 @@ std::vector<Shape*> DxfLoader::add_line(DxfEntity* e, Renderer* r)
 std::vector<Shape*> DxfLoader::add_point(DxfEntity* e, Renderer* r)
 {
 	Point* p = new Point(r);
-	auto p1 = glm::vec2(std::get<float>(e->properties("p1.x")), std::get<float>(e->properties("p1.y")));
+	auto p1 = glm::dvec2(std::get<double>(e->properties("p1.x")), std::get<double>(e->properties("p1.y")));
 	p->p1(p1);
 
 	return std::vector<Shape*>({ p });
@@ -182,8 +182,8 @@ std::vector<Shape*> DxfLoader::add_point(DxfEntity* e, Renderer* r)
 std::vector<Shape*> DxfLoader::add_circle(DxfEntity* e, Renderer* r)
 {
 	Circle* c = new Circle(r);
-	auto center = glm::vec2(std::get<float>(e->properties("center.x")), std::get<float>(e->properties("center.y")));
-	auto radius = std::get<float>(e->properties("radius"));
+	auto center = glm::dvec2(std::get<double>(e->properties("center.x")), std::get<double>(e->properties("center.y")));
+	auto radius = std::get<double>(e->properties("radius"));
 	c->set(center, radius);
 
 	return std::vector<Shape*>({ c });
@@ -193,16 +193,16 @@ std::vector<Shape*> DxfLoader::add_arc(DxfEntity* e, Renderer* r)
 {
 	Arc* a = new Arc(r);
 	// center
-	auto center = glm::vec2(std::get<float>(e->properties("center.x")), std::get<float>(e->properties("center.y")));
+	auto center = glm::dvec2(std::get<double>(e->properties("center.x")), std::get<double>(e->properties("center.y")));
 
 	// p1
-	auto radius = std::get<float>(e->properties("radius"));
-	auto start = std::get<float>(e->properties("start"));
-	glm::vec2 sv = geometry::position(glm::radians(start), radius) + center;
+	auto radius = std::get<double>(e->properties("radius"));
+	auto start = std::get<double>(e->properties("start"));
+	glm::dvec2 sv = geometry::position(glm::radians(start), radius) + center;
 
 	// p2
-	auto end = std::get<float>(e->properties("end"));
-	glm::vec2 ev = geometry::position(glm::radians(end), radius) + center;
+	auto end = std::get<double>(e->properties("end"));
+	glm::dvec2 ev = geometry::position(glm::radians(end), radius) + center;
 
 	a->set(sv, center, ev, false);
 
@@ -213,16 +213,16 @@ std::vector<Shape*> DxfLoader::add_ellipse(DxfEntity* e, Renderer* r)
 {
 	Ellipse* l = new Ellipse(r);
 	// center
-	auto center = glm::vec2(std::get<float>(e->properties("center.x")), std::get<float>(e->properties("center.y")));
+	auto center = glm::dvec2(std::get<double>(e->properties("center.x")), std::get<double>(e->properties("center.y")));
 
 	// major axis end point, relative to the center
-	auto major = glm::vec2(std::get<float>(e->properties("major.x")), std::get<float>(e->properties("major.y")));
+	auto major = glm::dvec2(std::get<double>(e->properties("major.x")), std::get<double>(e->properties("major.y")));
 	// Ellipse stores the full length of its axes
-	float mj = glm::length(major) * 2;
-	float mn = mj * std::get<float>(e->properties("ratio"));
-	float angle = geometry::oriented_angle(major, glm::vec2(0.0f));
+	double mj = glm::length(major) * 2;
+	double mn = mj * std::get<double>(e->properties("ratio"));
+	double angle = geometry::oriented_angle(major, glm::dvec2(0.0));
 
-	l->set(center, mn, mj, std::get<float>(e->properties("start")), std::get<float>(e->properties("end")), angle);
+	l->set(center, mn, mj, std::get<double>(e->properties("start")), std::get<double>(e->properties("end")), angle);
 
 	return std::vector<Shape*>({ l });
 }
@@ -233,16 +233,16 @@ std::vector<Shape*> DxfLoader::add_polyline(DxfEntity* e, Renderer* r, std::stri
 {
 	std::vector<Shape*> shapes;
 	Shape* s;
-	std::vector<glm::vec2> points;
-	auto p1 = glm::vec2(std::get<float>(e->vertice(0)->properties("x")), std::get<float>(e->vertice(0)->properties("y")));
+	std::vector<glm::dvec2> points;
+	auto p1 = glm::dvec2(std::get<double>(e->vertice(0)->properties("x")), std::get<double>(e->vertice(0)->properties("y")));
 	int pcount = 1;
 	bool add_last = true;
-	float bulge = 0;
+	double bulge = 0;
 	points.push_back(p1);
 	for (int i = 1; i < e->vertices().size(); i++) {
-		auto p2 = glm::vec2(std::get<float>(e->vertice(i)->properties("x")), std::get<float>(e->vertice(i)->properties("y")));
+		auto p2 = glm::dvec2(std::get<double>(e->vertice(i)->properties("x")), std::get<double>(e->vertice(i)->properties("y")));
 
-		bulge = std::get<float>(e->vertices().at(i-1)->properties("bulge")); // attention, bulge to be taken from previous vertice
+		bulge = std::get<double>(e->vertices().at(i-1)->properties("bulge")); // attention, bulge to be taken from previous vertice
 		if (bulge == 0) { // not an arc
 			points.push_back(p2); // so polyline
 			pcount++;
@@ -280,9 +280,9 @@ std::vector<Shape*> DxfLoader::add_polyline(DxfEntity* e, Renderer* r, std::stri
 	if ((std::get<int>(e->properties("flag")) & 1) == 1) { // closed polyline
 
 		add_last = true;
-		auto p2 = glm::vec2(std::get<float>(e->vertice(0)->properties("x")), std::get<float>(e->vertice(0)->properties("y")));
+		auto p2 = glm::dvec2(std::get<double>(e->vertice(0)->properties("x")), std::get<double>(e->vertice(0)->properties("y")));
 
-		bulge = std::get<float>(e->vertice((int)e->vertices().size() - 1)->properties("bulge")); // attention, bulge to be taken from previous vertice
+		bulge = std::get<double>(e->vertice((int)e->vertices().size() - 1)->properties("bulge")); // attention, bulge to be taken from previous vertice
 		if (bulge == 0) { // not an arc
 			points.push_back(p2); // so polyline
 			pcount++;
@@ -337,16 +337,16 @@ std::vector<Shape*> DxfLoader::add_polyline(DxfEntity* e, Renderer* r, std::stri
 }
 
 
-Shape* DxfLoader::add_arc(glm::vec2 p1, glm::vec2 p2, float bulge, DxfEntity* e, Renderer* r, std::string name)
+Shape* DxfLoader::add_arc(glm::dvec2 p1, glm::dvec2 p2, double bulge, DxfEntity* e, Renderer* r, std::string name)
 {
 	Arc* a = new Arc(r);
 
-	float C;            // chord length
-	float H;            // triangle height
-	float R;            // rayon
-	float alpha2;       // quarter of the arc angle
-	float beta;         // segment orientation
-	float i, j;
+	double C;            // chord length
+	double H;            // triangle height
+	double R;            // rayon
+	double alpha2;       // quarter of the arc angle
+	double beta;         // segment orientation
+	double i, j;
 
 	// The bulge is the tangent of one fourth the
 	// included angle for an arc segment, made negative if the arc goes
@@ -363,32 +363,32 @@ Shape* DxfLoader::add_arc(glm::vec2 p1, glm::vec2 p2, float bulge, DxfEntity* e,
 	H = glm::sqrt(R * R - (C / 2) * (C / 2));
 
 	if (bulge > 1 || (bulge < 0 && bulge > -1))
-		alpha2 = alpha2 + glm::pi<float>();
+		alpha2 = alpha2 + glm::pi<double>();
 
 	if (p1.x != p2.x) {
 		beta = glm::atan((p2.y - p1.y) / (p2.x - p1.x));
 		if (p2.x < p1.x)
-			beta = beta + glm::pi<float>();
+			beta = beta + glm::pi<double>();
 	}
 	else {
 		if (p2.y < p1.y)
-			beta = -glm::half_pi<float>();
+			beta = -glm::half_pi<double>();
 		else
-			beta = glm::half_pi<float>();
+			beta = glm::half_pi<double>();
 	}
 
 	if ((bulge > 1) || ((bulge < 0) && (bulge > -1))) {
-		i = (p2.x - p1.x) / 2 + (glm::cos(beta - glm::half_pi<float>()) * H);
-		j = (p2.y - p1.y) / 2 + (glm::sin(beta - glm::half_pi<float>()) * H);
+		i = (p2.x - p1.x) / 2 + (glm::cos(beta - glm::half_pi<double>()) * H);
+		j = (p2.y - p1.y) / 2 + (glm::sin(beta - glm::half_pi<double>()) * H);
 	}
 	else {
-		i = (p2.x - p1.x) / 2 - (glm::cos(beta - glm::half_pi<float>()) * H);
-		j = (p2.y - p1.y) / 2 - (glm::sin(beta - glm::half_pi<float>()) * H);
+		i = (p2.x - p1.x) / 2 - (glm::cos(beta - glm::half_pi<double>()) * H);
+		j = (p2.y - p1.y) / 2 - (glm::sin(beta - glm::half_pi<double>()) * H);
 	}
 
 	a->name(name);
 
-	auto center =glm::vec2(p1.x + i, p1.y + j);
+	auto center =glm::dvec2(p1.x + i, p1.y + j);
 	a->set(p1, center, p2, bulge <= 0);
 
 	return a;
@@ -397,16 +397,16 @@ Shape* DxfLoader::add_arc(glm::vec2 p1, glm::vec2 p2, float bulge, DxfEntity* e,
 namespace
 {
 	// the number of a property, the default value if the entity has no such property
-	float number(DxfEntity* e, const std::string& key, float def)
+	double number(DxfEntity* e, const std::string& key, double def)
 	{
 		auto properties = e->properties();
 		auto it = properties.find(key);
 		if (it == properties.end())
 			return def;
-		if (std::holds_alternative<float>(it->second))
-			return std::get<float>(it->second);
+		if (std::holds_alternative<double>(it->second))
+			return std::get<double>(it->second);
 		if (std::holds_alternative<int>(it->second))
-			return (float)std::get<int>(it->second);
+			return (double)std::get<int>(it->second);
 		return def;
 	}
 
@@ -419,13 +419,13 @@ namespace
 		return std::get<std::string>(it->second);
 	}
 
-	std::vector<float> numbers(const std::string& list)
+	std::vector<double> numbers(const std::string& list)
 	{
-		std::vector<float> values;
+		std::vector<double> values;
 		std::stringstream stream(list);
 		std::string item;
 		while (std::getline(stream, item, ','))
-			values.push_back(std::stof(item));
+			values.push_back(std::stod(item));
 		return values;
 	}
 
@@ -474,15 +474,15 @@ std::vector<Shape*> DxfLoader::add_text(DxfEntity* e, Renderer* r)
 	if (value.empty())
 		return std::vector<Shape*>();
 
-	auto p1 = glm::vec2(number(e, "p1.x", 0), number(e, "p1.y", 0));
+	auto p1 = glm::dvec2(number(e, "p1.x", 0), number(e, "p1.y", 0));
 	// aligned texts (center, right, middle...) are placed by their second point
 	if (number(e, "horizontal.justify", 0) != 0 || number(e, "vertical.justify", 0) != 0)
 		if (e->properties().count("p2.x") > 0)
-			p1 = glm::vec2(number(e, "p2.x", p1.x), number(e, "p2.y", p1.y));
+			p1 = glm::dvec2(number(e, "p2.x", p1.x), number(e, "p2.y", p1.y));
 
-	float height = number(e, "height", 2.5f);
+	double height = number(e, "height", 2.5);
 	if (height <= 0)
-		height = 2.5f;
+		height = 2.5;
 
 	Text* t = new Text(r);
 	t->set(value, "arial", false, false, height);
@@ -496,17 +496,17 @@ std::vector<Shape*> DxfLoader::add_mtext(DxfEntity* e, Renderer* r)
 	if (value.empty())
 		return std::vector<Shape*>();
 
-	float height = number(e, "height", 2.5f);
+	double height = number(e, "height", 2.5);
 	if (height <= 0)
-		height = 2.5f;
-	auto p1 = glm::vec2(number(e, "first.x", 0), number(e, "first.y", 0));
+		height = 2.5;
+	auto p1 = glm::dvec2(number(e, "first.x", 0), number(e, "first.y", 0));
 
 	// the point is the corner of the text box: the first line is under it for a top attachment (1, 2, 3), centered for 4, 5, 6
 	int attachment = (int)number(e, "attachement", 1);
 	if (attachment >= 1 && attachment <= 3)
 		p1.y -= height;
 	else if (attachment >= 4 && attachment <= 6)
-		p1.y -= height / 2.0f;
+		p1.y -= height / 2.0;
 
 	Text* t = new Text(r);
 	t->set(value, "arial", false, false, height);
@@ -514,10 +514,10 @@ std::vector<Shape*> DxfLoader::add_mtext(DxfEntity* e, Renderer* r)
 	return std::vector<Shape*>({ t });
 }
 
-std::vector<glm::vec2> DxfLoader::spline_points(int degree, const std::vector<glm::vec2>& control, std::vector<float> knots, const std::vector<float>& weights)
+std::vector<glm::dvec2> DxfLoader::spline_points(int degree, const std::vector<glm::dvec2>& control, std::vector<double> knots, const std::vector<double>& weights)
 {
 	int n = (int)control.size();
-	std::vector<glm::vec2> result;
+	std::vector<glm::dvec2> result;
 	if (n < 2)
 		return control;
 	degree = std::max(1, std::min(degree, n - 1));
@@ -527,65 +527,65 @@ std::vector<glm::vec2> DxfLoader::spline_points(int degree, const std::vector<gl
 	{
 		knots.clear();
 		for (int i = 0; i < n + degree + 1; i++)
-			knots.push_back(i <= degree ? 0.0f : (i >= n ? (float)(n - degree) : (float)(i - degree)));
+			knots.push_back(i <= degree ? 0.0 : (i >= n ? (double)(n - degree) : (double)(i - degree)));
 	}
 
-	bool rational = (int)weights.size() == n && std::any_of(weights.begin(), weights.end(), [&](float w) { return std::fabs(w - weights[0]) > 1e-6f; });
-	float start = knots[degree], end = knots[n];
+	bool rational = (int)weights.size() == n && std::any_of(weights.begin(), weights.end(), [&](double w) { return std::fabs(w - weights[0]) > 1e-6; });
+	double start = knots[degree], end = knots[n];
 	if (end <= start)
 		return control;
 
 	int samples = std::max(32, std::min(4000, n * 16));
 	for (int s = 0; s <= samples; s++)
 	{
-		float t = start + (end - start) * s / samples;
+		double t = start + (end - start) * s / samples;
 		// the span of t
 		int k = degree;
 		while (k < n - 1 && t >= knots[k + 1])
 			k++;
 		// de Boor, in homogeneous coordinates
-		std::vector<glm::vec3> d(degree + 1);
+		std::vector<glm::dvec3> d(degree + 1);
 		for (int j = 0; j <= degree; j++)
 		{
-			float w = rational ? weights[j + k - degree] : 1.0f;
-			d[j] = glm::vec3(control[j + k - degree] * w, w);
+			double w = rational ? weights[j + k - degree] : 1.0;
+			d[j] = glm::dvec3(control[j + k - degree] * w, w);
 		}
 		for (int r = 1; r <= degree; r++)
 		{
 			for (int j = degree; j >= r; j--)
 			{
-				float denominator = knots[j + 1 + k - r] - knots[j + k - degree];
-				float alpha = denominator > 0 ? (t - knots[j + k - degree]) / denominator : 0.0f;
-				d[j] = (1.0f - alpha) * d[j - 1] + alpha * d[j];
+				double denominator = knots[j + 1 + k - r] - knots[j + k - degree];
+				double alpha = denominator > 0 ? (t - knots[j + k - degree]) / denominator : 0.0;
+				d[j] = (1.0 - alpha) * d[j - 1] + alpha * d[j];
 			}
 		}
 		auto p = d[degree];
-		result.push_back(glm::vec2(p.x, p.y) / (rational ? p.z : 1.0f));
+		result.push_back(glm::dvec2(p.x, p.y) / (rational ? p.z : 1.0));
 	}
 	return result;
 }
 
 std::vector<Shape*> DxfLoader::add_spline(DxfEntity* e, Renderer* r)
 {
-	std::vector<glm::vec2> control, fit;
+	std::vector<glm::dvec2> control, fit;
 	for (int i = 0; ; i++)
 	{
 		auto properties = e->properties();
 		if (properties.count("p" + std::to_string(i) + ".x") == 0)
 			break;
-		control.push_back(glm::vec2(number(e, "p" + std::to_string(i) + ".x", 0), number(e, "p" + std::to_string(i) + ".y", 0)));
+		control.push_back(glm::dvec2(number(e, "p" + std::to_string(i) + ".x", 0), number(e, "p" + std::to_string(i) + ".y", 0)));
 	}
 	for (int i = 0; ; i++)
 	{
 		auto properties = e->properties();
 		if (properties.count("f" + std::to_string(i) + ".x") == 0)
 			break;
-		fit.push_back(glm::vec2(number(e, "f" + std::to_string(i) + ".x", 0), number(e, "f" + std::to_string(i) + ".y", 0)));
+		fit.push_back(glm::dvec2(number(e, "f" + std::to_string(i) + ".x", 0), number(e, "f" + std::to_string(i) + ".y", 0)));
 	}
 
 	bool closed = ((int)number(e, "flag", 0) & 1) == 1;
 	Polyline* p = new Polyline(r);
-	std::vector<glm::vec2> points;
+	std::vector<glm::dvec2> points;
 
 	if (control.size() >= 2)
 	{
@@ -604,13 +604,13 @@ std::vector<Shape*> DxfLoader::add_spline(DxfEntity* e, Renderer* r)
 		return std::vector<Shape*>();
 	}
 
-	if (closed && glm::distance(points.front(), points.back()) > 1e-6f)
+	if (closed && glm::distance(points.front(), points.back()) > 1e-6)
 		points.push_back(points.front());
 	p->points(points);
 	return std::vector<Shape*>({ p });
 }
 
-void DxfLoader::add_insert(Dxf& dxf, DxfEntity* e, Renderer* r, glm::mat4 parent, std::string layer, int depth, std::vector<Placed>& result)
+void DxfLoader::add_insert(Dxf& dxf, DxfEntity* e, Renderer* r, glm::dmat4 parent, std::string layer, int depth, std::vector<Placed>& result)
 {
 	// a block which contains itself (directly or not) would never end
 	if (depth > 8 || dxf.blocks() == nullptr)
@@ -623,11 +623,11 @@ void DxfLoader::add_insert(Dxf& dxf, DxfEntity* e, Renderer* r, glm::mat4 parent
 		return;
 	}
 
-	auto position = glm::vec3(number(e, "p1.x", 0), number(e, "p1.y", 0), 0.0f);
-	float angle = glm::radians(number(e, "angle", 0.0f));
-	auto scale = glm::vec3(number(e, "xscale", 1.0f), number(e, "yscale", 1.0f), 1.0f);
-	glm::mat4 matrix = parent * glm::translate(glm::mat4(1.0f), position) * glm::rotate(glm::mat4(1.0f), angle, glm::vec3(0, 0, 1)) *
-		glm::scale(glm::mat4(1.0f), scale) * glm::translate(glm::mat4(1.0f), glm::vec3(-block->x(), -block->y(), 0.0f));
+	auto position = glm::dvec3(number(e, "p1.x", 0), number(e, "p1.y", 0), 0.0);
+	double angle = glm::radians(number(e, "angle", 0.0));
+	auto scale = glm::dvec3(number(e, "xscale", 1.0), number(e, "yscale", 1.0), 1.0);
+	glm::dmat4 matrix = parent * glm::translate(glm::dmat4(1.0), position) * glm::rotate(glm::dmat4(1.0), angle, glm::dvec3(0, 0, 1)) *
+		glm::scale(glm::dmat4(1.0), scale) * glm::translate(glm::dmat4(1.0), glm::dvec3(-block->x(), -block->y(), 0.0));
 
 	for (DxfEntity* be : block->items())
 	{
@@ -644,7 +644,7 @@ void DxfLoader::add_insert(Dxf& dxf, DxfEntity* e, Renderer* r, glm::mat4 parent
 			if (s->type() == GraphicType::Text)
 			{
 				auto text = (Text*)s;
-				float factor = std::fabs(scale.y);
+				double factor = std::fabs(scale.y);
 				text->height(text->height() * factor);
 				text->inter(text->inter() * factor);
 			}

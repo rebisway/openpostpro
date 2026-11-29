@@ -48,7 +48,7 @@ void Toolpath::start_point_type(StartPointType value)
 	}
 }
 
-void Toolpath::start_point_length(float value)
+void Toolpath::start_point_length(double value)
 {
 	if (_start_point_length != value)
 	{
@@ -57,7 +57,7 @@ void Toolpath::start_point_length(float value)
 	}
 }
 
-void Toolpath::start_point_offset(float value)
+void Toolpath::start_point_offset(double value)
 {
 	if (_start_point_offset != value)
 	{
@@ -84,7 +84,7 @@ void Toolpath::start_point_inside(bool value)
 	}
 }
 
-void Toolpath::tabs_count(float value)
+void Toolpath::tabs_count(double value)
 {
 	if (_tabs_count != value)
 	{
@@ -95,7 +95,7 @@ void Toolpath::tabs_count(float value)
 	}
 }
 
-void Toolpath::tabs_length(float value)
+void Toolpath::tabs_length(double value)
 {
 	if (_tabs_length != value)
 	{
@@ -104,7 +104,7 @@ void Toolpath::tabs_length(float value)
 	}
 }
 
-void Toolpath::tabs_height(float value)
+void Toolpath::tabs_height(double value)
 {
 	if (_tabs_height != value)
 	{
@@ -113,7 +113,7 @@ void Toolpath::tabs_height(float value)
 	}
 }
 
-void Toolpath::tab_position(int index, float value)
+void Toolpath::tab_position(int index, double value)
 {
 	if (index >= 0 && index < (int)_tabs_positions.size() && _tabs_positions[index] != value)
 	{
@@ -125,7 +125,7 @@ void Toolpath::tab_position(int index, float value)
 std::string Toolpath::tabs_write()
 {
 	std::string result = WN(_tabs_positions.size());
-	for (float p : _tabs_positions)
+	for (double p : _tabs_positions)
 		result += WN(p);
 	return result;
 }
@@ -137,12 +137,12 @@ void Toolpath::tabs_read(const std::vector<std::string>& data, int index)
 	// older data have no positions: the tabs are evenly spread
 	RI(count, index);
 	for (int i = 0; i < count && index + 1 + i < (int)data.size(); i++)
-		_tabs_positions.push_back(std::stof(data[index + 1 + i]));
+		_tabs_positions.push_back(std::stod(data[index + 1 + i]));
 }
 
 Toolpath::Toolpath(Renderer* r) : Graphic(r)
 {
-	std::vector<glm::vec3> vertices{ glm::vec3(0.0f, 0.0f, 0.0f) };
+	std::vector<glm::vec3> vertices{ glm::vec3(0.0, 0.0, 0.0) };
 	_data_buffer = r->create_buffer(vertices);
 	_deco_buffer = r->create_buffer(vertices);
 	_tab_buffer = r->create_buffer(vertices);
@@ -168,10 +168,10 @@ Toolpath::~Toolpath()
 }
 
 // The point and the direction of a closed curve at a given length from its start
-static void curve_point_at(Curve& c, float length, glm::vec2& point, float& angle)
+static void curve_point_at(Curve& c, double length, glm::dvec2& point, double& angle)
 {
 	// (the segments are c[0] to c[size - 2], each one ends at the point of the next one)
-	float pos = 0;
+	double pos = 0;
 	size_t i = 0;
 	while (i + 2 < c.size() && c[i].length + pos < length)
 	{
@@ -179,10 +179,10 @@ static void curve_point_at(Curve& c, float length, glm::vec2& point, float& angl
 		i++;
 	}
 	Segment& s = c[i];
-	glm::vec2 end = c[i + 1].point;
+	glm::dvec2 end = c[i + 1].point;
 	point = s.coordinates_at(length - pos, end);
 	if (s.type == SegmentType::Arc || s.type == SegmentType::Circle)
-		angle = geometry::oriented_angle(point, s.center) + (s.cw ? -glm::half_pi<float>() : glm::half_pi<float>());
+		angle = geometry::oriented_angle(point, s.center) + (s.cw ? -glm::half_pi<double>() : glm::half_pi<double>());
 	else
 		angle = geometry::oriented_angle(end, s.point);
 }
@@ -191,47 +191,47 @@ static void curve_point_at(Curve& c, float length, glm::vec2& point, float& angl
 // the compensation moves it to the contour. At a corner, or near it, the entry would come from the other side of the contour. The
 // start is then moved along the contour, step by step, up to the first position where the start of the entry is inside the curve
 // (on the side of the tool). Returns the length of the start of the contour (`start` if the entry is good, or if nothing fits).
-static float fit_start(Curve& c, float start, float offset, bool inside, StartPointType type, float margin)
+static double fit_start(Curve& c, double start, double offset, bool inside, StartPointType type, double margin)
 {
 	if (offset <= 0 || c.size() < 3 || c[0].type == SegmentType::Circle)
 		return start;
 
-	float total = c.length();
-	std::vector<glm::vec2> polygon = c.coordinates();
+	double total = c.length();
+	std::vector<glm::dvec2> polygon = c.coordinates();
 
-	auto distance_to_contour = [&](glm::vec2 p)
+	auto distance_to_contour = [&](glm::dvec2 p)
 	{
-		float best = (std::numeric_limits<float>::max)();
+		double best = (std::numeric_limits<double>::max)();
 		for (size_t i = 0; i + 1 < polygon.size(); i++)
 		{
-			glm::vec2 d = polygon[i + 1] - polygon[i];
-			float l2 = glm::dot(d, d);
-			float t = l2 < geometry::ERR_FLOAT ? 0.0f : glm::clamp(glm::dot(p - polygon[i], d) / l2, 0.0f, 1.0f);
+			glm::dvec2 d = polygon[i + 1] - polygon[i];
+			double l2 = glm::dot(d, d);
+			double t = l2 < geometry::ERR_FLOAT ? 0.0 : glm::clamp(glm::dot(p - polygon[i], d) / l2, 0.0, 1.0);
 			best = (glm::min)(best, glm::distance(p, polygon[i] + d * t));
 		}
 		return best;
 	};
 
 	// is the entry good when the contour starts at this length?
-	auto fits = [&](float length)
+	auto fits = [&](double length)
 	{
-		glm::vec2 point;
-		float angle;
+		glm::dvec2 point;
+		double angle;
 		curve_point_at(c, std::fmod(length, total), point, angle);
 
 		// the side of the entry, as generate_startpoint chooses it
-		auto source = geometry::position(geometry::oriented_angle(angle + glm::half_pi<float>()), offset, point);
+		auto source = geometry::position(geometry::oriented_angle(angle + glm::half_pi<double>()), offset, point);
 		if (inside != c.inside(source))
-			source = geometry::position(geometry::oriented_angle(angle - glm::half_pi<float>()), offset, point);
+			source = geometry::position(geometry::oriented_angle(angle - glm::half_pi<double>()), offset, point);
 
 		// where the tool starts: the entry point of a line, the start of the quarter of circle behind its center
-		glm::vec2 from = type == StartPointType::arc ? geometry::position(angle, -offset, source) : source;
-		return c.inside(from) == inside && distance_to_contour(from) >= margin * 0.99f;
+		glm::dvec2 from = type == StartPointType::arc ? geometry::position(angle, -offset, source) : source;
+		return c.inside(from) == inside && distance_to_contour(from) >= margin * 0.99;
 	};
 
 	// the first good position, found step by step (the shift is at least the distance of the entry plus the radius of the tool at a corner)
-	float step = (glm::max)(offset / 4.0f, total / 400.0f);
-	for (float shift = 0; shift < total; shift += step)
+	double step = (glm::max)(offset / 4.0, total / 400.0);
+	for (double shift = 0; shift < total; shift += step)
 	{
 		if (fits(start + shift))
 			return std::fmod(start + shift, total);
@@ -260,7 +260,7 @@ void Toolpath::generate_startpoint(std::vector<Curve>& curves)
 			while (_start_point_length < 0)
 				_start_point_length += c.length();
 
-			float pos = 0;
+			double pos = 0;
 			int index = 0;
 			auto segment = c.begin();
 			auto next = c.begin() + 1;
@@ -279,7 +279,7 @@ void Toolpath::generate_startpoint(std::vector<Curve>& curves)
 			// if segment_pos == 0, segment[index] is the new start segment
 			// else, we split segment[index] at segment_pos, push the right part and start computed output
 			// at the end, we push the left part
-			float segment_pos = _start_point_length - pos;
+			double segment_pos = _start_point_length - pos;
 			std::vector<Segment> segments;
 			if (segment_pos > 0)
 				segments = (*segment).split_at(segment_pos, (*next).point);
@@ -315,18 +315,18 @@ void Toolpath::generate_startpoint(std::vector<Curve>& curves)
 			if (_start_point_type != StartPointType::normal)
 			{
 				// direction of the toolpath at its first point, the tangent when the first segment is an arc
-				float angle;
+				double angle;
 				if (output[0].type == SegmentType::Arc || output[0].type == SegmentType::Circle)
-					angle = geometry::oriented_angle(output[0].point, output[0].center) + (output[0].cw ? -glm::half_pi<float>() : glm::half_pi<float>());
+					angle = geometry::oriented_angle(output[0].point, output[0].center) + (output[0].cw ? -glm::half_pi<double>() : glm::half_pi<double>());
 				else
 					angle = geometry::oriented_angle(output[1].point, output[0].point);
-				auto source = geometry::position(geometry::oriented_angle(angle + glm::half_pi<float>()), _start_point_offset, output[0].point);
+				auto source = geometry::position(geometry::oriented_angle(angle + glm::half_pi<double>()), _start_point_offset, output[0].point);
 
 				if (_start_point_inside != (c[0].type == SegmentType::Circle ? glm::distance(source, c[0].center) < c[0].radius : output.inside(source)))
-					source = geometry::position(geometry::oriented_angle(angle - glm::half_pi<float>()), _start_point_offset, output[0].point);
+					source = geometry::position(geometry::oriented_angle(angle - glm::half_pi<double>()), _start_point_offset, output[0].point);
 
 				// the contour starts at this point and ends on it again
-				glm::vec2 contour_start = output[0].point;
+				glm::dvec2 contour_start = output[0].point;
 
 				// direction of the arcs, the same for the entry and the exit (computed before the curve changes)
 				bool clock = false;
@@ -353,7 +353,7 @@ void Toolpath::generate_startpoint(std::vector<Curve>& curves)
 				if (_lead_out)
 				{
 					// the contour ends with its start point twice: one is enough, it becomes the start of the exit move (no move of length zero)
-					if (output.size() > 2 && glm::distance(output[output.size() - 2].point, contour_start) < 0.0001f)
+					if (output.size() > 2 && glm::distance(output[output.size() - 2].point, contour_start) < 0.0001)
 						output.pop_back();
 					if (_start_point_type == StartPointType::line)
 					{
@@ -395,28 +395,28 @@ void Toolpath::fit_start_point()
 
 	Curve c = _original[0];
 	c.cw(_cw);		// the direction of the path
-	_start_point_length = fit_start(c, _start_point_length, _start_point_offset, _start_point_inside, _start_point_type, _radius > 0 ? _radius : _start_point_offset / 2.0f);
+	_start_point_length = fit_start(c, _start_point_length, _start_point_offset, _start_point_inside, _start_point_type, _radius > 0 ? _radius : _start_point_offset / 2.0);
 }
 
-void Toolpath::tabs_init_positions(float total)
+void Toolpath::tabs_init_positions(double total)
 {
 	int count = (int)_tabs_count;
 	if ((int)_tabs_positions.size() == count)
 		return;
 	_tabs_positions.clear();
 	for (int i = 0; i < count; i++)
-		_tabs_positions.push_back((i + 0.5f) * total / count);
+		_tabs_positions.push_back((i + 0.5) * total / count);
 }
 
-Curve Toolpath::generate_tabs(Curve& curve, float offset, bool positions)
+Curve Toolpath::generate_tabs(Curve& curve, double offset, bool positions)
 {
 	int count = (int)_tabs_count;
 	if (!tabs_allowed() || count <= 0 || _tabs_length <= 0 || _tabs_height <= 0 || curve.size() < 2 || !curve.closed())
 		return curve;
 
-	float total = curve.length();
-	float spacing = total / count;
-	float tab = glm::min(_tabs_length, spacing * 0.9f);
+	double total = curve.length();
+	double spacing = total / count;
+	double tab = glm::min(_tabs_length, spacing * 0.9);
 	if (tab <= 0)
 		return curve;
 
@@ -428,16 +428,16 @@ Curve Toolpath::generate_tabs(Curve& curve, float offset, bool positions)
 
 	// ranges along the curve (start, end, index of the tab). Without positions, each tab is centred in its own part of the curve.
 	// A tab which crosses the start or the end of the curve is cut in two ranges.
-	struct Range { float first; float second; int index; };
+	struct Range { double first; double second; int index; };
 	std::vector<Range> ranges;
 	for (int i = 0; i < count; i++)
 	{
-		float center = positions ? _tabs_positions[i] - offset : (i + 0.5f) * spacing;
+		double center = positions ? _tabs_positions[i] - offset : (i + 0.5) * spacing;
 		center = std::fmod(center, total);
 		if (center < 0)
 			center += total;
-		float start = center - tab / 2.0f;
-		float end = center + tab / 2.0f;
+		double start = center - tab / 2.0;
+		double end = center + tab / 2.0;
 		if (start < 0)
 		{
 			ranges.push_back({ start + total, total, i });
@@ -452,7 +452,7 @@ Curve Toolpath::generate_tabs(Curve& curve, float offset, bool positions)
 			ranges.push_back({ start, end, i });
 	}
 	// index of the tab at the position p, -1 if none
-	auto in_tab = [&](float p)
+	auto in_tab = [&](double p)
 	{
 		for (auto& r : ranges)
 			if (p >= r.first && p <= r.second)
@@ -460,21 +460,21 @@ Curve Toolpath::generate_tabs(Curve& curve, float offset, bool positions)
 		return -1;
 	};
 
-	const float eps = 0.0001f;
+	const double eps = 0.0001;
 	Curve result;
-	float pos = 0;
+	double pos = 0;
 	for (size_t i = 0; i + 1 < curve.size(); i++)
 	{
 		Segment current = curve[i];
-		glm::vec2 end = curve[i + 1].point;
-		float length = current.length;
-		float from = pos;
-		float to = pos + length;
+		glm::dvec2 end = curve[i + 1].point;
+		double length = current.length;
+		double from = pos;
+		double to = pos + length;
 
 		while (true)
 		{
 			// next boundary strictly inside the remaining part of the segment
-			float boundary = to + 1;
+			double boundary = to + 1;
 			for (auto& r : ranges)
 			{
 				if (r.first > from + eps && r.first < to - eps) boundary = glm::min(boundary, r.first);
@@ -483,14 +483,14 @@ Curve Toolpath::generate_tabs(Curve& curve, float offset, bool positions)
 
 			if (boundary > to)
 			{
-				current.tab_index = in_tab((from + to) / 2.0f);
+				current.tab_index = in_tab((from + to) / 2.0);
 				current.tab = current.tab_index >= 0;
 				result.push_back(current);
 				break;
 			}
 
 			auto parts = current.split_at(boundary - from, end);
-			parts[0].tab_index = in_tab((from + boundary) / 2.0f);
+			parts[0].tab_index = in_tab((from + boundary) / 2.0);
 			parts[0].tab = parts[0].tab_index >= 0;
 			result.push_back(parts[0]);
 			current = parts[1];
@@ -507,20 +507,20 @@ void Toolpath::tabs_properties(const Curve& curve)
 {
 	int count = (int)_tabs_count;
 	if (property_int(Lang::l("TABS_COUNT"), "##TABS_COUNT", count))
-		modify([&] { tabs_count((float)glm::max(count, 0)); });
+		modify([&] { tabs_count((double)glm::max(count, 0)); });
 
-	float length = _tabs_length;
+	double length = _tabs_length;
 	if (property_float(Lang::l("TABS_LENGTH"), "##TABS_LENGTH", length))
-		modify([&] { tabs_length(glm::max(length, 0.0f)); });
+		modify([&] { tabs_length(glm::max(length, 0.0)); });
 
-	float height = _tabs_height;
+	double height = _tabs_height;
 	if (property_float(Lang::l("TABS_HEIGHT"), "##TABS_HEIGHT", height))
-		modify([&] { tabs_height(glm::max(height, 0.0f)); });
+		modify([&] { tabs_height(glm::max(height, 0.0)); });
 
 	// each tab can be moved on its own: choose it, then slide it along the curve
 	if (count > 0)
 	{
-		float total = _tabs_total > 0 ? _tabs_total : const_cast<Curve&>(curve).length();
+		double total = _tabs_total > 0 ? _tabs_total : const_cast<Curve&>(curve).length();
 		tabs_init_positions(total);
 		_tab_selected = glm::clamp(_tab_selected, 0, (int)_tabs_positions.size() - 1);
 
@@ -532,7 +532,7 @@ void Toolpath::tabs_properties(const Curve& curve)
 		}
 
 		// the undo step of a slider is pushed by the helper
-		float position = _tabs_positions[_tab_selected];
+		double position = _tabs_positions[_tab_selected];
 		if (property_slider(Lang::l("TABS_POSITION"), "##TABS_POSITION", position, 0, total))
 			tab_position(_tab_selected, position);
 	}
@@ -612,8 +612,8 @@ void Toolpath::generate_deco(std::vector<Curve>& curves)
 		{
 			// (the lengths of the segments are not computed for an open path)
 			c.length();
-			float length = 25 / _render->camera()->scale();
-			float pos = 0;
+			double length = 25 / _render->camera()->scale();
+			double pos = 0;
 			int index = 0;
 			auto segment = c.begin();
 			auto next = c.begin() + 1;
@@ -633,11 +633,11 @@ void Toolpath::generate_deco(std::vector<Curve>& curves)
 
 				index++;
 			}
-			glm::vec2 position = geometry::vec2_empty;
-			float angle = 0;
+			glm::dvec2 position = geometry::vec2_empty;
+			double angle = 0;
 
 			auto s1 = (*segment), s2 = (segment == c.end()-1 ? c.front() : (*(segment + 1)));
-			float segment_pos = length - pos;
+			double segment_pos = length - pos;
 			auto segments = s1.split_at(segment_pos, s2.point);
 
 			if (s1.type == SegmentType::Line)
@@ -647,18 +647,18 @@ void Toolpath::generate_deco(std::vector<Curve>& curves)
 			}
 			else if (s1.type == SegmentType::Circle)
 			{
-				position = glm::vec2(s1.center.x - s1.radius, s1.point.y);
-				angle = s1.cw ? glm::half_pi<float>() : -glm::half_pi<float>();
+				position = glm::dvec2(s1.center.x - s1.radius, s1.point.y);
+				angle = s1.cw ? glm::half_pi<double>() : -glm::half_pi<double>();
 			}
 			else// arc
 			{
 				position = geometry::arc_middle(s1.point, s1.center, s2.point, s1.cw);
-				angle = geometry::oriented_angle(position, s1.center) + (s1.cw ? -glm::half_pi<float>() : glm::half_pi<float>());
+				angle = geometry::oriented_angle(position, s1.center) + (s1.cw ? -glm::half_pi<double>() : glm::half_pi<double>());
 			}
 
 			// we compute the arrow
-			auto p1 = geometry::position(angle + glm::quarter_pi<float>()/2, -o, position);
-			auto p2 = geometry::position(angle + -glm::quarter_pi<float>()/2, -o, position);
+			auto p1 = geometry::position(angle + glm::quarter_pi<double>()/2, -o, position);
+			auto p2 = geometry::position(angle + -glm::quarter_pi<double>()/2, -o, position);
 			
 			vertices.push_back(glm::vec3(p1.x, p1.y, 0));
 			vertices.push_back(glm::vec3(position.x, position.y, 0));
@@ -671,18 +671,18 @@ void Toolpath::generate_deco(std::vector<Curve>& curves)
 			if (compensation != ToolRadiusCompensation::None)
 			{
 				// (at least a few pixels, to see the side of the tool even when the radius is small or not set)
-				float shift = (glm::max)(_radius, 12.0f / _render->camera()->scale());
-				float side = angle + (compensation == ToolRadiusCompensation::Left ? glm::half_pi<float>() : -glm::half_pi<float>());
+				double shift = (glm::max)(_radius, 12.0 / _render->camera()->scale());
+				double side = angle + (compensation == ToolRadiusCompensation::Left ? glm::half_pi<double>() : -glm::half_pi<double>());
 				auto shifted = geometry::position(geometry::oriented_angle(side), shift, position);
-				auto q1 = geometry::position(angle + glm::quarter_pi<float>() / 2, -o, shifted);
-				auto q2 = geometry::position(angle + -glm::quarter_pi<float>() / 2, -o, shifted);
+				auto q1 = geometry::position(angle + glm::quarter_pi<double>() / 2, -o, shifted);
+				auto q2 = geometry::position(angle + -glm::quarter_pi<double>() / 2, -o, shifted);
 				vertices.push_back(glm::vec3(q1.x, q1.y, 0));
 				vertices.push_back(glm::vec3(shifted.x, shifted.y, 0));
 				vertices.push_back(glm::vec3(q2.x, q2.y, 0));
 				_deco_indices.push_back((int)vertices.size());
 
 				// the tail of the arrow, from its tip backwards
-				auto tail = geometry::position(angle, -2.5f * o, shifted);
+				auto tail = geometry::position(angle, -2.5 * o, shifted);
 				vertices.push_back(glm::vec3(shifted.x, shifted.y, 0));
 				vertices.push_back(glm::vec3(tail.x, tail.y, 0));
 				_deco_indices.push_back((int)vertices.size());
@@ -691,7 +691,7 @@ void Toolpath::generate_deco(std::vector<Curve>& curves)
 
 		if (config.show_cam_start)
 		{
-			auto o = 3.0f / _render->camera()->scale();
+			auto o = 3.0 / _render->camera()->scale();
 			for (Curve& c : curves)
 			{
 				auto p = c.front().point;

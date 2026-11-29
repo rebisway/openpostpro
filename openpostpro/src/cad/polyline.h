@@ -35,8 +35,8 @@ enum class PolylineMode
 class Polyline : public Shape
 {
 private:
-	std::vector<glm::vec2> _points;					// array of control points
-	std::vector<glm::vec2> _coordinates;			// array of points to display
+	std::vector<glm::dvec2> _points;					// array of control points
+	std::vector<glm::dvec2> _coordinates;			// array of points to display
 	std::vector<Anchor*> _anchors;					// array of anchors
 	Buffer* _buffer = nullptr;						// vertices buffer for drawing
 	PolylineMode _mode = PolylineMode::Polyline;	// type of polyline to display
@@ -46,10 +46,10 @@ private:
 
 public:
 	//properties
-	std::vector<glm::vec2> points() { return _points; }
-	void points(std::vector<glm::vec2> points);
+	std::vector<glm::dvec2> points() { return _points; }
+	void points(std::vector<glm::dvec2> points);
 	// during the creation: the last placed point (the one before the moving point)
-	bool last_placed(glm::vec2& value);
+	bool last_placed(glm::dvec2& value);
 	// during the creation: removes the last placed points which are on the previous one (a point placed twice at the same place)
 	void remove_repeated_last();
 	PolylineMode mode() { return _mode; }
@@ -60,44 +60,44 @@ public:
 	~Polyline() override;
 	Shape* clone() override;
 
-	std::vector<glm::vec2> coordinates();
+	std::vector<glm::dvec2> coordinates();
 
 	void reverse() override;
 
-	glm::vec2 first() override;
-	void first(glm::vec2 value) override;
-	glm::vec2 last() override;
-	void last(glm::vec2 value) override;
+	glm::dvec2 first() override;
+	void first(glm::dvec2 value) override;
+	glm::dvec2 last() override;
+	void last(glm::dvec2 value) override;
 
 	// overrides
 	// Shape type
 	GraphicType type() override { return GraphicType::Polyline; }
 
 	// Matrix transformation
-	void transform(glm::tmat4x4<float> mat) override;
+	void transform(glm::tmat4x4<double> mat) override;
 
 	// mouse construction / modification
-	void move(glm::vec2 point) override;
-	bool point(glm::vec2 point) override;
+	void move(glm::dvec2 point) override;
+	bool point(glm::dvec2 point) override;
 	void done(bool value) override;
 	bool done() override;
 
 	// ref_point is over shape
-	bool is_over(glm::vec2 point) override;
-	float distance(glm::vec2 point) override;
+	bool is_over(glm::dvec2 point) override;
+	double distance(glm::dvec2 point) override;
 
 	// return anchor under ref_point
-	Anchor* anchor(glm::vec2 point) override;
+	Anchor* anchor(glm::dvec2 point) override;
 
 	// return anchor under ref_point
 	virtual std::vector<Anchor*> anchors() override;
 
 	// return magnet points
-	std::vector<glm::vec2> magnets() override;
+	std::vector<glm::dvec2> magnets() override;
 
 	// construction
-	Shape* symmetry(glm::vec2 p1, glm::vec2 p2) override;
-	Shape* symmetry(glm::vec2 center) override;
+	Shape* symmetry(glm::dvec2 p1, glm::dvec2 p2) override;
+	Shape* symmetry(glm::dvec2 center) override;
 
 	// display
 	void compute() override;
@@ -108,7 +108,7 @@ public:
 
 	// IO
 	std::string write() override;
-	void read(std::string value, float version = 0) override;
+	void read(std::string value, double version = 0) override;
 };
 
 #endif

@@ -24,7 +24,7 @@ int main(int argc, char** argv)
 		std::puts("usage: test_offset_spline <file.opp> [radius]");
 		return 2;
 	}
-	float radius = argc > 2 ? (float)std::atof(argv[2]) : 0.5f;
+	double radius = argc > 2 ? (double)std::atof(argv[2]) : 0.5;
 	TestRenderer renderer;
 	Camera camera;
 	renderer.camera(&camera);
@@ -43,11 +43,11 @@ int main(int argc, char** argv)
 		if (!shapes || text.rfind("107;", 0) != 0)
 			continue;
 		Spline* s = new Spline(&renderer);
-		s->read(text, 0.1f);
+		s->read(text, 0.1);
 		Curve c = s->curve();
 		if (std::getenv("NEAR_X"))
 		{
-			glm::vec2 q((float)std::atof(std::getenv("NEAR_X")), (float)std::atof(std::getenv("NEAR_Y")));
+			glm::dvec2 q((double)std::atof(std::getenv("NEAR_X")), (double)std::atof(std::getenv("NEAR_Y")));
 			for (size_t i = 0; i < c.size(); i++)
 			{
 				Segment& g = c[i];
@@ -59,7 +59,7 @@ int main(int argc, char** argv)
 		{
 			c.length();
 			int under[5] = {0,0,0,0,0};
-			float lim[5] = {0.01f, 0.05f, 0.1f, 0.5f, 1.0f};
+			double lim[5] = {0.01, 0.05, 0.1, 0.5, 1.0};
 			for (size_t i = 0; i < c.size(); i++)
 				for (int k = 0; k < 5; k++)
 					if (c[i].length >= 0 && c[i].length < lim[k]) under[k]++;
@@ -71,29 +71,29 @@ int main(int argc, char** argv)
 				{
 					// the curve itself, without the toolpath
 					Curve w = c;
-					if (std::getenv("SIMPLIFY")) w.simplify((float)std::atof(std::getenv("SIMPLIFY")) * radius);
+					if (std::getenv("SIMPLIFY")) w.simplify((double)std::atof(std::getenv("SIMPLIFY")) * radius);
 					w.cw(cw != 0);
 					auto t0 = std::chrono::steady_clock::now();
 					auto direct = w.offset(interior ? -radius : radius, 0, true);
 					std::printf("  offset time %.3f s\n", std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
 					std::printf("  direct cw %d interior %d: %zu curves\n", cw, interior, direct.size());
 					// the distance of every vertex of the result to the original (dense points of the original)
-					std::vector<glm::vec2> dense = c.coordinates();
+					std::vector<glm::dvec2> dense = c.coordinates();
 					for (Curve& d : direct)
 					{
 						if (!std::getenv("DENSE_CHECK"))
 							continue;
-						float worst = 1e9f;
+						double worst = 1e9;
 						int where = -1;
 						auto pts = d.coordinates();
 						for (size_t i = 0; i < pts.size(); i++)
 						{
-							float nearest = 1e9f;
+							double nearest = 1e9;
 							for (size_t k = 0; k + 1 < dense.size(); k++)
 							{
-								glm::vec2 e = dense[k + 1] - dense[k];
-								float l2 = glm::dot(e, e);
-								float t = l2 < 1e-12f ? 0.0f : glm::clamp(glm::dot(pts[i] - dense[k], e) / l2, 0.0f, 1.0f);
+								glm::dvec2 e = dense[k + 1] - dense[k];
+								double l2 = glm::dot(e, e);
+								double t = l2 < 1e-12 ? 0.0 : glm::clamp(glm::dot(pts[i] - dense[k], e) / l2, 0.0, 1.0);
 								nearest = (glm::min)(nearest, glm::distance(pts[i], dense[k] + e * t));
 							}
 							if (nearest < worst) { worst = nearest; where = (int)i; }
@@ -101,23 +101,23 @@ int main(int argc, char** argv)
 						{
 							// the dense points of the result closer to the original than the radius: the places where the offset is wrong
 							auto pts2 = d.coordinates();
-							int run_start = -1; float run_min = 1e9f; glm::vec2 run_at;
+							int run_start = -1; double run_min = 1e9; glm::dvec2 run_at;
 							auto flush = [&](size_t end) {
 								if (run_start >= 0)
 									std::printf("    close run points %d..%zu: min %g at %g,%g\n", run_start, end, run_min, run_at.x, run_at.y);
-								run_start = -1; run_min = 1e9f;
+								run_start = -1; run_min = 1e9;
 							};
 							for (size_t i = 0; i < pts2.size(); i++)
 							{
-								float nearest = 1e9f;
+								double nearest = 1e9;
 								for (size_t k = 0; k + 1 < dense.size(); k++)
 								{
-									glm::vec2 e = dense[k + 1] - dense[k];
-									float l2 = glm::dot(e, e);
-									float t = l2 < 1e-12f ? 0.0f : glm::clamp(glm::dot(pts2[i] - dense[k], e) / l2, 0.0f, 1.0f);
+									glm::dvec2 e = dense[k + 1] - dense[k];
+									double l2 = glm::dot(e, e);
+									double t = l2 < 1e-12 ? 0.0 : glm::clamp(glm::dot(pts2[i] - dense[k], e) / l2, 0.0, 1.0);
 									nearest = (glm::min)(nearest, glm::distance(pts2[i], dense[k] + e * t));
 								}
-								if (nearest < radius * 0.95f)
+								if (nearest < radius * 0.95)
 								{
 									if (run_start < 0) run_start = (int)i;
 									if (nearest < run_min) { run_min = nearest; run_at = pts2[i]; }
@@ -129,12 +129,12 @@ int main(int argc, char** argv)
 						}
 						if (std::getenv("NEAR_X") && interior)
 						{
-							glm::vec2 q((float)std::atof(std::getenv("NEAR_X")), (float)std::atof(std::getenv("NEAR_Y")));
+							glm::dvec2 q((double)std::atof(std::getenv("NEAR_X")), (double)std::atof(std::getenv("NEAR_Y")));
 							for (size_t i = 0; i < d.size(); i++)
 								if (glm::distance(d[i].point, q) < 6)
 									std::printf("    res %zu %s p(%.4f,%.4f) c(%.4f,%.4f) r %g cw %d\n", i, d[i].type == SegmentType::Line ? "line" : "arc ", d[i].point.x, d[i].point.y, d[i].center.x, d[i].center.y, d[i].radius, (int)d[i].cw);
 						}
-						std::printf("    piece %zu segments %zu points: closest vertex to the original %g (at %g,%g), radius %g\n", d.size(), pts.size(), worst, where >= 0 ? pts[where].x : 0.f, where >= 0 ? pts[where].y : 0.f, radius);
+						std::printf("    piece %zu segments %zu points: closest vertex to the original %g (at %g,%g), radius %g\n", d.size(), pts.size(), worst, where >= 0 ? pts[where].x : 0., where >= 0 ? pts[where].y : 0., radius);
 					}
 				}
 				Offset* o = new Offset(&renderer);
@@ -145,7 +145,7 @@ int main(int argc, char** argv)
 				o->compute(); o->update();
 				auto got = o->coordinates();
 				int opened = 0;
-				float total = 0;
+				double total = 0;
 				for (Curve& r : got)
 				{
 					total += r.length();

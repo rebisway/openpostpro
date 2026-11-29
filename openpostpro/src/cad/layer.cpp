@@ -161,7 +161,7 @@ void Layer::draw()
 		return;
 
 	// get clip rectangle
-	auto top_left = _render->camera()->getPosition(0.0f, 0.0f);
+	auto top_left = _render->camera()->getPosition(0.0, 0.0);
 	auto bottom_right = _render->camera()->getPosition((float)_render->width(), (float)_render->height());
 
 	// start drawing
@@ -232,7 +232,7 @@ void Layer::draw_anchors()
 		return;
 	
 	// get clip rectangle
-	auto top_left = _render->camera()->getPosition(0.0f, 0.0f);
+	auto top_left = _render->camera()->getPosition(0.0, 0.0);
 	auto bottom_right = _render->camera()->getPosition((float)_render->width(), (float)_render->height());
 
 	for (Shape* shape : _shapes)
@@ -258,7 +258,7 @@ std::string Layer::write()
 	return result;
 }
 
-void Layer::read(std::string value, float version)
+void Layer::read(std::string value, double version)
 {
 	auto data = stringex::split(value, ';');
 	// 5 fields in the files written before the lock existed

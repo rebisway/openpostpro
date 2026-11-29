@@ -35,7 +35,7 @@
 #include <text.h>
 
 // helpers building the python description of a shape: a dictionary with the id, the type and the parameters
-static PyObject* py_vec(glm::vec2 v)
+static PyObject* py_vec(glm::dvec2 v)
 {
 	return Py_BuildValue("(dd)", (double)v.x, (double)v.y);
 }
@@ -171,7 +171,7 @@ static PyObject* shape_to_dict(Shape* shape)
 	return d;
 }
 
-void CadScript::set_context(glm::vec2 mouse_pos, Document* doc)
+void CadScript::set_context(glm::dvec2 mouse_pos, Document* doc)
 {
 	try
 	{
@@ -334,7 +334,7 @@ void CadScript::finalize()
 	Script::finalize();
 }
 
-std::string CadScript::run(glm::vec2 mouse_pos, Document* doc)
+std::string CadScript::run(glm::dvec2 mouse_pos, Document* doc)
 {
 	initialize();
 
@@ -356,7 +356,7 @@ std::string CadScript::run(glm::vec2 mouse_pos, Document* doc)
 	return result;
 }
 
-bool CadScript::begin_dialog(glm::vec2 mouse_pos, Document* doc)
+bool CadScript::begin_dialog(glm::dvec2 mouse_pos, Document* doc)
 {
 	_mouse = mouse_pos;
 

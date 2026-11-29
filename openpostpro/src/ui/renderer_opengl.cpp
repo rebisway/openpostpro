@@ -857,6 +857,6 @@ void GlTexture::load(std::string path)
 
 		stbi_image_free(data);
 
-		id((void*)texture);
+		id((void*)(uintptr_t)texture);
 	}
 }

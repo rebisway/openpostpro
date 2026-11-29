@@ -15,6 +15,7 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#include <imgui_real.h>
 #include "tools_window.h"
 #include <imgui.h>
 #include <lang.h>
@@ -148,7 +149,7 @@ void ToolsWindow::draw()
 			ImGui::TextUnformatted(Lang::l("TOOL_SHANK_DIAMETER"));
 			if (ImGui::InputFloat("##T_SHANK", &tool->shank_diameter, 0, 0, "%.3f"))
 			{
-				tool->shank_diameter = (std::max)(0.0f, tool->shank_diameter);
+				tool->shank_diameter = (std::max)(0.0, tool->shank_diameter);
 				changed = true;
 			}
 			const char* tips[]{ Lang::l("SIM_SHAPE_FLAT"), Lang::l("SIM_SHAPE_BALL"), Lang::l("SIM_SHAPE_TORUS"), Lang::l("SIM_SHAPE_CONE") };
@@ -164,7 +165,7 @@ void ToolsWindow::draw()
 				ImGui::TextUnformatted(Lang::l("SIM_CORNER_RADIUS"));
 				if (ImGui::InputFloat("##T_CORNER", &tool->corner_radius, 0, 0, "%.3f"))
 				{
-					tool->corner_radius = std::clamp(tool->corner_radius, 0.0f, (std::max)(0.0f, tool->diameter / 2));
+					tool->corner_radius = std::clamp(tool->corner_radius, 0.0, (std::max)(0.0, tool->diameter / 2));
 					changed = true;
 				}
 			}
@@ -173,11 +174,11 @@ void ToolsWindow::draw()
 				ImGui::TextUnformatted(Lang::l("SIM_ANGLE"));
 				if (ImGui::InputFloat("##T_ANGLE", &tool->angle, 0, 0, "%.1f"))
 				{
-					tool->angle = std::clamp(tool->angle, 1.0f, 179.0f);
+					tool->angle = std::clamp(tool->angle, 1.0, 179.0);
 					changed = true;
 				}
 				// the height of the point or the angle: each one gives the other with the diameters
-				float length = tool->tip_length();
+				double length = tool->tip_length();
 				ImGui::TextUnformatted(Lang::l("TOOL_TIP_LENGTH"));
 				ImGui::InputFloat("##T_TIP_LENGTH", &length, 0, 0, "%.3f");
 				if (ImGui::IsItemDeactivatedAfterEdit())
@@ -188,7 +189,7 @@ void ToolsWindow::draw()
 				ImGui::TextUnformatted(Lang::l("TOOL_TIP_DIAMETER"));
 				if (ImGui::InputFloat("##T_TIP_DIAMETER", &tool->tip_diameter, 0, 0, "%.3f"))
 				{
-					tool->tip_diameter = std::clamp(tool->tip_diameter, 0.0f, (std::max)(0.0f, tool->diameter));
+					tool->tip_diameter = std::clamp(tool->tip_diameter, 0.0, (std::max)(0.0, tool->diameter));
 					changed = true;
 				}
 			}

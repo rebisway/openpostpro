@@ -41,8 +41,8 @@ public:
 	// the strokes of a character (open polylines) and where the next character starts, in the units of the font
 	struct Character
 	{
-		std::vector<std::vector<glm::vec2>> strokes;
-		glm::vec2 advance = glm::vec2(0);
+		std::vector<std::vector<glm::dvec2>> strokes;
+		glm::dvec2 advance = glm::dvec2(0);
 	};
 
 	static bool is_shape_file(const std::string& path)
@@ -104,7 +104,7 @@ public:
 		if (has(code))
 			run(code, state, result, 0);
 		finish(state, result);
-		result.advance = glm::vec2(state.position);
+		result.advance = glm::dvec2(state.position);
 		return result;
 	}
 
@@ -119,7 +119,7 @@ private:
 		double scale = 1.0;
 		bool down = true;
 		std::vector<glm::dvec2> stack;
-		std::vector<glm::vec2> stroke;
+		std::vector<glm::dvec2> stroke;
 	};
 
 	// ------------------------------------------------------------------------------------------------ the files
@@ -263,12 +263,12 @@ private:
 	{
 		if (state.down)
 		{
-			if (state.stroke.empty() || glm::distance(state.stroke.back(), glm::vec2(state.position)) > 0.0001f)
+			if (state.stroke.empty() || glm::distance(state.stroke.back(), glm::dvec2(state.position)) > 0.0001f)
 			{
 				finish(state, result);
-				state.stroke.push_back(glm::vec2(state.position));
+				state.stroke.push_back(glm::dvec2(state.position));
 			}
-			state.stroke.push_back(glm::vec2(to));
+			state.stroke.push_back(glm::dvec2(to));
 		}
 		state.position = to;
 	}

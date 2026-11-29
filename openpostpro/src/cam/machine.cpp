@@ -21,22 +21,22 @@
 #include <file.h>
 #include <environment.h>
 
-void Machine::area(glm::vec2& low, glm::vec2& high) const
+void Machine::area(glm::dvec2& low, glm::dvec2& high) const
 {
 	switch (origin)
 	{
-	case MachineOrigin::BottomLeft:		low = glm::vec2(0, 0);				break;
-	case MachineOrigin::BottomRight:	low = glm::vec2(-width, 0);			break;
-	case MachineOrigin::TopLeft:		low = glm::vec2(0, -depth);			break;
-	case MachineOrigin::TopRight:		low = glm::vec2(-width, -depth);	break;
-	case MachineOrigin::Center:			low = glm::vec2(-width / 2, -depth / 2); break;
+	case MachineOrigin::BottomLeft:		low = glm::dvec2(0, 0);				break;
+	case MachineOrigin::BottomRight:	low = glm::dvec2(-width, 0);			break;
+	case MachineOrigin::TopLeft:		low = glm::dvec2(0, -depth);			break;
+	case MachineOrigin::TopRight:		low = glm::dvec2(-width, -depth);	break;
+	case MachineOrigin::Center:			low = glm::dvec2(-width / 2, -depth / 2); break;
 	}
-	high = low + glm::vec2(width, depth);
+	high = low + glm::dvec2(width, depth);
 }
 
-bool Machine::contains(glm::vec2 point, float tolerance) const
+bool Machine::contains(glm::dvec2 point, double tolerance) const
 {
-	glm::vec2 low, high;
+	glm::dvec2 low, high;
 	area(low, high);
 	return point.x >= low.x - tolerance && point.x <= high.x + tolerance && point.y >= low.y - tolerance && point.y <= high.y + tolerance;
 }
@@ -83,7 +83,7 @@ Machine Machine::read(const std::string& text)
 	Machine m;
 	auto d = stringex::split(const_cast<std::string&>(text), ';');
 	// a missing or damaged field keeps its default value
-	auto number = [&](size_t i, float& value) { if (i < d.size()) { try { value = std::stof(d[i]); } catch (const std::exception&) {} } };
+	auto number = [&](size_t i, double& value) { if (i < d.size()) { try { value = std::stod(d[i]); } catch (const std::exception&) {} } };
 	if (0 < d.size()) m.name = stringex::replace(d[0], "U003B", ";");
 	number(1, m.width);
 	number(2, m.depth);
@@ -111,8 +111,8 @@ Machine Machine::read(const std::string& text)
 	if (13 < d.size() && !d[13].empty()) m.serial.settings.parity = d[13][0];
 	integer(14, m.serial.settings.stop);
 	if (15 < d.size() && !d[15].empty()) m.serial.settings.flow = d[15];
-	m.width = (std::max)(m.width, 1.0f);
-	m.depth = (std::max)(m.depth, 1.0f);
+	m.width = (std::max)(m.width, 1.0);
+	m.depth = (std::max)(m.depth, 1.0);
 	return m;
 }
 

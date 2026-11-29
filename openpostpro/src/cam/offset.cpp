@@ -67,7 +67,7 @@ void Offset::properties()
 	if (_original.size() == 1 && _original[0].closed())
 	{
 		// the undo step of a slider is pushed by the helper
-		float length = start_point_length();
+		double length = start_point_length();
 		if (property_slider(Lang::l("TOOLPATH_START_LENGTH"), "##TOOLPATH_START_LENGTH", length, 0, _original[0].length()))
 			start_point_length(length);
 
@@ -119,7 +119,7 @@ std::string Offset::write()
 	return result;
 }
 
-void Offset::read(std::string value, float version)
+void Offset::read(std::string value, double version)
 {
 	_original.clear();
 	auto data = stringex::split(value, ';');
