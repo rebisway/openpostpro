@@ -533,6 +533,21 @@ std::vector<Curve> Pocket::offset(std::vector<Curve>& curves)
 				smaller_level = glm::min(smaller_level, c.level());
 				if (o.size() > 0)
 					greater_level = glm::min(greater_level, c.level());
+				// a hole whose parts grow into each other closes around a piece of material : the offset also gives its outline,
+				// turned like the material. It is a region of its own, as the one which several holes enclose
+				if (c.cw() != cw)
+				{
+					for (auto it = o.begin(); it != o.end();)
+					{
+						if (it->cw() == cw)
+						{
+							gaps.push_back(*it);
+							it = o.erase(it);
+						}
+						else
+							++it;
+					}
+				}
 				temp.insert(temp.begin(), o.begin(), o.end());
 			}
 
