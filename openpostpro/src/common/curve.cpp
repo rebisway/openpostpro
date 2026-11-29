@@ -1084,17 +1084,58 @@ std::vector<Curve> Curve::offset_here(float o, float max, bool cut, bool close_p
 					if (close_pieces)
 					{
 						// the two ends of a piece which comes from one side of a neck to the other are at most the width of the neck apart
-						std::vector<Curve> closed_parts;
+						std::vector<Curve> closed_parts, open_parts;
 						for (Curve& piece : parts)
 						{
-							if (!piece.closed())
+							if (piece.closed())
+								closed_parts.push_back(piece);
+							else if (geometry::distance(piece.front().point, piece.back().point) <= 2.2f * glm::abs(o))
 							{
-								if (geometry::distance(piece.front().point, piece.back().point) > 2.2f * glm::abs(o))
-									continue;
 								piece.close();
 								piece.reset_bounds();
+								closed_parts.push_back(piece);
 							}
-							closed_parts.push_back(piece);
+							else
+								open_parts.push_back(piece);
+						}
+						// A long contour cut at several places gives pieces whose ends are far apart, each one going on where
+						// another one starts: they are joined end to start (the nearest one) until the loop is back at its start
+						std::vector<bool> used(open_parts.size(), false);
+						for (size_t first = 0; first < open_parts.size(); first++)
+						{
+							if (used[first])
+								continue;
+							used[first] = true;
+							Curve loop = open_parts[first];
+							bool back = false;
+							while (!back)
+							{
+								const glm::vec2 end = loop.back().point;
+								float nearest = 2.2f * glm::abs(o);
+								size_t next = open_parts.size();
+								for (size_t k = 0; k < open_parts.size(); k++)
+									if (!used[k] && geometry::distance(end, open_parts[k].front().point) <= nearest)
+									{
+										nearest = geometry::distance(end, open_parts[k].front().point);
+										next = k;
+									}
+								if (geometry::distance(end, loop.front().point) <= (next < open_parts.size() ? nearest : 2.2f * glm::abs(o)))
+									back = true;
+								else if (next < open_parts.size())
+								{
+									used[next] = true;
+									for (Segment& segment : open_parts[next])
+										loop.add(segment.type, segment.point, segment.center, segment.radius, segment.cw);
+								}
+								else
+									break;
+							}
+							if (back)
+							{
+								loop.close();
+								loop.reset_bounds();
+								closed_parts.push_back(loop);
+							}
 						}
 						parts = closed_parts;
 					}
