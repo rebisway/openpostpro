@@ -316,6 +316,19 @@ public:
 	// gives two closed curves, and the pocket goes on in both); the others are dropped
 	std::vector<Curve> offset(float o, float max=0, bool cut=false, bool close_pieces=false);
 
+	// The tolerances of the offsets and of the booleans are fixed numbers, made for distances of a few units and more. Smaller
+	// ones (small offsets, drawings in inches) are computed on a larger copy: the factor to apply to a distance `size` so that
+	// it reaches `reference`, 1 if it is already large enough. `extent` (the largest coordinate from the origin of the copy)
+	// limits it, to keep the precision of the numbers.
+	static float working_scale(float size, float reference, float extent);
+	// the copy: (point - origin) * factor, and the way back
+	void normalize(glm::vec2 origin, float factor);
+	void restore(glm::vec2 origin, float factor);
+	// an offset of this distance or more is computed as it is
+	static constexpr float offset_reference = 5.0f;
+	// a boolean of two curves which are at least this large is computed as it is
+	static constexpr float boolean_reference = 20.0f;
+
 	// removes the vertices of the runs of lines which are within `tolerance` of the line joining the two ends of what is kept (Douglas-Peucker).
 	// The arcs, the first and the last vertices stay as they are. Returns the number of vertices removed
 	int simplify(float tolerance);
@@ -407,6 +420,9 @@ private:
 	/// <returns></returns>
 	bool robust_boolean(Curve& other, bool same_direction, bool outside, std::vector<Curve>& result);
 	std::vector<Curve> weiler(Curve& b, bool same_direction, bool outside);
+	std::vector<Curve> offset_here(float o, float max, bool cut, bool close_pieces);
+	// the boolean of two curves, on a larger copy of small ones
+	std::vector<Curve> boolean(Curve& b, bool same_direction, bool outside);
 };
 
 

@@ -248,6 +248,25 @@ int main()
 		CHECK(slot.coordinates().size() == all && all > 0, "narrow slot");
 	}
 
+	std::puts("the same pocket in millimetres and in inches");
+	for (PocketMode mode : { PocketMode::Offset, PocketMode::Zigzag, PocketMode::Spiral })
+	{
+		auto total = [](std::vector<Curve>& curves) { float length = 0; for (Curve& c : curves) length += c.length(); return length; };
+		const float inch = 1 / 25.4f;
+		std::vector<Curve> mm = { rect(0, 0, 60, 40), circle(20, 20, 6) };
+		std::vector<Curve> in = mm;
+		for (Curve& c : in)
+			c.scale(inch);
+		for (float radius : { 3.0f, 0.4f, 0.2f })
+		{
+			Result a = run(mm, mode, radius), b = run(in, mode, radius * inch);
+			const float la = total(a.curves), lb = total(b.curves) / inch;
+			if (std::fabs(la - lb) > 0.01f * la)
+				std::printf("  mode %d radius %g: %zu curves %g long, in inches %zu curves %g long\n", (int)mode, radius, a.curves.size(), la, b.curves.size(), lb);
+			CHECK(la > 0 && std::fabs(la - lb) <= 0.01f * la, "the same length");
+		}
+	}
+
 	std::printf("%d checks, %d failed\n", g_run, g_fail);
 	return g_fail ? 1 : 0;
 }

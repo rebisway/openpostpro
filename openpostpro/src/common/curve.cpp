@@ -956,7 +956,59 @@ int Curve::remove_reversed_arcs(float tolerance)
 	return removed;
 }
 
+float Curve::working_scale(float size, float reference, float extent)
+{
+	if (size <= 0 || size >= reference)
+		return 1.0f;
+	float factor = reference / size;
+	if (extent > 0)
+		factor = (std::min)(factor, (std::max)(1.0f, 20000.0f / extent));
+	return factor;
+}
+
+void Curve::normalize(glm::vec2 origin, float factor)
+{
+	for (Segment& s : *this)
+	{
+		s.point = (s.point - origin) * factor;
+		s.center = (s.center - origin) * factor;
+		s.radius *= factor;
+	}
+	reset_bounds();
+	_area = -1.0f;
+}
+
+void Curve::restore(glm::vec2 origin, float factor)
+{
+	for (Segment& s : *this)
+	{
+		s.point = s.point / factor + origin;
+		s.center = s.center / factor + origin;
+		s.radius /= factor;
+	}
+	reset_bounds();
+	_area = -1.0f;
+}
+
 std::vector<Curve> Curve::offset(float o, float max, bool cut, bool close_pieces)
+{
+	if (size() == 0)
+		return offset_here(o, max, cut, close_pieces);
+	geometry::rectangle& box = bounds();
+	const glm::vec2 origin = (box.top_left + box.bottom_right) * 0.5f;
+	const float factor = working_scale(glm::abs(o), offset_reference, (std::max)(box.width(), box.height()) * 0.5f);
+	if (factor <= 1.0f)
+		return offset_here(o, max, cut, close_pieces);
+
+	Curve work = *this;
+	work.normalize(origin, factor);
+	std::vector<Curve> result = work.offset_here(o * factor, max * factor, cut, close_pieces);
+	for (Curve& piece : result)
+		piece.restore(origin, factor);
+	return result;
+}
+
+std::vector<Curve> Curve::offset_here(float o, float max, bool cut, bool close_pieces)
 {
 	bool outside = o > 0;
 	std::vector<Curve> result;
@@ -2595,33 +2647,52 @@ std::vector<Curve> Curve::split_at_intersections(int orientation)
 	return result;
 }
 
+std::vector<Curve> Curve::boolean(Curve& b, bool same_direction, bool outside)
+{
+	auto compute = [same_direction, outside](Curve& first, Curve& second)
+	{
+		std::vector<Curve> result = first.weiler(second, same_direction, outside);
+		for (Curve& c : result)
+			connect_reversed_arcs(c);
+		result.erase(std::remove_if(result.begin(), result.end(), [](Curve& c) { return c.size() == 0; }), result.end());
+		return result;
+	};
+	if (size() == 0 || b.size() == 0)
+		return compute(*this, b);
+	geometry::rectangle& one = bounds();
+	geometry::rectangle& two = b.bounds();
+	const glm::vec2 low = glm::min(glm::min(one.top_left, one.bottom_right), glm::min(two.top_left, two.bottom_right));
+	const glm::vec2 high = glm::max(glm::max(one.top_left, one.bottom_right), glm::max(two.top_left, two.bottom_right));
+	const glm::vec2 origin = (low + high) * 0.5f;
+	const float extent = (std::max)(high.x - low.x, high.y - low.y);
+	const float factor = working_scale(extent, boolean_reference, extent * 0.5f);
+	if (factor <= 1.0f)
+		return compute(*this, b);
+
+	Curve first = *this, second = b;
+	first.normalize(origin, factor);
+	second.normalize(origin, factor);
+	std::vector<Curve> result = compute(first, second);
+	for (Curve& c : result)
+		c.restore(origin, factor);
+	return result;
+}
+
 std::vector<Curve> Curve::boolean_union(Curve& b)
 {
 	// union means both curve have same direction
-	std::vector<Curve> result = weiler(b, true, true);
-	for (Curve& c : result)
-		connect_reversed_arcs(c);
-	result.erase(std::remove_if(result.begin(), result.end(), [](Curve& c) { return c.size() == 0; }), result.end());
-	return result;
+	return boolean(b, true, true);
 }
 
 std::vector<Curve> Curve::boolean_substract(Curve& b)
 {
 	// substration means curves direction are opposit
-	std::vector<Curve> result = weiler(b, false, true);
-	for (Curve& c : result)
-		connect_reversed_arcs(c);
-	result.erase(std::remove_if(result.begin(), result.end(), [](Curve& c) { return c.size() == 0; }), result.end());
-	return result;
+	return boolean(b, false, true);
 }
 
 std::vector<Curve> Curve::boolean_intersect(Curve& b)
 {
-	std::vector<Curve> result = weiler(b, true, false);
-	for (Curve& c : result)
-		connect_reversed_arcs(c);
-	result.erase(std::remove_if(result.begin(), result.end(), [](Curve& c) { return c.size() == 0; }), result.end());
-	return result;
+	return boolean(b, true, false);
 }
 
 bool Curve::too_small(float o)

@@ -1054,6 +1054,37 @@ void Pocket::calculate()
 		for (TreeCurve* top : _tree->children)
 			collect_regions(top, regions);
 		std::vector<Part> parts(regions.size());
+
+		// A small tool (or a drawing in inches) is computed on a larger copy of the shapes, where the fixed tolerances of the
+		// geometry are small compared with the radius: the lengths of the pocket follow, and are given back afterwards
+		glm::vec2 low((std::numeric_limits<float>::max)()), high(-(std::numeric_limits<float>::max)());
+		for (std::vector<Curve>& region : regions)
+			for (Curve& c : region)
+			{
+				geometry::rectangle& box = c.bounds();
+				low = glm::min(low, glm::min(box.top_left, box.bottom_right));
+				high = glm::max(high, glm::max(box.top_left, box.bottom_right));
+			}
+		const bool any = low.x <= high.x;
+		const glm::vec2 origin = any ? (low + high) * 0.5f : glm::vec2(0);
+		const float factor = any ? Curve::working_scale(radius(), Curve::offset_reference, (std::max)(high.x - low.x, high.y - low.y) * 0.5f) : 1.0f;
+		struct Lengths
+		{
+			Pocket* pocket;
+			float radius, finishing, stepover, rest;
+			~Lengths() { pocket->_radius = radius; pocket->_finishing = finishing; pocket->_stepover = stepover; pocket->_rest = rest; }
+		} lengths{ this, _radius, _finishing, _stepover, _rest };
+		if (factor > 1.0f)
+		{
+			_radius *= factor;
+			_finishing *= factor;
+			_stepover *= factor;
+			_rest *= factor;
+			for (std::vector<Curve>& region : regions)
+				for (Curve& c : region)
+					c.normalize(origin, factor);
+		}
+
 		parallel_for(parts.size(), [&](size_t index)
 		{
 			std::vector<Curve>& computed = parts[index].computed;
@@ -1137,6 +1168,14 @@ void Pocket::calculate()
 		{
 			_computed.insert(_computed.end(), part.computed.begin(), part.computed.end());
 			last.insert(last.end(), part.last.begin(), part.last.end());
+		}
+
+		if (factor > 1.0f)
+		{
+			for (Curve& c : _computed)
+				c.restore(origin, factor);
+			for (Curve& c : last)
+				c.restore(origin, factor);
 		}
 
 		// the finishing pass stays at the very end, whatever the order of the other curves
