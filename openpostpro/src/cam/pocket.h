@@ -38,6 +38,7 @@ private:
 	float _finishing = 0.0f;
 	float _stepover = 0.0f;
 	float _angle = 0.0f;
+	float _rest = 0.0f;	// diameter of the tool which has already cleared the pocket (0: none)
 	bool _contours = true;
 	bool _outward = false;
 	// number of curves of the toolpath which are the finishing pass (the last ones)
@@ -62,6 +63,10 @@ public:
 	// angle of the scan lines of the zigzag, in degrees
 	float angle() { return _angle; }
 	void angle(float value);
+
+	// rest machining: only what a tool of this diameter has left is machined (0, or not larger than the tool: the whole pocket)
+	float rest() const { return _rest; }
+	void rest(float value);
 
 	// if false, the zigzag is machined without the contour of the roughing area
 	bool contours() { return _contours; }

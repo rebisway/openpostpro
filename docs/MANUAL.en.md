@@ -346,6 +346,8 @@ Clears the inside of a closed shape, **islands** respected (the central disc of 
 
 *Finishing* adds a last finishing pass along the contour, machined last. A pocket uses the settings of the operation (radius, depth, pass depth): a 3 mm deep pocket with a 1.5 mm pass depth is made in two passes. The icon is greyed out when the operation uses a torch.
 
+**Rest machining**: in a second pocket made with a smaller mill, *Rest after Ø* is the diameter of the mill of the first pocket. Only what the large mill could not reach is then machined (the corners, the narrow passages). The second pocket is made on the same shapes, in an operation which uses the small mill. With 0 the whole pocket is cleared.
+
 ### Drilling
 
 ![Properties of a drilling](img/ui-drilling.en.png)

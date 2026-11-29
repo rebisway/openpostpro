@@ -285,6 +285,7 @@ CAM_FOLLOW_CLOCKWISE=Sentido horario
 CAM_FOLLOW_COUNTERCW=Sentido antihorario
 TOOLPATH_START_LENGTH=Posición de inicio
 FINISHING=Acabado
+POCKET_REST=Resto tras Ø
 STEPOVER=Paso
 CONTOURS=Contornos
 LANGUAGE=Idioma

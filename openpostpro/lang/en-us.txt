@@ -285,6 +285,7 @@ CAM_FOLLOW_CLOCKWISE=Clockwise
 CAM_FOLLOW_COUNTERCW=Counter-clockwise
 TOOLPATH_START_LENGTH=Start position
 FINISHING=Finishing
+POCKET_REST=Rest after Ø
 STEPOVER=Stepover
 CONTOURS=Contours
 LANGUAGE=Language

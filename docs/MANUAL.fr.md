@@ -346,6 +346,8 @@ Vide l'intérieur d'une forme fermée, **îlots** respectés (le disque central 
 
 *Finition* ajoute une dernière passe de finition le long du contour, usinée en dernier. Un usinage de poche utilise les réglages de l'opération (rayon, profondeur, hauteur de passe) : une poche de 3 mm de profondeur avec 1,5 mm de hauteur de passe est faite en deux passes. L'icône est grisée quand l'opération utilise une torche.
 
+**Reprise de matière** : dans une seconde poche faite avec une fraise plus petite, *Reprise après Ø* indique le diamètre de la fraise de la première poche. Seul ce que la grosse fraise n'a pas pu atteindre est alors usiné (les angles, les passages étroits). La seconde poche porte sur les mêmes formes, dans une opération qui utilise la petite fraise. La valeur 0 vide toute la poche.
+
 ### Perçage
 
 ![Propriétés d'un perçage](img/ui-drilling.fr.png)

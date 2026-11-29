@@ -285,6 +285,7 @@ CAM_FOLLOW_CLOCKWISE=Im Uhrzeigersinn
 CAM_FOLLOW_COUNTERCW=Gegen den Uhrzeigersinn
 TOOLPATH_START_LENGTH=Startposition
 FINISHING=Schlichten
+POCKET_REST=Restmaterial nach Ø
 STEPOVER=Seitenzustellung
 CONTOURS=Konturen
 LANGUAGE=Sprache

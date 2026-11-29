@@ -17,6 +17,7 @@
 
 #include <parallel.h>
 #include "pocket.h"
+#include "rest_machining.h"
 #include <imgui.h>
 #include <lang.h>
 #include "stringex.h"
@@ -100,6 +101,15 @@ void Pocket::finishing(float value)
 	if (value != _finishing)
 	{
 		_finishing = value;
+		compute();
+	}
+}
+
+void Pocket::rest(float value)
+{
+	if (value != _rest)
+	{
+		_rest = value;
 		compute();
 	}
 }
@@ -1053,6 +1063,11 @@ void Pocket::calculate()
 			bool cw = original[0].cw();
 
 
+			// rest machining: where the centers of the larger tool could go
+			const float large_radius = _rest / 2;
+			const bool rest_only = large_radius > radius();
+			std::vector<Curve> large;
+
 			// we first proceed to an offset with the radius
 			for (Curve& c : original)
 			{
@@ -1061,8 +1076,15 @@ void Pocket::calculate()
 				c.simplify(radius() * 0.005f);
 				auto curves = c.offset((c.cw() == cw ? -radius() : radius()), 0, true, true);
 				inner.insert(inner.end(), curves.begin(), curves.end());
+				if (rest_only)
+				{
+					auto wide = c.offset((c.cw() == cw ? -large_radius : large_radius), 0, true, true);
+					large.insert(large.end(), wide.begin(), wide.end());
+				}
 			}
 			inner = merge(inner);
+			if (rest_only)
+				large = merge(large);
 
 			// if finishing is set, we offset by finishing
 			std::vector<Curve> finish;
@@ -1104,6 +1126,12 @@ void Pocket::calculate()
 			}
 			else if (contours)
 				last.insert(last.end(), finish.begin(), finish.end());
+
+			if (rest_only)
+			{
+				computed = rest_machining::keep(computed, large, large_radius, radius());
+				last = rest_machining::keep(last, large, large_radius, radius());
+			}
 		});
 		for (Part& part : parts)
 		{
@@ -1133,39 +1161,8 @@ std::vector<std::vector<glm::vec2>> Pocket::boundaries()
 	if (_tree == nullptr)
 		return result;
 	for (Curve& c : _tree->curves())
-	{
-		if (c.size() < 2)
-			continue;
-		// the arcs are cut by angle (not by length), so the precision does not depend on the unit of the document
-		std::vector<glm::vec2> line;
-		const bool circle = c.size() == 2 && c[0].type == SegmentType::Circle;
-		for (size_t i = 0; i + 1 < c.size(); i++)
-		{
-			const Segment& s = c[i];
-			if (s.type == SegmentType::Line)
-			{
-				line.push_back(s.point);
-				continue;
-			}
-			const glm::vec2 a = s.point - s.center, b = c[i + 1].point - s.center;
-			float sweep = std::atan2(a.x * b.y - a.y * b.x, glm::dot(a, b));
-			if (s.cw && sweep >= -0.000001f)
-				sweep -= glm::two_pi<float>();
-			if (!s.cw && sweep <= 0.000001f)
-				sweep += glm::two_pi<float>();
-			if (circle)
-				sweep = glm::two_pi<float>();
-			const float radius = glm::length(a), start = std::atan2(a.y, a.x);
-			const int pieces = (std::max)(2, (int)std::ceil(std::fabs(sweep) / glm::two_pi<float>() * 128));
-			for (int k = 0; k < pieces; k++)
-			{
-				const float angle = start + sweep * k / pieces;
-				line.push_back(s.center + radius * glm::vec2(std::cos(angle), std::sin(angle)));
-			}
-		}
-		line.push_back(c.back().point);
-		result.push_back(line);
-	}
+		if (c.size() > 1)
+			result.push_back(rest_machining::outline(c));
 	return result;
 }
 
@@ -1178,6 +1175,10 @@ void Pocket::properties()
 	float finishing_value = _finishing;
 	if (property_float(Lang::l("FINISHING"), "##FINISHING", finishing_value))
 		modify([&] { finishing(glm::max(finishing_value, 0.0f)); });
+
+	float rest_value = _rest;
+	if (property_float(Lang::l("POCKET_REST"), "##POCKET_REST", rest_value))
+		modify([&] { rest(glm::max(rest_value, 0.0f)); });
 
 	if (_mode == PocketMode::Zigzag)
 	{
@@ -1216,7 +1217,8 @@ std::string Pocket::write()
 		WN(_angle) +
 		WB(_climb) +
 		WB(_contours) +
-		WB(_outward);
+		WB(_outward) +
+		WN(_rest);
 
 	auto ref = references();
 	result += WS(std::string("[#REF_IDS#]"));
@@ -1265,6 +1267,9 @@ void Pocket::read(std::string value, float version)
 		RB(_contours, 11);
 		if (data.size() > 12 && data[12] != "[#REF_IDS#]")
 			RB(_outward, 12);
+		_rest = 0;
+		if (data.size() > 13 && data[13] != "[#REF_IDS#]")
+			RF(_rest, 13);
 	}
 
 	int ref = -1;

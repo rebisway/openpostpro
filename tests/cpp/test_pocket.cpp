@@ -24,6 +24,7 @@
 //
 // Build: tests/cpp/build_pocket.bat   Run: tests/cpp/test_pocket.exe   (exit code 0 = all checks pass)
 #include <pocket.h>
+#include <rest_machining.h>
 #include <cmath>
 #include <cstdio>
 #include <vector>
@@ -175,6 +176,78 @@ int main()
 	test_zigzag();
 	test_circle();
 	test_finishing();
+	std::puts("rest machining");
+	{
+		TestRenderer renderer;
+		Camera camera;
+		renderer.camera(&camera);
+		// distance from the point to the line of the curves
+		auto covered = [](std::vector<Curve>& curves, glm::vec2 p, float radius)
+		{
+			for (Curve& c : curves)
+			{
+				auto line = rest_machining::outline(c);
+				for (size_t k = 0; k + 1 < line.size(); k++)
+				{
+					const glm::vec2 a = line[k], e = line[k + 1] - a;
+					const float l = glm::dot(e, e), t = l > 0 ? glm::clamp(glm::dot(p - a, e) / l, 0.0f, 1.0f) : 0.0f;
+					if (glm::distance(p, a + e * t) <= radius)
+						return true;
+				}
+			}
+			return false;
+		};
+		for (PocketMode mode : { PocketMode::Offset, PocketMode::Zigzag, PocketMode::Spiral })
+		{
+			std::vector<Curve> shapes = { rect(0, 0, 60, 40) };
+			Pocket pocket(&renderer);
+			pocket.radius(1);
+			pocket.mode(mode);
+			pocket.tree(new TreeCurve(shapes));
+			pocket.update();
+			auto all = pocket.coordinates();
+			pocket.rest(12);
+			pocket.update();
+			auto rest = pocket.coordinates();
+			float whole = 0, kept = 0;
+			bool near_corner = true;
+			for (Curve& c : all)
+				whole += c.length();
+			for (Curve& c : rest)
+			{
+				kept += c.length();
+				for (glm::vec2 p : rest_machining::outline(c))
+				{
+					// the only places a tool of radius 6 leaves in a rectangle: the four corners
+					const float x = (std::min)(p.x, 60 - p.x), y = (std::min)(p.y, 40 - p.y);
+					near_corner = near_corner && x < 6.01f && y < 6.01f;
+				}
+			}
+			CHECK(!rest.empty() && kept < whole * 0.25f, "much shorter than the whole pocket");
+			CHECK(near_corner, "only in the corners");
+			CHECK(covered(rest, glm::vec2(0.5f, 0.5f), 1.05f), "the corner is reached");
+			CHECK(pocket.final_count() <= rest.size(), "the finishing curves are at the end");
+			pocket.rest(1.5f);
+			pocket.update();
+			CHECK(pocket.coordinates().size() == all.size(), "a smaller previous tool: the whole pocket");
+
+			Pocket read(&renderer);
+			pocket.rest(12);
+			read.read(pocket.write());
+			CHECK(std::fabs(read.rest() - 12) < 0.001f, "saved");
+		}
+		// a slot narrower than the large tool is wholly machined
+		std::vector<Curve> shapes = { rect(0, 0, 40, 8) };
+		Pocket slot(&renderer);
+		slot.radius(1);
+		slot.tree(new TreeCurve(shapes));
+		slot.update();
+		const size_t all = slot.coordinates().size();
+		slot.rest(12);
+		slot.update();
+		CHECK(slot.coordinates().size() == all && all > 0, "narrow slot");
+	}
+
 	std::printf("%d checks, %d failed\n", g_run, g_fail);
 	return g_fail ? 1 : 0;
 }

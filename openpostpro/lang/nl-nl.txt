@@ -285,6 +285,7 @@ CAM_FOLLOW_CLOCKWISE=Met de klok mee
 CAM_FOLLOW_COUNTERCW=Tegen de klok in
 TOOLPATH_START_LENGTH=Startpositie
 FINISHING=Afwerken
+POCKET_REST=Rest na Ø
 STEPOVER=Zijdelingse stap
 CONTOURS=Contouren
 LANGUAGE=Taal
