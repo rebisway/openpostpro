@@ -233,6 +233,18 @@ void Application::initialize()
 			}
 			return false;
 		}
+		if (c[0] == "update" && c.size() > 1)
+		{
+			// "update 9.9.9": the window of a new version
+			_new_version = c[1];
+			return true;
+		}
+		if (c[0] == "machines")
+		{
+			// "machines": the window of the machines
+			((ModCad*)_modules[0])->show_machines();
+			return true;
+		}
 		if (c[0] == "open" && c.size() > 1)
 		{
 			load_file(c[1]);
@@ -347,6 +359,7 @@ void Application::initialize()
 	_display_first_run = config.first;
 	_first_language = Lang::getName();
 	_first_unit = config.default_unit;
+	_first_check_updates = config.check_updates;
 
 	splash(Lang::t("SPLASH_DOCUMENT"));
 
@@ -926,18 +939,6 @@ void Application::onRenderGUI()
 
 			for (Module* m : _modules)
 				m->display(_top_left.x, _top_left.y, _bottom_right.x, _bottom_right.y);
-		}
-
-		for (Module* m : _modules)
-		{
-			try
-			{
-				m->background();
-			}
-			catch (const std::exception& e)
-			{
-				Logger::log(std::string("ERROR : ") + e.what());
-			}
 		}
 
 		for (int i = 0; i < _modules.size(); i++)
@@ -1675,12 +1676,14 @@ void Application::render_menu()
 
 		const char* units[] = { Lang::l("UNIT_MM"), Lang::l("UNIT_INCH") };
 		ImGui::Combo(Lang::l("DEFAULT_UNIT"), &_first_unit, units, IM_ARRAYSIZE(units));
+		ImGui::Checkbox(Lang::l("CHECK_UPDATES"), &_first_check_updates);
 
 		ImGui::NewLine();
 		if (ImGui::Button(Lang::l("OK")))
 		{
 			config.language = _first_language;
 			config.default_unit = _first_unit;
+			config.check_updates = _first_check_updates;
 			config.write();
 			_document->unit(_first_unit == 1 ? Unit::Inch : Unit::Millimeter);
 			autosave_reset();	// the unit of the first start is not a change to save
@@ -1716,6 +1719,8 @@ void Application::render_menu()
 	draw_recovery();
 	draw_close_question();
 	autosave_tick();
+	update_tick();
+	draw_new_version();
 
 	if (_save_requested)
 	{
@@ -1824,6 +1829,27 @@ bool Application::document_modified()
 	}
 }
 
+bool Application::onBackground()
+{
+	// not while a document is read or written
+	if (!_mutex.try_lock())
+		return false;
+	bool busy = false;
+	for (Module* m : _modules)
+	{
+		try
+		{
+			busy = m->background() || busy;
+		}
+		catch (const std::exception& e)
+		{
+			Logger::log(std::string("ERROR : ") + e.what());
+		}
+	}
+	_mutex.unlock();
+	return busy;
+}
+
 bool Application::onCloseRequested()
 {
 	if (_close_confirmed || _document == nullptr || !document_modified())
@@ -1894,6 +1920,56 @@ void Application::draw_close_question()
 
 	_close_confirmed = true;
 	close();
+}
+
+// The latest version is asked once, after the first start window when there is one (the preference is chosen there)
+void Application::update_tick()
+{
+	if (!_update_asked && !_display_first_run)
+	{
+		_update_asked = true;
+		if (config.check_updates)
+			_update.start();
+	}
+	std::string version, error;
+	if (!_update.finished(version, error))
+		return;
+	// without a network nothing is shown: the log tells why
+	if (version.empty())
+		Logger::log("Update check: " + error);
+	else if (update::newer(version, appinfo::version()))
+	{
+		_new_version = version;
+		Logger::log("Update check: version " + version + " is available");
+	}
+	else
+		Logger::log("Update check: version " + appinfo::version() + " is up to date (latest release " + version + ")");
+}
+
+void Application::draw_new_version()
+{
+	if (_new_version.empty())
+		return;
+	ImGuiIO& io = ImGui::GetIO();
+	ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+	bool open = true;
+	if (ImGui::Begin((Lang::t("UPDATE_TITLE") + "###NEW_VERSION").c_str(), &open, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize))
+	{
+		ImGui::Text("%s %s", Lang::l("UPDATE_AVAILABLE"), _new_version.c_str());
+		ImGui::Text("%s %s", Lang::l("UPDATE_CURRENT"), appinfo::version().c_str());
+		ImGui::NewLine();
+		if (ImGui::Button(Lang::l("UPDATE_DOWNLOAD")))
+		{
+			dialog::open_folder(update::latest_release);
+			open = false;
+		}
+		ImGui::SameLine();
+		if (ImGui::Button(Lang::l("UPDATE_LATER")))
+			open = false;
+	}
+	ImGui::End();
+	if (!open)
+		_new_version.clear();
 }
 
 // the document as it is now is the one of the disk

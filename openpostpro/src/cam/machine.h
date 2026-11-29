@@ -18,6 +18,7 @@
 #include <string>
 #include <vector>
 #include <glm/glm.hpp>
+#include <serial_port.h>
 
 // Where the zero of the machine is on its table, seen from above with Y going up on the drawing
 enum class MachineOrigin
@@ -27,6 +28,34 @@ enum class MachineOrigin
 	TopLeft,
 	TopRight,
 	Center
+};
+
+// The controller a machine is linked to: it gives the settings of the port and the way the program is sent
+enum class MachineTarget
+{
+	Grbl,
+	Num,
+	Burny,
+	Plotter,
+	Custom
+};
+
+// How the program is sent: to GRBL (which answers each line), or as a file held back by the flow control of the port
+enum class MachineProtocol
+{
+	Grbl,
+	File
+};
+
+struct MachineSerial
+{
+	MachineTarget target = MachineTarget::Grbl;
+	MachineProtocol protocol = MachineProtocol::Grbl;
+	std::string port;				// empty: this machine is not linked
+	SerialSettings settings;
+
+	// the usual settings of the controller (nothing changes for a custom one). A starting point: the machine has its own
+	void preset(MachineTarget value);
 };
 
 // A machine: the useful area of its table and the way its axes go. The origin of the drawing is the zero of the machine (G54): the area
@@ -43,6 +72,7 @@ struct Machine
 	bool invert_x = false;
 	bool invert_y = false;
 	bool invert_z = false;
+	MachineSerial serial;
 
 	// the area in the coordinates of the drawing: x, y of the corner low-left, then high-right
 	void area(glm::vec2& low, glm::vec2& high) const;

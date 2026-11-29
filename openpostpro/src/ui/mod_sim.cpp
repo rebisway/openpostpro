@@ -1043,7 +1043,16 @@ void ModSim::machine_connect()
 {
 	std::string error;
 	_machine_message.clear();
-	if (!_link.connect(environment::combine_path(environment::application_data_path(), "driver"), _machine_port, error))
+	// the serial link of the machine of the table; without a name, the virtual machine
+	MachineSerial link;
+	if (!_machine_name.empty())
+	{
+		const Machine* machine = machine_table().find(_machine_name);
+		if (machine == nullptr || machine->serial.port.empty())
+			return;
+		link = machine->serial;
+	}
+	if (!_link.connect(environment::combine_path(environment::application_data_path(), "driver"), link, error))
 	{
 		_machine_message = error;
 		Logger::error("Machine: " + error);
@@ -1057,6 +1066,8 @@ void ModSim::machine_send()
 	_player.stop();
 	_machine_line = 0;
 	_machine_message.clear();
+	_machine_gap = 0;
+	_machine_exchanges = 0;
 	if (_link.send(_lines))
 		Logger::log("Machine: sending " + _name + " (" + std::to_string(_lines.size()) + " lines)");
 }
@@ -1080,6 +1091,11 @@ void ModSim::update_machine()
 	std::vector<MachineLink::Event> events;
 	std::string error;
 	const bool was_running = _link.running();
+	if (was_running && !_link.paused())
+	{
+		if (_machine_exchanges++ > 0)
+			_machine_gap = (std::max)(_machine_gap, seconds);
+	}
 	if (!_link.update(seconds, MACHINE_SPEEDS[std::clamp(_machine_speed, 0, 3)], events, error))
 	{
 		_machine_message = error;
@@ -1091,7 +1107,7 @@ void ModSim::update_machine()
 		switch (e.notice)
 		{
 		case MachineLink::Notice::Ready:
-			Logger::log("Machine: GRBL " + e.text);
+			Logger::log("Machine: ready " + e.text);
 			break;
 		case MachineLink::Notice::ToolChange:
 			_machine_message = std::string(Lang::l("MACHINE_TOOL")) + " T" + std::to_string(e.number);
@@ -1117,6 +1133,8 @@ void ModSim::update_machine()
 		case MachineLink::Notice::Finished:
 			_machine_message.clear();
 			Logger::log("Machine: " + std::string(Lang::l("SIM_STATE_FINISHED")));
+			Logger::log("Machine: " + std::to_string(_machine_exchanges) + " exchanges, the longest wait between two of them " +
+				std::to_string((int)(_machine_gap * 1000 + 0.5)) + " ms");
 			break;
 		default:
 			break;
@@ -1142,18 +1160,20 @@ void ModSim::draw_machine()
 	if (ImGui::Begin((std::string(Lang::l("MACHINE")) + "###MOD_SIM_MACHINE").c_str(), &_show_machine, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize))
 	{
 		const bool connected = _link.connected(), running = _link.running();
-		// the virtual machine, or a serial port
+		// the virtual machine, or a machine of the table which has a serial port (menu Workshop, Machines)
 		ImGui::BeginDisabled(connected);
 		ImGui::SetNextItemWidth(-FLT_MIN);
-		if (ImGui::BeginCombo("##MACHINE_PORT", _machine_port.empty() ? Lang::l("MACHINE_VIRTUAL") : _machine_port.c_str()))
+		const Machine* chosen = machine_table().find(_machine_name);
+		if (chosen == nullptr || chosen->serial.port.empty())
+			_machine_name.clear();
+		const std::string preview = _machine_name.empty() ? std::string(Lang::l("MACHINE_VIRTUAL")) : chosen->name + " (" + chosen->serial.port + ")";
+		if (ImGui::BeginCombo("##MACHINE_CHOICE", preview.c_str()))
 		{
-			if (ImGui::IsWindowAppearing())
-				_machine_ports = SerialPort::list();
-			if (ImGui::Selectable(Lang::l("MACHINE_VIRTUAL"), _machine_port.empty()))
-				_machine_port.clear();
-			for (const std::string& port : _machine_ports)
-				if (ImGui::Selectable(port.c_str(), port == _machine_port))
-					_machine_port = port;
+			if (ImGui::Selectable(Lang::l("MACHINE_VIRTUAL"), _machine_name.empty()))
+				_machine_name.clear();
+			for (const Machine& m : machine_table().machines())
+				if (!m.serial.port.empty() && ImGui::Selectable((m.name + " (" + m.serial.port + ")").c_str(), m.name == _machine_name))
+					_machine_name = m.name;
 			ImGui::EndCombo();
 		}
 		ImGui::EndDisabled();
@@ -1313,7 +1333,7 @@ bool ModSim::command(const std::vector<std::string>& w)
 	else if (what == "machine" && w.size() > 2)
 	{
 		_show_machine = true;
-		if (w[2] == "connect") { _machine_port = w.size() > 3 ? w[3] : ""; machine_connect(); }
+		if (w[2] == "connect") { _machine_name = w.size() > 3 ? w[3] : ""; machine_connect(); }
 		else if (w[2] == "send") machine_send();
 		else if (w[2] == "pause") _link.pause();
 		else if (w[2] == "resume") _link.resume();

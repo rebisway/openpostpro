@@ -155,6 +155,9 @@ private:
 	std::chrono::high_resolution_clock::time_point _nest_job_begin;
 	ToolsWindow _tools_window;
 	MachinesWindow _machines_window;
+public:
+	void show_machines() { _machines_window.show(); }
+private:
 	bool _display_delete_layer = false;
 	bool _display_delete_group = false;
 	int _tab_flags = 0;

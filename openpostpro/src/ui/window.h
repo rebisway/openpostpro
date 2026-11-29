@@ -140,6 +140,8 @@ protected:
 	}
 
 	// the window is asked to close: false keeps it open
+	// work done at each frame and between them; true while it has to be done often
+	virtual bool onBackground() { return false; }
 	virtual bool onCloseRequested() {
 		return true;
 	}

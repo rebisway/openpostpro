@@ -48,6 +48,10 @@ public:
 	// The bytes are sent as the port accepts them: what remains is kept and goes first at the next call (an empty text only sends
 	// what remains). False if the port is lost.
 	bool write(const std::string& data, std::string& error);
+	// true while the port has not taken all that was written (the machine holds the sending back)
+	bool pending() const { return !_pending.empty(); }
+	// forgets what is not sent yet
+	void discard();
 
 	// Adds to `data` what has arrived. False if the port is lost.
 	bool read(std::string& data, std::string& error);

@@ -25,7 +25,7 @@
 #define _MACHINE_LINK_H
 
 #include <glm/glm.hpp>
-#include <serial_port.h>
+#include <machine.h>
 #include <string>
 #include <vector>
 
@@ -55,9 +55,9 @@ public:
 
 	~MachineLink() { disconnect(); }
 
-	// Loads the driver of the folder and opens the port, with the settings the driver asks for. An empty port is the virtual
-	// machine. The python interpreter has to be initialized.
-	bool connect(const std::string& folder, const std::string& port, std::string& error);
+	// Loads the driver of the folder for the protocol of the link and opens its port, with its settings. Without a port, the
+	// virtual machine (GRBL). The python interpreter has to be initialized.
+	bool connect(const std::string& folder, const MachineSerial& link, std::string& error);
 	bool is_virtual() const { return _machine != nullptr; }
 	void disconnect();
 	bool connected() const { return _driver != nullptr; }

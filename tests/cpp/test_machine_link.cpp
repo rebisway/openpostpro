@@ -46,11 +46,26 @@ int main()
 			std::printf("  port found: %s\n", name.c_str());
 
 		MachineLink link;
-		CHECK(!link.connect(folder, "COM251_none", error) && !link.connected(), "no link on it");
-		CHECK(!link.connect(folder + "/none", "", error) && !error.empty(), "no driver: refused");
+		MachineSerial none, missing;
+		missing.port = "COM251_none";
+		CHECK(!link.connect(folder, missing, error) && !link.connected(), "no link on it");
+		missing.protocol = MachineProtocol::File;
+		CHECK(!link.connect(folder, missing, error) && !link.connected(), "nor to send a file");
+		CHECK(!link.connect(folder + "/none", none, error) && !error.empty(), "no driver: refused");
+
+		std::puts("the machine of the table: presets, saved and read again");
+		Machine machine;
+		machine.name = "router";
+		machine.serial.preset(MachineTarget::Num);
+		machine.serial.port = "COM7";
+		const Machine read = Machine::read(machine.write());
+		CHECK(read.serial.port == "COM7" && read.serial.settings.baud == 9600 && read.serial.settings.bits == 7 && read.serial.settings.parity == 'E'
+			&& read.serial.settings.flow == "xonxoff" && read.serial.protocol == MachineProtocol::File && read.serial.target == MachineTarget::Num, "kept");
+		const Machine old = Machine::read("router;600;400;100;0;0;0;0");
+		CHECK(old.serial.port.empty() && old.serial.settings.baud == 115200 && old.serial.protocol == MachineProtocol::Grbl, "an old machine: not linked");
 
 		std::puts("a program on the virtual machine");
-		CHECK(link.connect(folder, "", error) && link.is_virtual(), error.c_str());
+		CHECK(link.connect(folder, none, error) && link.is_virtual(), error.c_str());
 		CHECK(run(link, 2, MachineLink::Notice::Ready, events), "the machine answers");
 		std::vector<std::string> program = { "G21 G90", "G1 X10 F600", "T3 M6", "G1 X10 Y20", "M30" };
 		CHECK(link.send(program), "sent");

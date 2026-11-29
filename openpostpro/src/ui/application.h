@@ -16,6 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
+#include <update_check.h>
 #include "window.h"
 #include "lang.h"
 #include <imgui.h>
@@ -61,6 +62,12 @@ private:
 	bool _display_first_run = false;		// language and unit are asked at the very first start
 	std::string _first_language = "";
 	int _first_unit = 0;
+	bool _first_check_updates = true;
+	update::Check _update;
+	bool _update_asked = false;				// once for each start
+	std::string _new_version;				// a newer version which is announced, empty: nothing to say
+	void update_tick();
+	void draw_new_version();
 	bool _display_postpro_preferences = false;
 
 	std::string _application_title = "";
@@ -92,6 +99,7 @@ private:
 	bool _close_confirmed = false;
 	bool document_modified();
 	void draw_close_question();
+	bool onBackground() override;
 	bool onCloseRequested() override;
 	bool _open_requested = false;		// CTRL+O pressed
 	bool _show_shortcuts = false;		// the window of the keyboard shortcuts is displayed

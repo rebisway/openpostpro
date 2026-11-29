@@ -258,7 +258,7 @@ The tiled model keeps a single number for a plateau, and a grid of heights only 
 
 ## 10. Machine control (trial)
 
-The menu **Simulation / Machine control** sends the program which is shown to a machine, and the simulator follows what it machines. The list offers the serial ports of the computer (115200 baud for GRBL) and a **virtual GRBL machine**, with which the whole chain can be tried without any hardware. The link with a real machine has not been tried yet: make the first trial without a tool, with a hand on the emergency stop.
+The menu **Simulation / Machine control** sends the program which is shown to a machine, and the simulator follows what it machines. The serial link is set in the **machines** window, with the size of the table: controller (GRBL, Num 1060, Burny, HPGL or custom), port, speed, bits, parity, flow control and way of sending. Check the preset values in the manual of the machine. The *File* sending passes the program as it is, a little in advance, and the machine holds it back with the flow control (no position comes back). The list of the machine control offers the machines which have a port, and a **virtual GRBL machine**, with which the whole chain can be tried without any hardware. The link with a real machine has not been tried yet: make the first trial without a tool, with a hand on the emergency stop.
 
 1. Load a program (*Current program* or *Open*), then **Connect**.
 2. **Send** starts the program. **Pause**, **Resume** and **Stop the machine** act on the machine. The speed of the virtual machine is set from x1 to x100.

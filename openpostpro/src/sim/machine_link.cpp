@@ -81,14 +81,18 @@ namespace
 	}
 }
 
-bool MachineLink::connect(const std::string& folder, const std::string& port, std::string& error)
+bool MachineLink::connect(const std::string& folder, const MachineSerial& link, std::string& error)
 {
 	disconnect();
-	_driver = create(folder, "grbl", "Driver");
+	const std::string& port = link.port;
+	const bool file = !port.empty() && link.protocol == MachineProtocol::File;
+	_driver = create(folder, file ? "plain" : "grbl", "Driver");
 	if (_driver != nullptr && port.empty())
 		_machine = create(folder, "grbl_emulator", "Machine");
-	// the settings of the port and the bytes which restart the machine
-	PyObject* settings = _driver != nullptr && (!port.empty() || _machine != nullptr) ? PyObject_CallMethod(_driver, "start", NULL) : NULL;
+	// the bytes which restart the machine
+	PyObject* settings = NULL;
+	if (_driver != nullptr && (!port.empty() || _machine != nullptr))
+		settings = file ? PyObject_CallMethod(_driver, "start", "{s:i}", "baud", link.settings.baud) : PyObject_CallMethod(_driver, "start", NULL);
 	if (settings == NULL || !PyDict_Check(settings))
 	{
 		error = python_error();
@@ -97,29 +101,7 @@ bool MachineLink::connect(const std::string& folder, const std::string& port, st
 		return false;
 	}
 
-	bool started = true;
-	if (!port.empty())
-	{
-		auto number = [&](const char* key, int fallback)
-		{
-			PyObject* item = PyDict_GetItemString(settings, key);		// borrowed
-			return item != NULL && PyLong_Check(item) ? (int)PyLong_AsLong(item) : fallback;
-		};
-		auto text = [&](const char* key, const std::string& fallback)
-		{
-			PyObject* item = PyDict_GetItemString(settings, key);
-			const char* value = item != NULL && PyUnicode_Check(item) ? py_utf8(item) : NULL;
-			return value != NULL ? std::string(value) : fallback;
-		};
-		SerialSettings s;
-		s.baud = number("baud", s.baud);
-		s.bits = number("bits", s.bits);
-		s.stop = number("stop", s.stop);
-		const std::string parity = text("parity", "N");
-		s.parity = parity.empty() ? 'N' : parity[0];
-		s.flow = text("flow", s.flow);
-		started = _port.open(port, s, error);
-	}
+	bool started = port.empty() || _port.open(port, link.settings, error);
 	PyObject* init = PyDict_GetItemString(settings, "init");		// borrowed
 	if (started && init != NULL)
 		started = write(init, error);
@@ -186,6 +168,8 @@ void MachineLink::command(const char* method)
 		return;
 	PyObject* bytes = PyObject_CallMethod(_driver, method, NULL);
 	std::string error;		// a lost port is found by the next update
+	if (std::string(method) == "stop")
+		_port.discard();
 	if (bytes != NULL)
 		write(bytes, error);
 	Py_XDECREF(bytes);
@@ -304,6 +288,9 @@ bool MachineLink::turn(double seconds, std::vector<Event>& events, std::string& 
 	}
 	const bool received = data != NULL && receive(data, events);
 	Py_XDECREF(data);
+	// the port is still busy with what it was given: the driver is asked for more later
+	if (received && _port.pending())
+		return _port.write("", error);
 	PyObject* out = received ? PyObject_CallMethod(_driver, "poll", "d", _clock) : NULL;
 	if (out == NULL)
 	{
@@ -329,7 +316,7 @@ bool MachineLink::update(double elapsed, double speed, std::vector<Event>& event
 			disconnect();
 			return false;
 		}
-	if (_machine == nullptr && !_answered && !_told_silent && _clock > 5)
+	if (_machine == nullptr && !_answered && !_ready && !_told_silent && _clock > 5)
 	{
 		_told_silent = true;
 		Event event;

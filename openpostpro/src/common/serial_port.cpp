@@ -105,6 +105,13 @@ void SerialPort::close()
 	_pending.clear();
 }
 
+void SerialPort::discard()
+{
+	if (_handle != -1)
+		PurgeComm((HANDLE)(intptr_t)_handle, PURGE_TXABORT | PURGE_TXCLEAR);
+	_pending.clear();
+}
+
 bool SerialPort::write(const std::string& data, std::string& error)
 {
 	if (_handle == -1)
@@ -240,6 +247,13 @@ void SerialPort::close()
 	if (_handle != -1)
 		::close((int)_handle);
 	_handle = -1;
+	_pending.clear();
+}
+
+void SerialPort::discard()
+{
+	if (_handle != -1)
+		tcflush((int)_handle, TCOFLUSH);
 	_pending.clear();
 }
 

@@ -15,6 +15,14 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
+#include <chrono>
+#include <thread>
+#ifdef _WIN32
+// the resolution of the waits (winmm), declared here to keep windows.h out of this file
+#pragma comment(lib, "winmm.lib")
+extern "C" __declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned int);
+extern "C" __declspec(dllimport) unsigned int __stdcall timeEndPeriod(unsigned int);
+#endif
 #include "window.h"
 #include "logger.h"
 #include "inifile.h"
@@ -273,8 +281,10 @@ void Window::simulate_char(unsigned int codepoint)
 #pragma region rendering loop
 void Window::run()
 {
+	bool busy = false;
 	while (true)
 	{
+		const double frame = glfwGetTime();
 		if (glfwWindowShouldClose(_window))
 		{
 			if (onCloseRequested())
@@ -308,6 +318,30 @@ void Window::run()
 
 		glfwSwapBuffers(_window);
 		glfwPollEvents();
+
+		// While there is background work (a program sent to a machine), the time of the frame is not spent waiting for the
+		// screen: the work is called every millisecond until the next frame
+		const bool was_busy = busy;
+		busy = onBackground();
+		if (busy != was_busy)
+		{
+			glfwSwapInterval(busy ? 0 : 1);
+#ifdef _WIN32
+			if (busy) timeBeginPeriod(1); else timeEndPeriod(1);
+#endif
+		}
+		while (busy && glfwGetTime() - frame < 1.0 / 60)
+		{
+			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+			busy = onBackground();
+			if (!busy)
+			{
+				glfwSwapInterval(1);
+#ifdef _WIN32
+				timeEndPeriod(1);
+#endif
+			}
+		}
 	}
 
 	onClosing();

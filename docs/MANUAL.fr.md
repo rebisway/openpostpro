@@ -71,7 +71,7 @@ Tout le manuel utilise une plaque de 400 × 200 mm, usinée avec une fraiseuse d
 
 ## 2. Premier démarrage et organisation de l'interface
 
-Au tout premier démarrage, une fenêtre **Bienvenue** demande la **langue** de l'interface et l'**unité** par défaut des nouveaux documents (millimètre ou pouce). La langue de l'interface change dès que vous la choisissez ; le bouton **Ok** valide. Ces deux choix pourront être modifiés plus tard dans **Édition / Préférences**.
+Au tout premier démarrage, une fenêtre **Bienvenue** demande la **langue** de l'interface et l'**unité** par défaut des nouveaux documents (millimètre ou pouce). La langue de l'interface change dès que vous la choisissez ; le bouton **Ok** valide. La case **Vérifier les mises à jour**, cochée au départ, fait demander à chaque démarrage la dernière version publiée sur la page GitHub du projet ; une fenêtre propose de la télécharger quand elle est plus récente. Aucune donnée vous concernant n'est envoyée. Ces choix pourront être modifiés plus tard dans **Édition / Préférences**.
 
 ![L'écran d'OpenPostPro avec le projet d'exemple](img/ui-overview.fr.png)
 
@@ -157,7 +157,7 @@ Les scripts livrés sont rangés par catégorie : *Import*, *Modification*, *Gé
 
 ![Les préférences](img/win-preferences.fr.png)
 
-Dans les préférences : ouvrir le dernier fichier au démarrage, axe réduit, grille, traits de construction, croix à la place des points, affichage du sens et du départ des usinages, langue et unité par défaut ; l'onglet **Couleur** règle les couleurs du dessin, des usinages et de la simulation.
+Dans les préférences : ouvrir le dernier fichier au démarrage, vérifier les mises à jour, axe réduit, grille, traits de construction, croix à la place des points, affichage du sens et du départ des usinages, langue et unité par défaut ; l'onglet **Couleur** règle les couleurs du dessin, des usinages et de la simulation.
 
 ## 4. Dessiner
 

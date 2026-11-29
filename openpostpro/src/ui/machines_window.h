@@ -16,6 +16,8 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #pragma once
 #include <machine.h>
+#include <string>
+#include <vector>
 
 class Document;
 
@@ -27,6 +29,7 @@ class MachinesWindow
 private:
 	bool _open = false;
 	std::string _selected;		// name of the machine being edited
+	std::vector<std::string> _ports;	// refreshed when the list of the ports is opened
 
 public:
 	void show() { _open = true; }

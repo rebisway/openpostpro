@@ -121,8 +121,8 @@ public:
 	// called to render the user interface
 	virtual void render_GUI() {}
 
-	// called at each frame, even when the module is not shown
-	virtual void background() {}
+	// called at each frame and between them, even when the module is not shown. True while it has to be called often
+	virtual bool background() { return false; }
 
 	// called to draw module dependent menu
 	virtual void render_menu() {}

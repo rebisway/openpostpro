@@ -71,7 +71,7 @@ The whole manual uses a 400 × 200 mm plate, machined on a 600 × 400 mm router:
 
 ## 2. First start and layout of the interface
 
-At the very first start, a **Welcome** window asks for the **language** of the interface and the default **unit** of new documents (millimetre or inch). The language changes as soon as you pick it, and **Ok** confirms. You can change both choices later in **Edit / Preferences**.
+At the very first start, a **Welcome** window asks for the **language** of the interface and the default **unit** of new documents (millimetre or inch). The language changes as soon as you pick it, and **Ok** confirms. The box **Check for updates**, checked at first, asks at each start for the latest version published on the GitHub page of the project; a window offers to download it when it is newer. No data about you is sent. You can change these choices later in **Edit / Preferences**.
 
 ![The OpenPostPro screen with the example project](img/ui-overview.en.png)
 
@@ -157,7 +157,7 @@ The delivered scripts are sorted by category: *Import*, *Modify*, *Generation*, 
 
 ![The preferences](img/win-preferences.en.png)
 
-In the preferences: open the last file at start, small axes, grid, construction lines, crosses instead of points, display of the machining direction and start, language and default unit; the **Colour** tab sets the colours of the drawing, the toolpaths and the simulation.
+In the preferences: open the last file at start, check for updates, small axes, grid, construction lines, crosses instead of points, display of the machining direction and start, language and default unit; the **Colour** tab sets the colours of the drawing, the toolpaths and the simulation.
 
 ## 4. Drawing
 

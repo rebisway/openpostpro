@@ -41,12 +41,41 @@ bool Machine::contains(glm::vec2 point, float tolerance) const
 	return point.x >= low.x - tolerance && point.x <= high.x + tolerance && point.y >= low.y - tolerance && point.y <= high.y + tolerance;
 }
 
-// name;width;depth;height;origin;invert x;invert y;invert z
+void MachineSerial::preset(MachineTarget value)
+{
+	target = value;
+	if (value == MachineTarget::Custom)
+		return;
+	protocol = value == MachineTarget::Grbl ? MachineProtocol::Grbl : MachineProtocol::File;
+	settings = SerialSettings();		// 115200 8N1 without flow control: GRBL
+	if (value == MachineTarget::Num)
+	{
+		settings.baud = 9600;
+		settings.bits = 7;
+		settings.parity = 'E';
+		settings.flow = "xonxoff";
+	}
+	else if (value == MachineTarget::Burny)
+	{
+		settings.baud = 9600;
+		settings.flow = "xonxoff";
+	}
+	else if (value == MachineTarget::Plotter)
+	{
+		settings.baud = 9600;
+		settings.flow = "hardware";
+	}
+}
+
+// name;width;depth;height;origin;invert x;invert y;invert z;target;protocol;port;baud;bits;parity;stop;flow
 std::string Machine::write() const
 {
 	return stringex::replace(name, ";", "U003B") + ';' + stringex::to_string(width) + ';' + stringex::to_string(depth) + ';' +
 		stringex::to_string(height) + ';' + std::to_string((int)origin) + ';' + std::to_string((int)invert_x) + ';' +
-		std::to_string((int)invert_y) + ';' + std::to_string((int)invert_z);
+		std::to_string((int)invert_y) + ';' + std::to_string((int)invert_z) + ';' +
+		std::to_string((int)serial.target) + ';' + std::to_string((int)serial.protocol) + ';' + stringex::replace(serial.port, ";", "U003B") + ';' +
+		std::to_string(serial.settings.baud) + ';' + std::to_string(serial.settings.bits) + ';' + serial.settings.parity + ';' +
+		std::to_string(serial.settings.stop) + ';' + serial.settings.flow;
 }
 
 Machine Machine::read(const std::string& text)
@@ -68,6 +97,20 @@ Machine Machine::read(const std::string& text)
 	flag(5, m.invert_x);
 	flag(6, m.invert_y);
 	flag(7, m.invert_z);
+	// the machines saved before the serial link keep the one of GRBL, without a port
+	auto integer = [&](size_t i, int& value) { if (i < d.size()) { try { value = std::stoi(d[i]); } catch (const std::exception&) {} } };
+	int target = (int)m.serial.target, protocol = (int)m.serial.protocol;
+	integer(8, target);
+	integer(9, protocol);
+	if (target >= 0 && target <= (int)MachineTarget::Custom)
+		m.serial.target = (MachineTarget)target;
+	m.serial.protocol = protocol == (int)MachineProtocol::File ? MachineProtocol::File : MachineProtocol::Grbl;
+	if (10 < d.size()) m.serial.port = stringex::replace(d[10], "U003B", ";");
+	integer(11, m.serial.settings.baud);
+	integer(12, m.serial.settings.bits);
+	if (13 < d.size() && !d[13].empty()) m.serial.settings.parity = d[13][0];
+	integer(14, m.serial.settings.stop);
+	if (15 < d.size() && !d[15].empty()) m.serial.settings.flow = d[15];
 	m.width = (std::max)(m.width, 1.0f);
 	m.depth = (std::max)(m.depth, 1.0f);
 	return m;

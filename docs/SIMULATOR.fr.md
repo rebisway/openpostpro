@@ -258,7 +258,7 @@ Le modèle par tuiles ne garde qu'un nombre pour un plateau, et une grille de ha
 
 ## 10. Pilotage d'une machine (essai)
 
-Le menu **Simulation / Pilotage machine** envoie le programme affiché à une machine et le simulateur suit ce qu'elle usine. La liste propose les ports série de l'ordinateur (115200 bauds pour GRBL) et une **machine GRBL virtuelle**, qui permet d'essayer toute la chaîne sans matériel. La liaison avec une vraie machine n'a pas encore été essayée : faites le premier essai sans outil, la main sur l'arrêt d'urgence.
+Le menu **Simulation / Pilotage machine** envoie le programme affiché à une machine et le simulateur suit ce qu'elle usine. La liaison série se règle dans le menu des **machines**, avec la taille de la table : contrôleur (GRBL, Num 1060, Burny, HPGL ou personnalisé), port, vitesse, bits, parité, contrôle de flux et mode d'envoi. Les valeurs préréglées sont à vérifier dans la notice de la machine. L'envoi *Fichier* transmet le programme tel quel, un peu en avance, la machine le retenant par le contrôle de flux (sans position en retour). La liste du pilotage propose les machines qui ont un port et une **machine GRBL virtuelle**, qui permet d'essayer toute la chaîne sans matériel. La liaison avec une vraie machine n'a pas encore été essayée : faites le premier essai sans outil, la main sur l'arrêt d'urgence.
 
 1. Chargez un programme (*Programme actuel* ou *Ouvrir*), puis **Connecter**.
 2. **Envoyer** démarre le programme. **Pause**, **Reprendre** et **Arrêter** agissent sur la machine. La vitesse de la machine virtuelle se règle de x1 à x100.

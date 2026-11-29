@@ -147,5 +147,31 @@ link.driver.load(['N10 (TOOLPATH [a])', 'N20 G0 X1.000 Y2.000', 'N30 G1 Z-1.000 
 link.driver.run()
 check(link.run(until='finished') and not link.of('error'), 'numbered lines')
 
+print('file sending')
+import plain
+driver = plain.Driver()
+driver.start({'baud': 9600})
+events = driver.receive(b'')
+check(events == [('ready', '')], 'ready at once')
+lines = ['N%d G1 X%d' % (i, i) for i in range(300)]
+driver.load(lines)
+driver.run()
+first = driver.poll(0.0)
+check(len(first) == plain.AHEAD, 'a first block in advance')
+check(driver.poll(0.0) == b'', 'then at the speed of the port')
+sent = first + driver.poll(0.1)
+check(len(sent) == plain.AHEAD + 96, 'a tenth of a second at 9600 baud')
+driver.pause()
+check(driver.poll(0.2) == b'', 'paused')
+driver.resume()
+now = 0.2
+events = []
+while driver.running and now < 60:
+	now += 0.02
+	sent += driver.poll(now)
+	events += driver.receive(b'')
+check(sent == b''.join(l.encode() + b'\r\n' for l in lines), 'the whole file, unchanged')
+check(events[-1] == ('finished',) and [e[1] for e in events if e[0] == 'done'][-1] == 300, 'finished')
+
 print('%d checks, %d failed' % (checks, failures))
 sys.exit(1 if failures else 0)
