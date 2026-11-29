@@ -27,3 +27,8 @@ simulator-notes.md
 build-linux/
 openpostpro/bin/
 *.aps
+
+# Working files of the editor and screenshots (personal, not versioned)
+.src/
+captures/
+tests/cpp/nest_result.svg

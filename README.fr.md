@@ -23,7 +23,7 @@ Version **1.3** · Windows et Linux · [Télécharger](https://github.com/rebisw
 
 ## Installation
 
-Windows : lancez l'installeur ou décompressez l'archive. Il faut **Python 3.12 ou plus récent**, installé avec « Add Python to PATH ».
+Windows : récupérez la [dernière version](https://github.com/rebisway/openpostpro/releases/latest), puis lancez l'installeur ou décompressez l'archive. Il faut **Python 3.12 ou plus récent**, installé avec « Add Python to PATH ».
 
 Linux : voir [BUILD-LINUX.md](docs/BUILD-LINUX.md). macOS n'a pas été testé.
 
