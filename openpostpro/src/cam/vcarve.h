@@ -96,24 +96,30 @@ public:
 	float floor_step() { return _floor; }
 	void floor_step(float value) { _floor = (std::max)(0.0f, value); compute(); }
 
-	// the V cutter chosen in the operation gives its shape (the angle of a flat bottom is the one of the walls: a straight mill
-	// does not change it)
-	void tool_changed(const Tool& tool) override
+	// The V cutter of the operation gives its shape. The angle of a flat bottom is the one of the walls, left by the cutter of
+	// another operation: its own straight mill does not change it. The carving goes down to the depth of the operation.
+	void tool_specs(const ToolSpecs& specs) override
 	{
-		if (_mode == VCarveMode::FlatBottom || tool.tip != TipShape::Cone)
-			return;
-		_angle = glm::clamp(tool.angle, 1.0f, 179.0f);
-		_tip = (std::max)(0.0f, tool.tip_diameter);
-		if (_mode == VCarveMode::Complete)
-			_floor = _tip * 0.8f;
-		compute();
-	}
-
-	// the carving goes down to the depth of the operation
-	void depth_changed(float depth) override
-	{
-		_max_depth = (std::max)(0.0f, depth);
-		compute();
+		bool changed = false;
+		auto set = [&](float& value, float to)
+		{
+			if (value != to)
+			{
+				value = to;
+				changed = true;
+			}
+		};
+		if (_mode != VCarveMode::FlatBottom && specs.tip == TipShape::Cone)
+		{
+			set(_angle, glm::clamp(specs.angle, 1.0f, 179.0f));
+			const float tip = (std::max)(0.0f, specs.tip_diameter);
+			if (tip != _tip && _mode == VCarveMode::Complete)
+				_floor = tip * 0.8f;
+			set(_tip, tip);
+		}
+		set(_max_depth, (std::max)(0.0f, specs.depth));
+		if (changed)
+			compute();
 	}
 
 	// the half width of a stroke from which the cutter is at the maximum depth
@@ -264,14 +270,12 @@ public:
 		int index = (int)_mode;
 		if (property_combo(Lang::l("MODE"), "##VC_MODE", index, { Lang::t("VCARVE_COMPLETE"), Lang::t("VCARVE_CONTOURS"), Lang::t("VCARVE_BOTTOM") }))
 			modify([&] { mode((VCarveMode)index); });
-		float a = _angle;
-		if (property_float(Lang::l("SIM_ANGLE"), "##VC_ANGLE", a))
-			modify([&] { angle(a); });
-		if (_mode != VCarveMode::FlatBottom)
+		// the cutter belongs to the operation; a flat bottom asks the angle of the walls, left by the cutter of another one
+		if (_mode == VCarveMode::FlatBottom)
 		{
-			float t = _tip;
-			if (property_float(Lang::l("TOOL_TIP_DIAMETER"), "##VC_TIP", t))
-				modify([&] { tip(t); });
+			float a = _angle;
+			if (property_float(Lang::l("SIM_ANGLE"), "##VC_ANGLE", a))
+				modify([&] { angle(a); });
 		}
 		float d = _max_depth;
 		if (property_float(Lang::l("VCARVE_MAX_DEPTH"), "##VC_DEPTH", d))

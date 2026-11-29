@@ -570,7 +570,7 @@ In **V carving**, a V cutter follows the middle of each stroke and goes deeper w
 
 To make the toolpath again:
 
-1. In the tool table (**Machining / Tools**), create a mill with a **V bit** end and its angle, and choose it in the operation.
+1. In the tool table (**Machining / Tools**), create a mill with a **V bit** end and its angle, and choose it in the operation. The **operation** takes its end, angle and tip diameter, which can be changed there: the V carvings of the operation follow.
 2. Select the shapes to carve. Only closed contours are taken.
 3. Click the **V carving** icon, or the **Machining / V carving** menu, and choose the mode.
 
@@ -586,8 +586,8 @@ For two operations: create the **flat bottom** in an operation with the straight
 
 | Property | Use |
 |---|---|
-| Angle, tip diameter | the shape of the cutter, taken from the tool at the creation |
-| Max depth | depth not to be exceeded, taken from the operation at the creation; 0: no limit |
+| Angle (flat bottom only) | the angle of the walls left by the V cutter |
+| Max depth | depth not to be exceeded, taken from the operation; 0: no limit |
 | Floor step | distance between the passes which clear the flat bottom; 0: only its walls are done |
 | Precision | distance between the points taken on the contours; 0: from the size of the drawing |
 

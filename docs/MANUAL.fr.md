@@ -570,7 +570,7 @@ En **V-carving**, une fraise en V suit le milieu de chaque trait et s'enfonce d'
 
 Pour refaire l'usinage :
 
-1. Dans la table des outils (**Usinage / Outils**), créez une fraise à embout **Conique (V)** avec son angle, et choisissez-la dans l'opération.
+1. Dans la table des outils (**Usinage / Outils**), créez une fraise à embout **Conique (V)** avec son angle, et choisissez-la dans l'opération. L'**opération** reprend son embout, son angle et son diamètre de pointe, qu'on peut y modifier : les V-carving de l'opération suivent.
 2. Sélectionnez les formes à graver. Seuls les contours fermés sont pris.
 3. Cliquez l'icône **V-carving**, ou le menu **Usinage / V-carving**, et choisissez le mode.
 
@@ -586,8 +586,8 @@ Pour deux opérations : créez le **fond plat** dans une opération avec la frai
 
 | Propriété | Rôle |
 |---|---|
-| Angle, diamètre de pointe | la forme de la fraise, reprise de l'outil à la création |
-| Prof. maxi | profondeur à ne pas dépasser, reprise de l'opération à la création ; 0 : sans limite |
+| Angle (fond plat seulement) | l'angle des flancs laissés par la fraise en V |
+| Prof. maxi | profondeur à ne pas dépasser, reprise de l'opération ; 0 : sans limite |
 | Pas du fond | écart des passes qui vident le fond plat ; 0 : seuls ses flancs sont faits |
 | Précision | écart des points pris sur les contours ; 0 : calculé d'après la taille du dessin |
 

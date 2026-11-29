@@ -6248,9 +6248,9 @@ void ModCad::cam_vcarve(VCarveMode mode)
 	Group* group = _document->current_group();
 	carving->radius(group->tool_radius());
 	carving->cw(group->cw());
-	// the depth of the operation is the maximum of the carving
-	if (group->origin() > group->depth())
-		carving->max_depth(group->origin() - group->depth());
+	// the cutter and the depth come from the operation
+	carving->mode(mode);
+	carving->tool_specs(group->tool_specs());
 	if (mode == VCarveMode::FlatBottom)
 	{
 		// the straight mill is the one of the operation; the angle and the depth are the ones of the carving whose bottom it
@@ -6264,22 +6264,8 @@ void ModCad::cam_vcarve(VCarveMode mode)
 						carving->max_depth(((VCarve*)t)->max_depth());
 				}
 	}
-	else
-	{
-		// the cutter of the operation, when it is a V cutter of the table of the tools
-		const Tool* tool = tool_table().find(group->tool_number());
-		if (tool != nullptr && tool->tip == TipShape::Cone)
-		{
-			carving->angle(tool->angle);
-			carving->tip(tool->tip_diameter);
-		}
-		else
-			Logger::log("Warning: V carving without a V cutter in the operation, an angle of 90 degrees is taken (see the properties)");
-		// a cutter with a flat point can clear the flat bottom itself
-		if (mode == VCarveMode::Complete)
-			carving->floor_step(carving->tip() * 0.8f);
-	}
-	carving->mode(mode);
+	else if (group->tip() != TipShape::Cone)
+		Logger::log("Warning: V carving without a V cutter in the operation, an angle of 90 degrees is taken (see the end of the tool in the operation)");
 	carving->tree(tree);
 	carving->calculate();
 	if (carving->coordinates().empty())

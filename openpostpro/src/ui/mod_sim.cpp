@@ -275,15 +275,17 @@ void ModSim::load_text(const std::string& text, const std::string& name, bool fr
 			_tool_shape = (int)SimToolShape::Plasma;
 		else if (_tool_shape == (int)SimToolShape::Plasma)
 			_tool_shape = (int)SimToolShape::Flat;
-		// the end of the mill comes from the table of the tools, if the tool of the group is in it
-		const Tool* tool = tool_table().find(_document->groups()[0]->tool_number());
-		if (!_document->groups()[0]->is_torch() && tool != nullptr && !tool->torch())
+		// the end of the mill is the one of the group, its shank comes from the table of the tools
+		if (!_document->groups()[0]->is_torch())
 		{
-			_tool_shape = (int)tool->tip;	// the shapes of the mills are in the same order
-			_tool_corner = tool->corner_radius;
-			_tool_angle = tool->angle;
-			_tool_tip = tool->tip_diameter;
-			_tool_shank = tool->shank_diameter;
+			Group* group = _document->groups()[0];
+			_tool_shape = (int)group->tip();	// the shapes of the mills are in the same order
+			_tool_corner = group->corner_radius();
+			_tool_angle = group->tool_angle();
+			_tool_tip = group->tip_diameter();
+			const Tool* tool = tool_table().find(group->tool_number());
+			if (tool != nullptr && !tool->torch())
+				_tool_shank = tool->shank_diameter;
 		}
 		apply_tool();
 	}

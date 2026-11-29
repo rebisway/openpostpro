@@ -31,6 +31,65 @@ void Group::tool_radius(float value)
 			t->radius(_tool_radius);
 			t->compute();
 		}
+		send_tool_specs();
+	}
+}
+
+ToolSpecs Group::tool_specs()
+{
+	ToolSpecs specs;
+	specs.radius = _tool_radius;
+	specs.depth = (std::max)(0.0f, _origin - _depth);
+	specs.tip = _tip;
+	specs.corner_radius = _corner_radius;
+	specs.angle = _tool_angle;
+	specs.tip_diameter = _tip_diameter;
+	return specs;
+}
+
+void Group::send_tool_specs()
+{
+	const ToolSpecs specs = tool_specs();
+	for (Toolpath* t : _toolpaths)
+		t->tool_specs(specs);
+}
+
+void Group::tip(TipShape value)
+{
+	if (_tip != value)
+	{
+		_tip = value;
+		send_tool_specs();
+	}
+}
+
+void Group::corner_radius(float value)
+{
+	value = (std::max)(0.0f, value);
+	if (_corner_radius != value)
+	{
+		_corner_radius = value;
+		send_tool_specs();
+	}
+}
+
+void Group::tool_angle(float value)
+{
+	value = value < 1 ? 1.0f : value > 179 ? 179.0f : value;
+	if (_tool_angle != value)
+	{
+		_tool_angle = value;
+		send_tool_specs();
+	}
+}
+
+void Group::tip_diameter(float value)
+{
+	value = (std::max)(0.0f, value);
+	if (_tip_diameter != value)
+	{
+		_tip_diameter = value;
+		send_tool_specs();
 	}
 }
 
@@ -45,10 +104,14 @@ void Group::apply_tool(const Tool& tool)
 	_spindle_speed = tool.spindle_speed;
 	_spindle_cw = tool.spindle_cw;
 	_cooling = tool.cooling;
-	if (tool.diameter > 0)
-		tool_radius(tool.diameter / 2);
-	for (Toolpath* t : _toolpaths)
-		t->tool_changed(tool);
+	_tip = tool.tip;
+	_corner_radius = tool.corner_radius;
+	_tool_angle = tool.angle;
+	_tip_diameter = tool.tip_diameter;
+	if (tool.diameter > 0 && tool.diameter / 2 != _tool_radius)
+		tool_radius(tool.diameter / 2);		// it tells the toolpaths
+	else
+		send_tool_specs();
 }
 
 // the depth under the surface follows in the toolpaths when the origin or the depth is changed
@@ -57,8 +120,7 @@ void Group::origin(float value)
 	if (value == _origin)
 		return;
 	_origin = value;
-	for (Toolpath* t : _toolpaths)
-		t->depth_changed(_origin - _depth);
+	send_tool_specs();
 }
 
 void Group::depth(float value)
@@ -66,8 +128,7 @@ void Group::depth(float value)
 	if (value == _depth)
 		return;
 	_depth = value;
-	for (Toolpath* t : _toolpaths)
-		t->depth_changed(_origin - _depth);
+	send_tool_specs();
 }
 
 void Group::cw(bool value)
@@ -463,6 +524,40 @@ void Group::ui()
 
 	if (!is_torch())
 	{
+		// the end of the mill, with the sizes which its shape needs
+		auto row = [](const char* label)
+		{
+			ImGui::TableNextRow();
+			ImGui::TableSetColumnIndex(0);
+			ImGui::Spacing();
+			ImGui::Text("%s", label);
+			ImGui::TableSetColumnIndex(1);
+			ImGui::SetNextItemWidth(-FLT_MIN);
+		};
+		row(Lang::l("TOOL_TIP"));
+		const char* tips[]{ Lang::l("SIM_SHAPE_FLAT"), Lang::l("SIM_SHAPE_BALL"), Lang::l("SIM_SHAPE_TORUS"), Lang::l("SIM_SHAPE_CONE") };
+		int shape = (int)_tip;
+		if (ImGui::Combo("##GROUP_TIP", &shape, tips, IM_ARRAYSIZE(tips)))
+			tip((TipShape)shape);
+		if (_tip == TipShape::Torus)
+		{
+			row(Lang::l("SIM_CORNER_RADIUS"));
+			float value = _corner_radius;
+			if (ImGui::InputFloat("##GROUP_CORNER", &value, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
+				corner_radius(value);
+		}
+		if (_tip == TipShape::Cone)
+		{
+			row(Lang::l("SIM_ANGLE"));
+			float value = _tool_angle;
+			if (ImGui::InputFloat("##GROUP_ANGLE", &value, 0, 0, "%.1f", ImGuiInputTextFlags_EnterReturnsTrue))
+				tool_angle(value);
+			row(Lang::l("TOOL_TIP_DIAMETER"));
+			value = _tip_diameter;
+			if (ImGui::InputFloat("##GROUP_TIP_DIAMETER", &value, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
+				tip_diameter(value);
+		}
+
 		// TOOL SPEED
 		ImGui::TableNextRow();
 		ImGui::TableSetColumnIndex(0);
@@ -831,7 +926,11 @@ std::string Group::write()
 		WF(_ramp_fillet) +
 		WN(_pocket_entry) +
 		WF(_entry_angle) +
-		WF(_helix_radius);
+		WF(_helix_radius) +
+		WN((int)_tip) +
+		WF(_corner_radius) +
+		WF(_tool_angle) +
+		WF(_tip_diameter);
 
 	return result;
 }
@@ -880,5 +979,21 @@ void Group::read(std::string value, float version)
 		RF(_entry_angle, 28);
 		_helix_radius = 0;
 		RF(_helix_radius, 29);
+		if (30 < data.size())
+		{
+			const int shape = std::stoi(data[30]);
+			_tip = shape >= 0 && shape <= (int)TipShape::Cone ? (TipShape)shape : TipShape::Flat;
+			RF(_corner_radius, 31);
+			RF(_tool_angle, 32);
+			RF(_tip_diameter, 33);
+		}
+		else if (const Tool* known = _tool_number >= 0 ? tool_table().find(_tool_number) : nullptr)
+		{
+			// a document saved before the operation had the end of its tool: the one of the table
+			_tip = known->tip;
+			_corner_radius = known->corner_radius;
+			_tool_angle = known->angle;
+			_tip_diameter = known->tip_diameter;
+		}
 	}
 }

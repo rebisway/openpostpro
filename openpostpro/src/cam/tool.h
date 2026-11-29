@@ -45,6 +45,17 @@ enum class TipShape
 	Cone
 };
 
+// What an operation tells its toolpaths about its tool, each time it changes (see Toolpath::tool_specs)
+struct ToolSpecs
+{
+	float radius = 0;
+	float depth = 0;			// from the surface of the material down to the depth of the operation (positive)
+	TipShape tip = TipShape::Flat;
+	float corner_radius = 0;	// Torus
+	float angle = 90;			// Cone: included angle, in degrees
+	float tip_diameter = 0;		// Cone: width of the flat at the point
+};
+
 // A tool of the tool table. The number is the Tn of the program, and the key of the table.
 struct Tool
 {

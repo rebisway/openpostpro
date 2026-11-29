@@ -500,6 +500,13 @@ int main()
 		Tool straight;
 		operation.apply_tool(straight);
 		CHECK(near(linked->angle(), 45), "a straight mill does not change the angle");
+		operation.tip(TipShape::Cone);
+		operation.tool_angle(30);
+		operation.tip_diameter(0.2f);
+		CHECK(near(linked->angle(), 30) && near(linked->tip(), 0.2f), "the end of the tool changed in the operation");
+		Group read(&renderer);
+		read.read(operation.write());
+		CHECK(read.tip() == TipShape::Cone && near(read.tool_angle(), 30) && near(read.tip_diameter(), 0.2f), "saved with the operation");
 		v.radius(20);
 		v.calculate();
 		CHECK(v.coordinates().empty(), "a mill too wide has nothing to do");

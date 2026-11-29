@@ -30,6 +30,10 @@ private:
 	int _tool_number = -1;
 	ToolType _tool_type = ToolType::Mill;	// a torch has no spindle, no pass depth and no plunge
 	float _tool_radius = 1;
+	TipShape _tip = TipShape::Flat;		// the end of the mill, from the table of the tools, can be changed in the operation
+	float _corner_radius = 1;
+	float _tool_angle = 90;
+	float _tip_diameter = 0;
 	int _tool_length_compensation = -1;
 	bool _cw = true;
 	float _feed = 1000;
@@ -75,6 +79,19 @@ public:
 
 	float tool_radius() { return _tool_radius; }
 	void tool_radius(float value);
+
+	TipShape tip() { return _tip; }
+	void tip(TipShape value);
+	float corner_radius() { return _corner_radius; }
+	void corner_radius(float value);
+	float tool_angle() { return _tool_angle; }
+	void tool_angle(float value);
+	float tip_diameter() { return _tip_diameter; }
+	void tip_diameter(float value);
+
+	// what the toolpaths are told about the tool, and the telling after each change
+	ToolSpecs tool_specs();
+	void send_tool_specs();
 
 	int tool_length_compensation() { return _tool_length_compensation; }
 	void tool_length_compensation(int value) { _tool_length_compensation = value; }
