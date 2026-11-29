@@ -35,6 +35,7 @@
 
 static const double SPEEDS[] = { 1, 2, 5, 10, 20, 50, 100, 500 };
 static const int SPEED_COUNT = (int)(sizeof(SPEEDS) / sizeof(SPEEDS[0]));
+static const double MACHINE_SPEEDS[] = { 1, 5, 20, 100 };
 
 ModSim::ModSim(Window* window) : Module(window)
 {
@@ -86,6 +87,7 @@ ModSim::ModSim(Window* window) : Module(window)
 
 ModSim::~ModSim()
 {
+	_link.disconnect();
 	delete _view;
 	delete _translator;
 	delete _render;
@@ -99,7 +101,7 @@ std::string ModSim::translators_folder()
 // The translator which is used, without changing the choice of the person
 void ModSim::use_translator(const std::string& name)
 {
-	if (name == _translator_name)
+	if (name == _translator_name || _link.running())
 		return;
 	_loader.cancel();
 	delete _translator;
@@ -245,6 +247,12 @@ void ModSim::load_output()
 
 void ModSim::load_text(const std::string& text, const std::string& name, bool from_document)
 {
+	if (_link.running())
+	{
+		// the program being sent is the one which is shown
+		Logger::error(Lang::t("MACHINE_BUSY"));
+		return;
+	}
 	_loader.cancel();
 	_ready = false;
 	_name = name;
@@ -494,7 +502,18 @@ void ModSim::update(double seconds)
 void ModSim::sync_view()
 {
 	_view->upload();
-	_view->set_tool(_tool, _player.position());
+	// while a program is sent, the tool is where the machine says it is
+	glm::dvec3 position = _player.position();
+	if (_link.running())
+	{
+		position = _link.position();
+		if (_text_from_document && _document != nullptr && _document->has_machine())
+		{
+			const Machine& machine = _document->machine();
+			position *= glm::dvec3(machine.invert_x ? -1 : 1, machine.invert_y ? -1 : 1, machine.invert_z ? -1 : 1);
+		}
+	}
+	_view->set_tool(_tool, position);
 
 	// the line of the text follows the player
 	int line = _player.line();
@@ -508,6 +527,7 @@ void ModSim::render_GUI()
 	double dt = _last_time > 0 ? std::min(0.1, now - _last_time) : 0.0;
 	_last_time = now;
 
+	update_machine(dt);
 	update(dt);
 	sync_view();
 
@@ -515,7 +535,7 @@ void ModSim::render_GUI()
 	ImGuiIO& io = ImGui::GetIO();
 
 	// the space bar plays and pauses, unless a number is being typed
-	if (_ready && !io.WantTextInput && !ImGui::IsAnyItemActive() && ImGui::IsKeyPressed(ImGuiKey_Space, false))
+	if (_ready && !_link.running() && !io.WantTextInput && !ImGui::IsAnyItemActive() && ImGui::IsKeyPressed(ImGuiKey_Space, false))
 		_player.toggle();
 
 	if (_rotating && io.MouseDown[0])
@@ -536,6 +556,8 @@ void ModSim::render_GUI()
 	_view->feed_color = config.simFeedColor;
 	_view->rapid_color = config.simRapidColor;
 	draw_overlays();
+	if (_show_machine)
+		draw_machine();
 	if (_ready)
 		draw_cards();
 	if (_show_program)
@@ -904,7 +926,7 @@ void ModSim::draw_overlays()
 	ImGui::SetNextWindowPos(ImVec2(_left + scene_width * 0.5f, _top + _height - 10.0f), ImGuiCond_Always, ImVec2(0.5f, 1.0f));
 	ImGui::SetNextWindowBgAlpha(0.65f);
 	ImGui::Begin("MOD_SIM_PLAYER", NULL, flags);
-	ImGui::BeginDisabled(!_ready);
+	ImGui::BeginDisabled(!_ready || _link.running());
 	bool playing = _player.playing() && !_player.going();
 	if (sim_icon("##SIM_PLAY", playing ? IC_PAUSE : IC_PLAY, false, playing ? Lang::l("SIM_PAUSE") : Lang::l("SIM_PLAY")))
 		_player.toggle();
@@ -973,7 +995,7 @@ void ModSim::draw_program(float top, float width)
 
 			char label[512];
 			snprintf(label, sizeof(label), "%5d  %s", i + 1, _lines[i].c_str());
-			if (ImGui::Selectable(label, current, 0))
+			if (ImGui::Selectable(label, current, 0) && !_link.running())
 				_player.go_to_line(i + 1);
 			if (follow && i + 1 == _shown_line)
 				ImGui::SetScrollHereY(0.5f);
@@ -1004,15 +1026,170 @@ void ModSim::render_menu()
 		}
 		if (ImGui::MenuItem(Lang::l("SIM_OPEN_FOLDER")))
 			dialog::open_folder(translators_folder());
+		if (ImGui::MenuItem(Lang::l("MACHINE"), NULL, _show_machine))
+			_show_machine = !_show_machine;
 		ImGui::Separator();
-		if (ImGui::MenuItem(_player.playing() ? Lang::l("SIM_PAUSE") : Lang::l("SIM_PLAY"), "Space", false, _ready))
+		if (ImGui::MenuItem(_player.playing() ? Lang::l("SIM_PAUSE") : Lang::l("SIM_PLAY"), "Space", false, _ready && !_link.running()))
 			_player.toggle();
-		if (ImGui::MenuItem(Lang::l("SIM_STOP"), NULL, false, _ready))
+		if (ImGui::MenuItem(Lang::l("SIM_STOP"), NULL, false, _ready && !_link.running()))
 			_player.stop();
-		if (ImGui::MenuItem(Lang::l("SIM_END"), NULL, false, _ready))
+		if (ImGui::MenuItem(Lang::l("SIM_END"), NULL, false, _ready && !_link.running()))
 			_player.go_to_end();
 		ImGui::EndMenu();
 	}
+}
+
+// ---------------------------------------------------------------------------------------------- the machine
+void ModSim::machine_connect()
+{
+	std::string error;
+	_machine_message.clear();
+	if (!_link.connect(environment::combine_path(environment::application_data_path(), "driver"), error))
+	{
+		_machine_message = error;
+		Logger::error("Machine: " + error);
+	}
+}
+
+void ModSim::machine_send()
+{
+	if (!_ready || !_link.ready() || _link.running())
+		return;
+	_player.stop();
+	_machine_line = 0;
+	_machine_message.clear();
+	if (_link.send(_lines))
+		Logger::log("Machine: sending " + _name + " (" + std::to_string(_lines.size()) + " lines)");
+}
+
+void ModSim::machine_stop()
+{
+	if (!_link.connected())
+		return;
+	_link.stop();
+	_player.pause();
+	Logger::log("Machine: stopped");
+}
+
+void ModSim::update_machine(double seconds)
+{
+	if (!_link.connected())
+		return;
+	std::vector<MachineLink::Event> events;
+	std::string error;
+	const bool was_running = _link.running();
+	if (!_link.update(glfwGetTime(), seconds, MACHINE_SPEEDS[std::clamp(_machine_speed, 0, 3)], events, error))
+	{
+		_machine_message = error;
+		Logger::error("Machine: " + error);
+		return;
+	}
+	for (const MachineLink::Event& e : events)
+	{
+		switch (e.notice)
+		{
+		case MachineLink::Notice::Ready:
+			Logger::log("Machine: GRBL " + e.text);
+			break;
+		case MachineLink::Notice::ToolChange:
+			_machine_message = std::string(Lang::l("MACHINE_TOOL")) + " T" + std::to_string(e.number);
+			Logger::log("Machine: " + _machine_message);
+			break;
+		case MachineLink::Notice::Error:
+			_machine_message = std::string(Lang::l("MACHINE_ERROR")) + " " + std::to_string(e.number) + " (" + std::string(Lang::l("MACHINE_LINE")) + " " + std::to_string(e.line) + ")";
+			if (e.line >= 1 && e.line <= (int)_line_level.size())
+			{
+				_line_level[e.line - 1] = 2;
+				_shown_line = e.line;
+			}
+			Logger::error("Machine: " + _machine_message);
+			break;
+		case MachineLink::Notice::Alarm:
+			_machine_message = std::string(Lang::l("MACHINE_ALARM")) + " " + std::to_string(e.number);
+			Logger::error("Machine: " + _machine_message);
+			break;
+		case MachineLink::Notice::Finished:
+			_machine_message.clear();
+			Logger::log("Machine: " + std::string(Lang::l("SIM_STATE_FINISHED")));
+			break;
+		default:
+			break;
+		}
+	}
+	// the material follows what the machine has machined
+	const int line = _link.executing();
+	if (_ready && (was_running || _link.running()) && line > _machine_line)
+	{
+		_machine_line = line;
+		if (line > (int)_lines.size())
+			_player.go_to_end();
+		else
+			_player.go_to_line(line);
+		_shown_line = line <= (int)_lines.size() ? line : (int)_lines.size();
+	}
+}
+
+void ModSim::draw_machine()
+{
+	ImGui::SetNextWindowPos(ImVec2(_left + 180.0f, _top + _controls_height + 60.0f), ImGuiCond_FirstUseEver);
+	ImGui::SetNextWindowSize(ImVec2(320.0f, 0), ImGuiCond_FirstUseEver);
+	if (ImGui::Begin((std::string(Lang::l("MACHINE")) + "###MOD_SIM_MACHINE").c_str(), &_show_machine, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize))
+	{
+		const bool connected = _link.connected(), running = _link.running();
+		// the only port for now: the virtual machine
+		ImGui::TextUnformatted(Lang::l("MACHINE_VIRTUAL"));
+		if (ImGui::Button(Lang::l(connected ? "MACHINE_DISCONNECT" : "MACHINE_CONNECT"), ImVec2(-FLT_MIN, 0)))
+		{
+			if (connected)
+				_link.disconnect();
+			else
+				machine_connect();
+		}
+		if (_link.connected())
+		{
+			const glm::dvec3 p = _link.position();
+			ImGui::Text("%s    X %.3f  Y %.3f  Z %.3f", _link.state().empty() ? "..." : _link.state().c_str(), p.x, p.y, p.z);
+			const char* speeds[] = { "x1", "x5", "x20", "x100" };
+			ImGui::SetNextItemWidth(90);
+			ImGui::Combo(Lang::l("SIM_SPEED"), &_machine_speed, speeds, 4);
+
+			ImGui::BeginDisabled(!_ready || !_link.ready() || _link.running());
+			if (ImGui::Button(Lang::l("MACHINE_SEND")))
+				machine_send();
+			ImGui::EndDisabled();
+			ImGui::SameLine();
+			ImGui::BeginDisabled(!_link.running() || _link.failed());
+			if (ImGui::Button(Lang::l(_link.paused() ? "MACHINE_RESUME" : "SIM_PAUSE")))
+			{
+				if (_link.paused())
+				{
+					_machine_message.clear();
+					_link.resume();
+				}
+				else
+					_link.pause();
+			}
+			ImGui::EndDisabled();
+			ImGui::SameLine();
+			ImGui::BeginDisabled(!running);
+			if (ImGui::Button(Lang::l("MACHINE_STOP")))
+				machine_stop();
+			ImGui::EndDisabled();
+
+			if (_link.total() > 0)
+			{
+				const std::string text = std::to_string(_link.done()) + " / " + std::to_string(_link.total());
+				ImGui::ProgressBar((float)_link.done() / _link.total(), ImVec2(-FLT_MIN, 0), text.c_str());
+			}
+		}
+		if (!_machine_message.empty())
+		{
+			ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 300.0f);
+			ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.25f, 1.0f), "%s", _machine_message.c_str());
+			ImGui::PopTextWrapPos();
+		}
+	}
+	ImGui::End();
 }
 
 // ---------------------------------------------------------------------------------------------- mouse and keys
@@ -1111,6 +1288,25 @@ bool ModSim::command(const std::vector<std::string>& w)
 	}
 	else if (what == "translator" && w.size() > 2)
 		select_translator(w[2]);
+	else if (what == "machine" && w.size() > 2)
+	{
+		_show_machine = true;
+		if (w[2] == "connect") machine_connect();
+		else if (w[2] == "send") machine_send();
+		else if (w[2] == "pause") _link.pause();
+		else if (w[2] == "resume") _link.resume();
+		else if (w[2] == "stop") machine_stop();
+		else if (w[2] == "speed") _machine_speed = std::clamp((int)number(3), 0, 3);
+		else if (w[2] == "status")
+		{
+			char text[256];
+			glm::dvec3 p = _link.position();
+			snprintf(text, sizeof(text), "machine: connected %d, ready %d, running %d, state %s, line %d, done %zu/%zu, position %.3f %.3f %.3f, %s",
+				(int)_link.connected(), (int)_link.ready(), (int)_link.running(), _link.state().c_str(), _link.executing(), _link.done(), _link.total(), p.x, p.y, p.z, _machine_message.c_str());
+			Logger::log(text);
+			bridge::log(text);
+		}
+	}
 	else if (what == "status")
 	{
 		char text[512];

@@ -99,7 +99,8 @@ set(RESOURCES
 	textures:textures
 	postpro:postpro
 	script:script
-	simulator:simulator)
+	simulator:simulator
+	driver:driver)
 
 foreach(resource ${RESOURCES})
 	string(REPLACE ":" ";" pair ${resource})

@@ -255,3 +255,16 @@ flowchart TB
 The tiled model keeps a single number for a plateau, and a grid of heights only where the tool went. The tiles with detail are stored in an atlas.
 
 ![Tiled material model: plateaus, tiles with detail, and atlas](img/tiles.en.svg)
+
+## 10. Machine control (trial)
+
+The menu **Simulation / Machine control** sends the program which is shown to a machine, and the simulator follows what it machines. For now the only machine is a **virtual GRBL machine**: the whole chain can be tried without any hardware. The real serial port is not available yet.
+
+1. Load a program (*Current program* or *Open*), then **Connect**.
+2. **Send** starts the program. **Pause**, **Resume** and **Stop the machine** act on the machine. The speed of the virtual machine is set from x1 to x100.
+3. At a tool change (`M6`) the machine waits: change the tool, then resume.
+4. A line refused by GRBL stops the sending; it is marked in the program.
+
+The machine only goes on while the Simulation tab is shown. Use the generic milling post-processor: GRBL refuses `G90.1` for instance. The virtual machine does not simulate accelerations nor limit switches.
+
+The driver is written in Python (`driver/grbl.py`), and so is the virtual machine (`driver/grbl_emulator.py`).

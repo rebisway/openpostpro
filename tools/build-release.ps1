@@ -32,7 +32,7 @@ $vsroot = & (Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Install
 $crt = Get-ChildItem (Join-Path $vsroot 'VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT') -Directory | Sort-Object FullName | Select-Object -Last 1
 if ($null -eq $crt) { throw 'the redistributable C++ runtime of Visual Studio was not found' }
 foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') { Copy-Item (Join-Path $crt.FullName $dll) $stage }
-$resources = @{ 'lang' = 'lang'; 'fonts' = 'fonts'; 'src\shaders' = 'shaders'; 'textures' = 'textures'; 'postpro' = 'postpro'; 'script' = 'script'; 'simulator' = 'simulator' }
+$resources = @{ 'lang' = 'lang'; 'fonts' = 'fonts'; 'src\shaders' = 'shaders'; 'textures' = 'textures'; 'postpro' = 'postpro'; 'script' = 'script'; 'simulator' = 'simulator'; 'driver' = 'driver' }
 foreach ($source in $resources.Keys) {
     $target = Join-Path $stage $resources[$source]
     New-Item -ItemType Directory -Force $target | Out-Null

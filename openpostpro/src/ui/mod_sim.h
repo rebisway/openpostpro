@@ -27,6 +27,7 @@
 #include "module.h"
 #include <sim_view.h>
 #include <sim_loader.h>
+#include <machine_link.h>
 
 class ModSim : public Module
 {
@@ -83,6 +84,18 @@ private:
 	float _max_cells = 4.0f;					// the most cells of the grid of the material, in millions: a large block with a small tool is limited by it
 	bool _optional_stop = true;
 	bool _tool_from_group = true;				// the radius of the tool comes from the first group of the document, until it is changed
+
+	// the machine: the program which is shown is sent to it, the simulator follows what it machines
+	MachineLink _link;
+	bool _show_machine = false;
+	int _machine_speed = 0;						// index of the speed of the virtual machine
+	int _machine_line = 0;						// the line the simulator was sent to
+	std::string _machine_message;				// the last thing the machine said which the user has to know
+	void update_machine(double seconds);
+	void machine_connect();
+	void machine_send();
+	void machine_stop();
+	void draw_machine();
 
 	// the buttons
 	int _speed_index = 3;

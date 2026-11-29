@@ -454,6 +454,22 @@ void Application::initialize()
 	}
 	Script::add_module_path(path);
 
+	// the drivers of the machines (loaded from their file, they do not need the path of python)
+	appl = environment::combine_path(environment::application_path(), "driver");
+	path = environment::combine_path(environment::application_data_path(), "driver");
+	if (!std::filesystem::exists(path))
+		std::filesystem::create_directory(path);
+	if (std::filesystem::exists(appl))
+	{
+		for (const auto& entry : std::filesystem::directory_iterator(appl))
+		{
+			if (!entry.is_regular_file())
+				continue;
+			auto dst = environment::combine_path(path, entry.path().filename().string());
+			file::write_all_text(dst, file::read_all_text(entry.path().string()));
+		}
+	}
+
 	////////////////////////////////
 	// Initialize the cad scripts //
 	////////////////////////////////

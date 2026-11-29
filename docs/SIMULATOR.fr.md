@@ -255,3 +255,16 @@ flowchart TB
 Le modèle par tuiles ne garde qu'un nombre pour un plateau, et une grille de hauteurs seulement là où la fraise est passée. Les tuiles à détail sont rangées dans un atlas.
 
 ![Modèle de matière par tuiles : plateaux, tuiles à détail et atlas](img/tiles.fr.svg)
+
+## 10. Pilotage d'une machine (essai)
+
+Le menu **Simulation / Pilotage machine** envoie le programme affiché à une machine et le simulateur suit ce qu'elle usine. Pour le moment, la seule machine est une **machine GRBL virtuelle** : elle permet d'essayer toute la chaîne sans matériel. Le port série réel n'est pas encore disponible.
+
+1. Chargez un programme (*Programme actuel* ou *Ouvrir*), puis **Connecter**.
+2. **Envoyer** démarre le programme. **Pause**, **Reprendre** et **Arrêter** agissent sur la machine. La vitesse de la machine virtuelle se règle de x1 à x100.
+3. À un changement d'outil (`M6`), la machine attend : changez l'outil puis reprenez.
+4. Une ligne refusée par GRBL arrête l'envoi ; elle est marquée dans le programme.
+
+La machine n'avance que lorsque l'onglet Simulation est affiché. Prenez le post-processeur de fraisage générique : GRBL refuse par exemple `G90.1`. La machine virtuelle ne simule ni les accélérations ni les fins de course.
+
+Le pilote est en Python (`driver/grbl.py`), la machine virtuelle aussi (`driver/grbl_emulator.py`).
