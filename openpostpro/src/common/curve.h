@@ -324,8 +324,12 @@ public:
 	// the copy: (point - origin) * factor, and the way back
 	void normalize(glm::vec2 origin, float factor);
 	void restore(glm::vec2 origin, float factor);
-	// an offset of this distance or more is computed as it is
-	static constexpr float offset_reference = 5.0f;
+	// An offset of this distance or more is computed as it is. Measured on drawings with test_offset_scale (OFFSET_STUDY): from 1
+	// to 10 the results agree, 20 and more lose offsets. It is a variable for that test only.
+	inline static float offset_reference = 2.0f;
+	// a curve whose center is farther than this from the origin is computed on a centered copy: the numbers are more precise there
+	static constexpr float far_from_origin = 1000.0f;
+	static bool is_far(glm::vec2 center) { return (std::max)(glm::abs(center.x), glm::abs(center.y)) > far_from_origin; }
 	// a boolean of two curves which are at least this large is computed as it is
 	static constexpr float boolean_reference = 20.0f;
 

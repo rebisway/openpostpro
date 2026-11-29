@@ -997,7 +997,7 @@ std::vector<Curve> Curve::offset(float o, float max, bool cut, bool close_pieces
 	geometry::rectangle& box = bounds();
 	const glm::vec2 origin = (box.top_left + box.bottom_right) * 0.5f;
 	const float factor = working_scale(glm::abs(o), offset_reference, (std::max)(box.width(), box.height()) * 0.5f);
-	if (factor <= 1.0f)
+	if (factor <= 1.0f && !is_far(origin))
 		return offset_here(o, max, cut, close_pieces);
 
 	Curve work = *this;

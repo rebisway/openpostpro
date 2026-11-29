@@ -1074,7 +1074,9 @@ void Pocket::calculate()
 			float radius, finishing, stepover, rest;
 			~Lengths() { pocket->_radius = radius; pocket->_finishing = finishing; pocket->_stepover = stepover; pocket->_rest = rest; }
 		} lengths{ this, _radius, _finishing, _stepover, _rest };
-		if (factor > 1.0f)
+		// a pocket far from the origin is also computed on a centered copy
+		const bool copy = factor > 1.0f || (any && Curve::is_far(origin));
+		if (copy)
 		{
 			_radius *= factor;
 			_finishing *= factor;
@@ -1170,7 +1172,7 @@ void Pocket::calculate()
 			last.insert(last.end(), part.last.begin(), part.last.end());
 		}
 
-		if (factor > 1.0f)
+		if (copy)
 		{
 			for (Curve& c : _computed)
 				c.restore(origin, factor);

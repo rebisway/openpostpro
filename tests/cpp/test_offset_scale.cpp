@@ -116,8 +116,35 @@ static Measure measure(std::vector<Curve>& result, const std::vector<glm::vec2>&
 static int g_run = 0, g_differ = 0, g_lost = 0;
 static size_t g_wrong_direct = 0, g_wrong_scaled = 0;
 
+// OFFSET_STUDY=1: no comparison, one line for each offset (to compare settings): OFFSET_REF (threshold), OFFSET_SHIFT (distance from the origin)
+static float env(const char* name, float fallback) { const char* v = std::getenv(name); return v ? (float)std::atof(v) : fallback; }
+
+static void study(const std::string& name, Curve& c, const std::vector<float>& radii)
+{
+	const std::vector<glm::vec2> source = rest_machining::outline(c);
+	const glm::vec2 shift(env("OFFSET_SHIFT", 0));
+	std::vector<float> all = radii;
+	all.insert(all.end(), { radii.back() * 2.5f, radii.back() * 6, radii.back() * 12 });
+	for (float r : all)
+		for (int side = -1; side <= 1; side += 2)
+		{
+			Curve moved = c;
+			moved.normalize(-shift, 1.0f);
+			auto result = moved.offset(r * side, 0, true);
+			for (Curve& piece : result)
+				piece.normalize(shift, 1.0f);
+			const Measure m = measure(result, source, r);
+			std::printf("CASE\t%s %g %d\t%g\t%zu\t%zu\t%zu\n", name.c_str(), r, side, m.length, m.wrong, m.points, m.count);
+		}
+}
+
 static void compare(const std::string& name, Curve& c, const std::vector<float>& radii)
 {
+	if (std::getenv("OFFSET_STUDY"))
+	{
+		study(name, c, radii);
+		return;
+	}
 	const std::vector<glm::vec2> source = rest_machining::outline(c);
 	for (float r : radii)
 		for (int side = -1; side <= 1; side += 2)
@@ -153,6 +180,7 @@ int main(int argc, char** argv)
 	TestRenderer renderer;
 	Camera camera;
 	renderer.camera(&camera);
+	Curve::offset_reference = env("OFFSET_REF", Curve::offset_reference);
 	const std::vector<float> radii = { 0.02f, 0.1f, 0.25f, 0.45f };
 
 	// shapes of a few units, with details smaller than a unit: a drawing in inches
