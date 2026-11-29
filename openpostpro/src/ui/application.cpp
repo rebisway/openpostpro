@@ -241,7 +241,14 @@ void Application::initialize()
 		}
 		if (c[0] == "machines")
 		{
-			// "machines": the window of the machines
+			// "machines": the window of the machines; "machines use <name>": the machine of the document
+			if (c.size() > 2 && c[1] == "use")
+			{
+				const Machine* machine = machine_table().find(c[2]);
+				if (machine != nullptr)
+					_document->machine(*machine);
+				return machine != nullptr;
+			}
 			((ModCad*)_modules[0])->show_machines();
 			return true;
 		}

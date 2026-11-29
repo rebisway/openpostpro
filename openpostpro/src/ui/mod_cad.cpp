@@ -721,7 +721,9 @@ void ModCad::draw_machine()
 		}
 	}
 
-	ImVec2 a = screen(low), b = screen(high);
+	// the top left corner and the bottom right one on the screen (Y goes the other way than on the drawing): ImGui draws nothing
+	// when they are swapped
+	ImVec2 a = screen(glm::vec2(low.x, high.y)), b = screen(glm::vec2(high.x, low.y));
 	list->AddRectFilled(a, b, IM_COL32(255, 255, 255, 12));
 	list->AddRect(a, b, outside ? IM_COL32(255, 70, 60, 230) : IM_COL32(230, 200, 80, 170), 0.0f, 2.0f);
 	if (outside)
@@ -2459,13 +2461,22 @@ void ModCad::render_GUI()
 	ImGui::Text("(%0.3f;%0.3f), zoom %f", p.x, p.y, _camera->scale());
 	ImGui::SameLine();
 	if (!Logger::trace().empty()) ImGui::Text("Trace: %s", Logger::trace().c_str()); // display trace content
-	// the current layer, at the right of the bar and written with its colour
+	// the current layer, at the right of the bar and written with its colour, then the machine of the document when it has one
 	if (Layer* layer = _document->current_layer())
 	{
 		const std::string name = layer->name();
+		const std::string machine = _document->has_machine() ? "|  " + _document->machine().name : "";
 		const glm::vec4 color = layer->color();
-		ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::CalcTextSize(name.c_str()).x - ImGui::GetStyle().WindowPadding.x);
+		float width = ImGui::CalcTextSize(name.c_str()).x;
+		if (!machine.empty())
+			width += ImGui::GetStyle().ItemSpacing.x + ImGui::CalcTextSize(machine.c_str()).x;
+		ImGui::SameLine(ImGui::GetWindowWidth() - width - ImGui::GetStyle().WindowPadding.x);
 		ImGui::TextColored(ImVec4(color.r, color.g, color.b, 1.0f), "%s", name.c_str());
+		if (!machine.empty())
+		{
+			ImGui::SameLine();
+			ImGui::TextUnformatted(machine.c_str());
+		}
 	}
 	ImGui::End();
 }
