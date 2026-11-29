@@ -81,26 +81,49 @@ namespace
 	}
 }
 
-bool MachineLink::connect(const std::string& folder, std::string& error)
+bool MachineLink::connect(const std::string& folder, const std::string& port, std::string& error)
 {
 	disconnect();
 	_driver = create(folder, "grbl", "Driver");
-	if (_driver != nullptr)
+	if (_driver != nullptr && port.empty())
 		_machine = create(folder, "grbl_emulator", "Machine");
-	if (_driver == nullptr || _machine == nullptr)
+	// the settings of the port and the bytes which restart the machine
+	PyObject* settings = _driver != nullptr && (!port.empty() || _machine != nullptr) ? PyObject_CallMethod(_driver, "start", NULL) : NULL;
+	if (settings == NULL || !PyDict_Check(settings))
 	{
 		error = python_error();
+		Py_XDECREF(settings);
 		disconnect();
 		return false;
 	}
 
-	// the settings of the port (not used by the virtual machine) and the bytes which restart the machine
-	PyObject* settings = PyObject_CallMethod(_driver, "start", NULL);
-	PyObject* init = settings != NULL && PyDict_Check(settings) ? PyDict_GetItemString(settings, "init") : NULL;		// borrowed
-	const bool started = init != NULL && write(init);
-	if (!started)
-		error = python_error();
-	Py_XDECREF(settings);
+	bool started = true;
+	if (!port.empty())
+	{
+		auto number = [&](const char* key, int fallback)
+		{
+			PyObject* item = PyDict_GetItemString(settings, key);		// borrowed
+			return item != NULL && PyLong_Check(item) ? (int)PyLong_AsLong(item) : fallback;
+		};
+		auto text = [&](const char* key, const std::string& fallback)
+		{
+			PyObject* item = PyDict_GetItemString(settings, key);
+			const char* value = item != NULL && PyUnicode_Check(item) ? py_utf8(item) : NULL;
+			return value != NULL ? std::string(value) : fallback;
+		};
+		SerialSettings s;
+		s.baud = number("baud", s.baud);
+		s.bits = number("bits", s.bits);
+		s.stop = number("stop", s.stop);
+		const std::string parity = text("parity", "N");
+		s.parity = parity.empty() ? 'N' : parity[0];
+		s.flow = text("flow", s.flow);
+		started = _port.open(port, s, error);
+	}
+	PyObject* init = PyDict_GetItemString(settings, "init");		// borrowed
+	if (started && init != NULL)
+		started = write(init, error);
+	Py_DECREF(settings);
 	if (!started)
 		disconnect();
 	return started;
@@ -108,8 +131,11 @@ bool MachineLink::connect(const std::string& folder, std::string& error)
 
 void MachineLink::disconnect()
 {
-	if (_driver != nullptr && _machine != nullptr && running())
+	// a machine is not left running alone
+	if (running())
 		stop();
+	_port.close();
+	_answered = _told_silent = false;
 	Py_XDECREF(_driver);
 	Py_XDECREF(_machine);
 	_driver = _machine = nullptr;
@@ -118,14 +144,28 @@ void MachineLink::disconnect()
 	_position = glm::dvec3(0);
 	_executing = 0;
 	_done = _total = 0;
-	_now = _clock = 0;
+	_clock = 0;
 }
 
-bool MachineLink::write(PyObject* bytes)
+// to the virtual machine or to the port
+bool MachineLink::write(PyObject* bytes, std::string& error)
 {
-	PyObject* result = PyObject_CallMethod(_machine, "write", "O", bytes);
-	Py_XDECREF(result);
-	return result != NULL;
+	if (_machine != nullptr)
+	{
+		PyObject* result = PyObject_CallMethod(_machine, "write", "O", bytes);
+		Py_XDECREF(result);
+		if (result == NULL)
+			error = python_error();
+		return result != NULL;
+	}
+	char* data = NULL;
+	Py_ssize_t size = 0;
+	if (PyBytes_AsStringAndSize(bytes, &data, &size) != 0)
+	{
+		error = python_error();
+		return false;
+	}
+	return _port.write(std::string(data, (size_t)size), error);
 }
 
 bool MachineLink::flag(const char* name) const
@@ -145,8 +185,9 @@ void MachineLink::command(const char* method)
 	if (_driver == nullptr)
 		return;
 	PyObject* bytes = PyObject_CallMethod(_driver, method, NULL);
+	std::string error;		// a lost port is found by the next update
 	if (bytes != NULL)
-		write(bytes);
+		write(bytes, error);
 	Py_XDECREF(bytes);
 	PyErr_Clear();
 }
@@ -182,90 +223,118 @@ bool MachineLink::send(const std::vector<std::string>& lines)
 	return result;
 }
 
-bool MachineLink::update(double now, double elapsed, double speed, std::vector<Event>& events, std::string& error)
+// what the machine answered goes to the driver, and its events to the caller
+bool MachineLink::receive(PyObject* data, std::vector<Event>& events)
+{
+	PyObject* list = PyObject_CallMethod(_driver, "receive", "O", data);
+	if (list == NULL || !PyList_Check(list))
+	{
+		Py_XDECREF(list);
+		return false;
+	}
+	for (Py_ssize_t i = 0; i < PyList_Size(list); i++)
+	{
+		PyObject* tuple = PyList_GetItem(list, i);		// borrowed
+		if (tuple == NULL || !PyTuple_Check(tuple))
+			continue;
+		const std::string kind = string_of(tuple, 0);
+		Event event;
+		if (kind == "ready")
+		{
+			_ready = true;
+			event.notice = Notice::Ready;
+			event.text = string_of(tuple, 1);
+		}
+		else if (kind == "done")
+			_done++;
+		else if (kind == "position")
+		{
+			_state = string_of(tuple, 1);
+			_position = glm::dvec3(number_of(tuple, 2), number_of(tuple, 3), number_of(tuple, 4));
+		}
+		else if (kind == "executing")
+			_executing = (int)number_of(tuple, 1);
+		else if (kind == "tool")
+		{
+			event.notice = Notice::ToolChange;
+			event.line = (int)number_of(tuple, 1);
+			event.number = (int)number_of(tuple, 2);
+		}
+		else if (kind == "error")
+		{
+			event.notice = Notice::Error;
+			event.line = (int)number_of(tuple, 1);
+			event.number = (int)number_of(tuple, 2);
+		}
+		else if (kind == "alarm")
+		{
+			event.notice = Notice::Alarm;
+			event.number = (int)number_of(tuple, 1);
+		}
+		else if (kind == "finished")
+		{
+			_executing = (int)_total + 1;
+			event.notice = Notice::Finished;
+		}
+		if (event.notice != Notice::None)
+			events.push_back(event);
+	}
+	Py_DECREF(list);
+	return true;
+}
+
+// one exchange: what has arrived, then what the driver wants to send
+bool MachineLink::turn(double seconds, std::vector<Event>& events, std::string& error)
+{
+	_clock += seconds;
+	PyObject* data = NULL;
+	if (_machine != nullptr)
+	{
+		PyObject* moved = PyObject_CallMethod(_machine, "advance", "d", seconds);
+		data = moved != NULL ? PyObject_CallMethod(_machine, "read", NULL) : NULL;
+		Py_XDECREF(moved);
+	}
+	else
+	{
+		std::string bytes;
+		if (!_port.read(bytes, error))
+			return false;
+		_answered = _answered || !bytes.empty();
+		data = PyBytes_FromStringAndSize(bytes.data(), (Py_ssize_t)bytes.size());
+	}
+	const bool received = data != NULL && receive(data, events);
+	Py_XDECREF(data);
+	PyObject* out = received ? PyObject_CallMethod(_driver, "poll", "d", _clock) : NULL;
+	if (out == NULL)
+	{
+		error = python_error();
+		return false;
+	}
+	const bool sent = write(out, error);
+	Py_DECREF(out);
+	return sent;
+}
+
+bool MachineLink::update(double elapsed, double speed, std::vector<Event>& events, std::string& error)
 {
 	if (_driver == nullptr)
 		return true;
 
-	// several short turns for each frame: at high speed the buffers of the machine would run empty between two frames
-	const double machine_time = elapsed * speed;
-	const int turns = (std::max)(1, (std::min)(200, (int)(machine_time / 0.02) + 1));
-	auto fail = [&]()
+	// the virtual machine makes several short turns for each frame: at high speed its buffers would run empty between two frames
+	const double time = _machine != nullptr ? elapsed * speed : elapsed;
+	const int turns = _machine != nullptr ? (std::max)(1, (std::min)(200, (int)(time / 0.02) + 1)) : 1;
+	for (int i = 0; i < turns; i++)
+		if (!turn(time / turns, events, error))
+		{
+			disconnect();
+			return false;
+		}
+	if (_machine == nullptr && !_answered && !_told_silent && _clock > 5)
 	{
-		error = python_error();
-		disconnect();
-		return false;
-	};
-	for (int turn = 0; turn < turns; turn++)
-	{
-		_clock += machine_time / turns;
-		PyObject* out = PyObject_CallMethod(_driver, "poll", "d", _clock);
-		if (out == NULL || !write(out))
-		{
-			Py_XDECREF(out);
-			return fail();
-		}
-		Py_DECREF(out);
-		PyObject* moved = PyObject_CallMethod(_machine, "advance", "d", machine_time / turns);
-		if (moved == NULL)
-			return fail();
-		Py_DECREF(moved);
-		PyObject* data = PyObject_CallMethod(_machine, "read", NULL);
-		PyObject* list = data != NULL ? PyObject_CallMethod(_driver, "receive", "O", data) : NULL;
-		Py_XDECREF(data);
-		if (list == NULL || !PyList_Check(list))
-		{
-			Py_XDECREF(list);
-			return fail();
-		}
-		for (Py_ssize_t i = 0; i < PyList_Size(list); i++)
-		{
-			PyObject* tuple = PyList_GetItem(list, i);		// borrowed
-			if (tuple == NULL || !PyTuple_Check(tuple))
-				continue;
-			const std::string kind = string_of(tuple, 0);
-			Event event;
-			if (kind == "ready")
-			{
-				_ready = true;
-				event.notice = Notice::Ready;
-				event.text = string_of(tuple, 1);
-			}
-			else if (kind == "done")
-				_done++;
-			else if (kind == "position")
-			{
-				_state = string_of(tuple, 1);
-				_position = glm::dvec3(number_of(tuple, 2), number_of(tuple, 3), number_of(tuple, 4));
-			}
-			else if (kind == "executing")
-				_executing = (int)number_of(tuple, 1);
-			else if (kind == "tool")
-			{
-				event.notice = Notice::ToolChange;
-				event.line = (int)number_of(tuple, 1);
-				event.number = (int)number_of(tuple, 2);
-			}
-			else if (kind == "error")
-			{
-				event.notice = Notice::Error;
-				event.line = (int)number_of(tuple, 1);
-				event.number = (int)number_of(tuple, 2);
-			}
-			else if (kind == "alarm")
-			{
-				event.notice = Notice::Alarm;
-				event.number = (int)number_of(tuple, 1);
-			}
-			else if (kind == "finished")
-			{
-				_executing = (int)_total + 1;
-				event.notice = Notice::Finished;
-			}
-			if (event.notice != Notice::None)
-				events.push_back(event);
-		}
-		Py_DECREF(list);
+		_told_silent = true;
+		Event event;
+		event.notice = Notice::Silent;
+		events.push_back(event);
 	}
 	return true;
 }

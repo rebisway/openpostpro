@@ -16,15 +16,16 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 // The link with a machine. The protocol is the one of a driver written in Python (the folder `driver`): this class only carries the
-// bytes between the driver and the port, and keeps what the driver tells. The only port for now is a virtual machine, also in Python
-// (grbl_emulator.py): the whole chain can be tried without any hardware. Python never calls C++, and nothing blocks: update() is
-// called at each frame, on the main thread.
+// bytes between the driver and the port, and keeps what the driver tells. The port is a serial port of the computer, or a virtual
+// machine also in Python (grbl_emulator.py): the whole chain can be tried without any hardware. Python never
+// calls C++, and nothing blocks: update() is called at each frame, on the main thread.
 
 #pragma once
 #ifndef _MACHINE_LINK_H
 #define _MACHINE_LINK_H
 
 #include <glm/glm.hpp>
+#include <serial_port.h>
 #include <string>
 #include <vector>
 
@@ -41,7 +42,8 @@ public:
 		ToolChange,		// number: the tool; the program waits for resume()
 		Error,			// the machine refused a line (number: its code); the machine is held
 		Alarm,			// number: its code
-		Finished
+		Finished,
+		Silent			// nothing was heard from the machine on its port
 	};
 	struct Event
 	{
@@ -53,8 +55,10 @@ public:
 
 	~MachineLink() { disconnect(); }
 
-	// Loads the driver and the virtual machine of the folder. The python interpreter has to be initialized.
-	bool connect(const std::string& folder, std::string& error);
+	// Loads the driver of the folder and opens the port, with the settings the driver asks for. An empty port is the virtual
+	// machine. The python interpreter has to be initialized.
+	bool connect(const std::string& folder, const std::string& port, std::string& error);
+	bool is_virtual() const { return _machine != nullptr; }
 	void disconnect();
 	bool connected() const { return _driver != nullptr; }
 
@@ -64,9 +68,9 @@ public:
 	void resume();
 	void stop();
 
-	// One turn of the loop. `now` and `elapsed` are in seconds; the time of the virtual machine goes `speed` times faster.
+	// One turn of the loop, to be called often. `elapsed` is in seconds; the time of the virtual machine goes `speed` times faster.
 	// The events are added to `events`. False (and an error text) if the driver fails: the link is then closed.
-	bool update(double now, double elapsed, double speed, std::vector<Event>& events, std::string& error);
+	bool update(double elapsed, double speed, std::vector<Event>& events, std::string& error);
 
 	bool ready() const { return _ready; }
 	bool running() const { return flag("running"); }
@@ -87,12 +91,16 @@ private:
 	int _executing = 0;
 	size_t _done = 0;
 	size_t _total = 0;
-	double _now = 0;
-	double _clock = 0;		// the time given to the driver: it goes with the one of the virtual machine
+	SerialPort _port;
+	bool _answered = false;		// something was received
+	bool _told_silent = false;
+	double _clock = 0;		// the time given to the driver (with a virtual machine, it goes as fast as the machine)
 
 	bool flag(const char* name) const;
 	void command(const char* method);
-	bool write(_object* bytes);
+	bool write(_object* bytes, std::string& error);
+	bool receive(_object* data, std::vector<Event>& events);
+	bool turn(double seconds, std::vector<Event>& events, std::string& error);
 };
 
 #endif

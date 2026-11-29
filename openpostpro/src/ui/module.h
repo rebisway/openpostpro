@@ -121,6 +121,9 @@ public:
 	// called to render the user interface
 	virtual void render_GUI() {}
 
+	// called at each frame, even when the module is not shown
+	virtual void background() {}
+
 	// called to draw module dependent menu
 	virtual void render_menu() {}
 

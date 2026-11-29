@@ -377,6 +377,7 @@ MACHINE_ERROR=Riga rifiutata, errore
 MACHINE_ALARM=Allarme
 MACHINE_LINE=riga
 MACHINE_BUSY=Un programma è in invio: arrestarlo prima
+MACHINE_SILENT=La macchina non risponde: controllare la porta e la macchina
 SIM_TOOL_SHAPE=Forma
 SIM_SHAPE_FLAT=Fresa piana
 SIM_SHAPE_BALL=Sferica

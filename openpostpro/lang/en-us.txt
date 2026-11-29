@@ -377,6 +377,7 @@ MACHINE_ERROR=Line refused, error
 MACHINE_ALARM=Alarm
 MACHINE_LINE=line
 MACHINE_BUSY=A program is being sent to the machine: stop it first
+MACHINE_SILENT=No answer from the machine: check the port and the machine
 SIM_TOOL_SHAPE=Shape
 SIM_SHAPE_FLAT=Flat end mill
 SIM_SHAPE_BALL=Ball nose

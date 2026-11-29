@@ -377,6 +377,7 @@ MACHINE_ERROR=Regel geweigerd, fout
 MACHINE_ALARM=Alarm
 MACHINE_LINE=regel
 MACHINE_BUSY=Een programma wordt verzonden: stop het eerst
+MACHINE_SILENT=Geen antwoord van de machine: controleer de poort en de machine
 SIM_TOOL_SHAPE=Vorm
 SIM_SHAPE_FLAT=Vlakke frees
 SIM_SHAPE_BALL=Kogelfrees

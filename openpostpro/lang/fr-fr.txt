@@ -381,6 +381,7 @@ MACHINE_ERROR=Ligne refusée, erreur
 MACHINE_ALARM=Alarme
 MACHINE_LINE=ligne
 MACHINE_BUSY=Un programme est en cours d'envoi : arrêtez-le d'abord
+MACHINE_SILENT=La machine ne répond pas : vérifiez le port et la machine
 SIM_TOOL_SHAPE=Forme
 SIM_SHAPE_FLAT=Fraise plate
 SIM_SHAPE_BALL=Hemisphérique

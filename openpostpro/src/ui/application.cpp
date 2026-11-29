@@ -928,6 +928,18 @@ void Application::onRenderGUI()
 				m->display(_top_left.x, _top_left.y, _bottom_right.x, _bottom_right.y);
 		}
 
+		for (Module* m : _modules)
+		{
+			try
+			{
+				m->background();
+			}
+			catch (const std::exception& e)
+			{
+				Logger::log(std::string("ERROR : ") + e.what());
+			}
+		}
+
 		for (int i = 0; i < _modules.size(); i++)
 		{
 			auto module = _modules[i];

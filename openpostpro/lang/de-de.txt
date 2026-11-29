@@ -377,6 +377,7 @@ MACHINE_ERROR=Zeile abgelehnt, Fehler
 MACHINE_ALARM=Alarm
 MACHINE_LINE=Zeile
 MACHINE_BUSY=Ein Programm wird gesendet: zuerst anhalten
+MACHINE_SILENT=Keine Antwort der Maschine: Anschluss und Maschine prüfen
 SIM_TOOL_SHAPE=Form
 SIM_SHAPE_FLAT=Schaftfräser
 SIM_SHAPE_BALL=Kugelfräser

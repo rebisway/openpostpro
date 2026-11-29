@@ -377,6 +377,7 @@ MACHINE_ERROR=Línea rechazada, error
 MACHINE_ALARM=Alarma
 MACHINE_LINE=línea
 MACHINE_BUSY=Se está enviando un programa: párelo primero
+MACHINE_SILENT=La máquina no responde: compruebe el puerto y la máquina
 SIM_TOOL_SHAPE=Forma
 SIM_SHAPE_FLAT=Fresa plana
 SIM_SHAPE_BALL=Esférica

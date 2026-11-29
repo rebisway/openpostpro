@@ -89,9 +89,12 @@ private:
 	MachineLink _link;
 	bool _show_machine = false;
 	int _machine_speed = 0;						// index of the speed of the virtual machine
+	std::string _machine_port;					// the serial port, empty: the virtual machine
+	std::vector<std::string> _machine_ports;	// refreshed when the list is opened
+	double _machine_time = 0;					// time of the last update of the machine
 	int _machine_line = 0;						// the line the simulator was sent to
 	std::string _machine_message;				// the last thing the machine said which the user has to know
-	void update_machine(double seconds);
+	void update_machine();
 	void machine_connect();
 	void machine_send();
 	void machine_stop();
@@ -138,6 +141,7 @@ public:
 
 	void display(float left, float top, float width, float height) override;
 	void render_frame() override {}
+	void background() override { update_machine(); }
 	void render_GUI() override;
 	void render_menu() override;
 	void scroll(double xdelta, double ydelta) override;

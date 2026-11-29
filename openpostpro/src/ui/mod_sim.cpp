@@ -527,7 +527,6 @@ void ModSim::render_GUI()
 	double dt = _last_time > 0 ? std::min(0.1, now - _last_time) : 0.0;
 	_last_time = now;
 
-	update_machine(dt);
 	update(dt);
 	sync_view();
 
@@ -1044,7 +1043,7 @@ void ModSim::machine_connect()
 {
 	std::string error;
 	_machine_message.clear();
-	if (!_link.connect(environment::combine_path(environment::application_data_path(), "driver"), error))
+	if (!_link.connect(environment::combine_path(environment::application_data_path(), "driver"), _machine_port, error))
 	{
 		_machine_message = error;
 		Logger::error("Machine: " + error);
@@ -1071,14 +1070,17 @@ void ModSim::machine_stop()
 	Logger::log("Machine: stopped");
 }
 
-void ModSim::update_machine(double seconds)
+void ModSim::update_machine()
 {
+	const double now = glfwGetTime();
+	const double seconds = _machine_time > 0 ? std::min(0.1, now - _machine_time) : 0.0;
+	_machine_time = now;
 	if (!_link.connected())
 		return;
 	std::vector<MachineLink::Event> events;
 	std::string error;
 	const bool was_running = _link.running();
-	if (!_link.update(glfwGetTime(), seconds, MACHINE_SPEEDS[std::clamp(_machine_speed, 0, 3)], events, error))
+	if (!_link.update(seconds, MACHINE_SPEEDS[std::clamp(_machine_speed, 0, 3)], events, error))
 	{
 		_machine_message = error;
 		Logger::error("Machine: " + error);
@@ -1106,6 +1108,10 @@ void ModSim::update_machine(double seconds)
 			break;
 		case MachineLink::Notice::Alarm:
 			_machine_message = std::string(Lang::l("MACHINE_ALARM")) + " " + std::to_string(e.number);
+			Logger::error("Machine: " + _machine_message);
+			break;
+		case MachineLink::Notice::Silent:
+			_machine_message = Lang::l("MACHINE_SILENT");
 			Logger::error("Machine: " + _machine_message);
 			break;
 		case MachineLink::Notice::Finished:
@@ -1136,8 +1142,21 @@ void ModSim::draw_machine()
 	if (ImGui::Begin((std::string(Lang::l("MACHINE")) + "###MOD_SIM_MACHINE").c_str(), &_show_machine, ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_AlwaysAutoResize))
 	{
 		const bool connected = _link.connected(), running = _link.running();
-		// the only port for now: the virtual machine
-		ImGui::TextUnformatted(Lang::l("MACHINE_VIRTUAL"));
+		// the virtual machine, or a serial port
+		ImGui::BeginDisabled(connected);
+		ImGui::SetNextItemWidth(-FLT_MIN);
+		if (ImGui::BeginCombo("##MACHINE_PORT", _machine_port.empty() ? Lang::l("MACHINE_VIRTUAL") : _machine_port.c_str()))
+		{
+			if (ImGui::IsWindowAppearing())
+				_machine_ports = SerialPort::list();
+			if (ImGui::Selectable(Lang::l("MACHINE_VIRTUAL"), _machine_port.empty()))
+				_machine_port.clear();
+			for (const std::string& port : _machine_ports)
+				if (ImGui::Selectable(port.c_str(), port == _machine_port))
+					_machine_port = port;
+			ImGui::EndCombo();
+		}
+		ImGui::EndDisabled();
 		if (ImGui::Button(Lang::l(connected ? "MACHINE_DISCONNECT" : "MACHINE_CONNECT"), ImVec2(-FLT_MIN, 0)))
 		{
 			if (connected)
@@ -1149,9 +1168,12 @@ void ModSim::draw_machine()
 		{
 			const glm::dvec3 p = _link.position();
 			ImGui::Text("%s    X %.3f  Y %.3f  Z %.3f", _link.state().empty() ? "..." : _link.state().c_str(), p.x, p.y, p.z);
-			const char* speeds[] = { "x1", "x5", "x20", "x100" };
-			ImGui::SetNextItemWidth(90);
-			ImGui::Combo(Lang::l("SIM_SPEED"), &_machine_speed, speeds, 4);
+			if (_link.is_virtual())
+			{
+				const char* speeds[] = { "x1", "x5", "x20", "x100" };
+				ImGui::SetNextItemWidth(90);
+				ImGui::Combo(Lang::l("SIM_SPEED"), &_machine_speed, speeds, 4);
+			}
 
 			ImGui::BeginDisabled(!_ready || !_link.ready() || _link.running());
 			if (ImGui::Button(Lang::l("MACHINE_SEND")))
@@ -1291,7 +1313,7 @@ bool ModSim::command(const std::vector<std::string>& w)
 	else if (what == "machine" && w.size() > 2)
 	{
 		_show_machine = true;
-		if (w[2] == "connect") machine_connect();
+		if (w[2] == "connect") { _machine_port = w.size() > 3 ? w[3] : ""; machine_connect(); }
 		else if (w[2] == "send") machine_send();
 		else if (w[2] == "pause") _link.pause();
 		else if (w[2] == "resume") _link.resume();
