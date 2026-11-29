@@ -22,6 +22,8 @@
 #include <lang.h>
 #include "stringex.h"
 #include <algorithm>
+#include <map>
+#include <deque>
 #include <chrono>
 #include <limits>
 
@@ -432,6 +434,36 @@ std::vector<Curve> Pocket::zigzag(std::vector<Curve>& curves)
 	return result;
 }
 
+// A group is an outline of material (level 1) with the islands inside it (level 2); the next groups have the levels 3 and 4, and
+// so on. The curves are given back by groups, in the order of the levels.
+static std::deque<std::vector<Curve>> level_groups(std::vector<Curve>& curves)
+{
+	std::map<int, std::vector<Curve>> groups;
+	for (Curve& curve : curves)
+		groups[(curve.level() - 1) / 2].push_back(curve);
+	std::deque<std::vector<Curve>> result;
+	for (auto& group : groups)
+		result.push_back(group.second);
+	return result;
+}
+
+// Takes out of `temp` the holes which lie in the gap (or cross its outline) : they are the islands of this gap
+static std::vector<Curve> take_islands(std::vector<Curve>& temp, Curve& gap, bool cw)
+{
+	std::vector<Curve> islands;
+	for (auto it = temp.begin(); it != temp.end();)
+	{
+		if (it->level() % 2 == 0 && it->cw() != cw && !it->bounds().outside(gap.bounds()) && (it->inside(gap) || it->curve_intersect(gap)))
+		{
+			islands.push_back(*it);
+			it = temp.erase(it);
+		}
+		else
+			++it;
+	}
+	return islands;
+}
+
 std::vector<Curve> Pocket::offset(std::vector<Curve>& curves)
 {
 	// a pocket which can not be computed (offsets that touch each other exactly for instance) must not freeze the application :
@@ -443,25 +475,18 @@ std::vector<Curve> Pocket::offset(std::vector<Curve>& curves)
 	if (curves.size() == 0)
 		return result;
 
-	// we needs to extract curves by couple 1-2, 3-4, 5-6...
+	// the curves by couple of levels 1-2, 3-4, 5-6...
 	Curve::sort_level(curves);
-	int ref = 1;
-	std::vector<std::vector<Curve>> sorted_levels;
-	sorted_levels.push_back(std::vector<Curve>());
+	std::deque<std::vector<Curve>> waiting = level_groups(curves);
+	// the next level which no group uses, for the gaps found on the way
+	int free_level = 1;
 	for (Curve& curve : curves)
-	{
-		if (curve.level() == ref || curve.level() == ref + 1)
-			sorted_levels.back().push_back(curve);
-		else
-		{
-			ref += 2;
-			sorted_levels.push_back(std::vector<Curve>());
-			sorted_levels.back().push_back(curve);
-		}
-	}
+		free_level = glm::max(free_level, ((curve.level() - 1) / 2) * 2 + 3);
 
-	for (std::vector<Curve> inter : sorted_levels)
+	while (!waiting.empty())
 	{
+		std::vector<Curve> inter = waiting.front();
+		waiting.pop_front();
 		Curve::sort_level(inter);
 		auto cw = inter.front().cw();
 		const int first_level = inter.front().level();
@@ -493,6 +518,8 @@ std::vector<Curve> Pocket::offset(std::vector<Curve>& curves)
 			Curve::sort_level(inter);
 
 			temp.clear();
+			// the material which holes have enclosed during this pass
+			std::vector<Curve> gaps;
 
 			smaller_level = std::numeric_limits<int>::max();
 			greater_level = std::numeric_limits<int>::max();
@@ -584,6 +611,21 @@ std::vector<Curve> Pocket::offset(std::vector<Curve>& curves)
 									level++;
 								m.level(level);
 							}
+							// holes which join around a piece of material (a ring of islands) : their union gives their outline and,
+							// turned like the material, the outline of what they enclose. It is a region of its own from now on
+							if ((*it1).level() == (*it2).level() && (merged_level - first_level) % 2 != 0 && merged_curves.size() > 1)
+							{
+								for (auto it = merged_curves.begin(); it != merged_curves.end();)
+								{
+									if (it->cw() == cw)
+									{
+										gaps.push_back(*it);
+										it = merged_curves.erase(it);
+									}
+									else
+										++it;
+								}
+							}
 							merge_budget--;
 							temp.erase(it2);
 							temp.erase(it1);
@@ -608,6 +650,24 @@ std::vector<Curve> Pocket::offset(std::vector<Curve>& curves)
 
 			if (region_empty)
 				temp.clear();
+
+			// each gap goes on as a new region, with the islands which are inside it
+			for (Curve& gap : gaps)
+			{
+				gap.level(free_level);
+				std::vector<Curve> group = take_islands(temp, gap, cw);
+				for (Curve& island : group)
+					island.level(free_level + 1);
+				group.insert(group.begin(), gap);
+				free_level += 2;
+				group = merge(group);
+				result.insert(result.end(), group.begin(), group.end());
+				for (std::vector<Curve>& next : level_groups(group))
+				{
+					waiting.push_back(next);
+					free_level = glm::max(free_level, ((next.front().level() - 1) / 2) * 2 + 3);
+				}
+			}
 
 			// a hole which neither lies in nor touches a curve of a lower level has no material left around : it is a piece of inner offset
 			// which has to be excluded, otherwise it keeps growing outwards
@@ -782,25 +842,17 @@ std::vector<Curve> Pocket::merge(std::vector<Curve>& curves)
 	if (curves.size() == 0)
 		return result;
 
-	// we needs to extract curves by couple 1-2, 3-4, 5-6...
+	// the curves by couple of levels 1-2, 3-4, 5-6...
 	Curve::sort_level(curves);
-	int ref = 1;
-	std::vector<std::vector<Curve>> sorted_levels;
-	sorted_levels.push_back(std::vector<Curve>());
+	std::deque<std::vector<Curve>> waiting = level_groups(curves);
+	int free_level = 1;
 	for (Curve& curve : curves)
-	{
-		if (curve.level() == ref || curve.level() == ref + 1)
-			sorted_levels.back().push_back(curve);
-		else
-		{
-			ref += 2;
-			sorted_levels.push_back(std::vector<Curve>());
-			sorted_levels.back().push_back(curve);
-		}
-	}
+		free_level = glm::max(free_level, ((curve.level() - 1) / 2) * 2 + 3);
 
-	for (std::vector<Curve> inter : sorted_levels)
+	while (!waiting.empty())
 	{
+		std::vector<Curve> inter = waiting.front();
+		waiting.pop_front();
 		Curve::sort_level(inter);
 		auto cw = inter.front().cw();
 		const int first_level = inter.front().level();
@@ -815,6 +867,7 @@ std::vector<Curve> Pocket::merge(std::vector<Curve>& curves)
 			Curve::sort_level(inter);
 
 			temp.clear();
+			std::vector<Curve> gaps;
 
 			smaller_level = std::numeric_limits<int>::max();
 			greater_level = std::numeric_limits<int>::max();
@@ -899,6 +952,20 @@ std::vector<Curve> Pocket::merge(std::vector<Curve>& curves)
 									level++;
 								m.level(level);
 							}
+							// holes which enclose a piece of material : a region of its own (see offset)
+							if ((*it1).level() == (*it2).level() && (merged_level - first_level) % 2 != 0 && merged_curves.size() > 1)
+							{
+								for (auto it = merged_curves.begin(); it != merged_curves.end();)
+								{
+									if (it->cw() == cw)
+									{
+										gaps.push_back(*it);
+										it = merged_curves.erase(it);
+									}
+									else
+										++it;
+								}
+							}
 							merge_budget--;
 							temp.erase(it2);
 							temp.erase(it1);
@@ -923,6 +990,17 @@ std::vector<Curve> Pocket::merge(std::vector<Curve>& curves)
 
 			if (region_empty)
 				temp.clear();
+
+			for (Curve& gap : gaps)
+			{
+				gap.level(free_level);
+				std::vector<Curve> group = take_islands(temp, gap, cw);
+				for (Curve& island : group)
+					island.level(free_level + 1);
+				group.insert(group.begin(), gap);
+				free_level += 2;
+				waiting.push_back(group);
+			}
 
 			// a hole which neither lies in nor touches a curve of a lower level has no material left around : it is a piece of inner offset
 			// which has to be excluded, otherwise it keeps growing outwards
