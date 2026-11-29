@@ -119,7 +119,7 @@ sequenceDiagram
 |---|---|---|---|
 | `set_language(value)` | `'en-us'`, `'en-uk'`, `'fr-fr'` ou `'es-es'` | rien | choisit le dictionnaire des textes de l'interface |
 | `get_description()` | aucun | chaîne | nom dans le menu **Post-processeur / Sélection / Catégorie / Description** |
-| `get_category()` | aucun | chaîne | catégorie du menu : `"MILL"`, `"PLASMA"`, `"OTHER"`, ... (un autre nom crée un menu) |
+| `get_category()` | aucun | chaîne | catégorie du menu : `"Mill"`, `"Plasma"`, `"Other"`, ... (un autre nom crée un menu) |
 | `get_extention()` | aucun | chaîne | extension du fichier de sortie, sans le point (`'nc'`) |
 | `set_core(value)` | le moteur | rien | à mémoriser dans `self.core` ; ne pas modifier |
 
@@ -273,7 +273,7 @@ class Postpro:
 		return self.lang['description']
 
 	def get_category(self):
-		return 'MILL'
+		return 'Mill'
 
 	def get_extention(self):
 		return 'nc'

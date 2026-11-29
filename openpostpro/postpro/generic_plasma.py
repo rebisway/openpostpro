@@ -83,7 +83,7 @@ class Postpro:
 
 	# return menu category : menu [Post-processor][Select][Category][Description]
 	def get_category(self):
-		return "PLASMA"
+		return "Plasma"
 		
 	# return the output file extention
 	def get_extention(self):

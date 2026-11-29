@@ -26,9 +26,9 @@ class Postpro(Generic):
 	def __init__(self):
 		super().__init__()
 		# the name displayed in the menu
-		self.en_us.update({'description': 'Burny 2.5'})
-		self.fr_fr.update({'description': 'Burny 2.5'})
-		self.es_es.update({'description': 'Burny 2.5'})
+		self.en_us.update({'description': 'Burny 2.5 - Mill'})
+		self.fr_fr.update({'description': 'Burny 2.5 - Mill'})
+		self.es_es.update({'description': 'Burny 2.5 - Mill'})
 
 		self.relative = True		# IJK relative
 

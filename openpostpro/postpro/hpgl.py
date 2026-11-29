@@ -60,7 +60,7 @@ class Postpro:
 		return self.lang['description']
 
 	def get_category(self):
-		return 'OTHER'
+		return 'Other'
 
 	def get_extention(self):
 		return 'plt'

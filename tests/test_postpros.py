@@ -34,7 +34,7 @@ def program(module, relative=None):
 for module in (generic_mill, generic_plasma, mach3_mill, mach3_plasma, num1060_mill, num1060_plasma, burny_mill, burny_plasma, hpgl):
     post, out = program(module)
     assert out.strip(), module.__name__
-    assert post.get_description() and post.get_category() in ('MILL', 'PLASMA', 'OTHER')
+    assert post.get_description() and post.get_category() in ('Mill', 'Plasma', 'Other')
 
 # Mach3: tap file, absolute arc centers announced with G90.1
 post, out = program(mach3_mill)

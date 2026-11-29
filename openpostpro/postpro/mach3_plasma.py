@@ -26,9 +26,9 @@ class Postpro(Generic):
 	def __init__(self):
 		super().__init__()
 		# the name displayed in the menu
-		self.en_us.update({'description': 'Mach3'})
-		self.fr_fr.update({'description': 'Mach3'})
-		self.es_es.update({'description': 'Mach3'})
+		self.en_us.update({'description': 'Mach3 - Plasma'})
+		self.fr_fr.update({'description': 'Mach3 - Plasma'})
+		self.es_es.update({'description': 'Mach3 - Plasma'})
 
 		self.ext = 'tap'
 		self.relative = False		# IJK absolute

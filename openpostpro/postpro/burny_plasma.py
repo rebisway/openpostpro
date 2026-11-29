@@ -26,9 +26,9 @@ class Postpro(Generic):
 	def __init__(self):
 		super().__init__()
 		# the name displayed in the menu
-		self.en_us.update({'description': 'Burny 2.5'})
-		self.fr_fr.update({'description': 'Burny 2.5'})
-		self.es_es.update({'description': 'Burny 2.5'})
+		self.en_us.update({'description': 'Burny 2.5 - Plasma'})
+		self.fr_fr.update({'description': 'Burny 2.5 - Plasma'})
+		self.es_es.update({'description': 'Burny 2.5 - Plasma'})
 
 		self.last_ij = [0.0, 0.0]
 

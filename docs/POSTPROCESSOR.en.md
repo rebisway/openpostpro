@@ -117,7 +117,7 @@ sequenceDiagram
 |---|---|---|---|
 | `set_language(value)` | `'en-us'`, `'en-uk'`, `'fr-fr'` or `'es-es'` | nothing | selects the dictionary of interface strings |
 | `get_description()` | none | string | name in the menu **Post-processor / Select / Category / Description** |
-| `get_category()` | none | string | menu category: `"MILL"`, `"PLASMA"`, `"OTHER"`, ... (any other name creates a menu) |
+| `get_category()` | none | string | menu category: `"Mill"`, `"Plasma"`, `"Other"`, ... (any other name creates a menu) |
 | `get_extention()` | none | string | extension of the output file, without the dot (`'nc'`) |
 | `set_core(value)` | the engine | nothing | store it in `self.core`; do not modify |
 
@@ -271,7 +271,7 @@ class Postpro:
 		return self.lang['description']
 
 	def get_category(self):
-		return 'MILL'
+		return 'Mill'
 
 	def get_extention(self):
 		return 'nc'

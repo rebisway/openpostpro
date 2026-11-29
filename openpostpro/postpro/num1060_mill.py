@@ -26,9 +26,9 @@ class Postpro(Generic):
 	def __init__(self):
 		super().__init__()
 		# the name displayed in the menu
-		self.en_us.update({'description': 'Num 1060'})
-		self.fr_fr.update({'description': 'Num 1060'})
-		self.es_es.update({'description': 'Num 1060'})
+		self.en_us.update({'description': 'Num 1060 - Mill'})
+		self.fr_fr.update({'description': 'Num 1060 - Mill'})
+		self.es_es.update({'description': 'Num 1060 - Mill'})
 
 		# not condensed: a space between the words
 		self.cond = False
