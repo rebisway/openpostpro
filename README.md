@@ -9,19 +9,19 @@ Version **1.3** · Windows and Linux · [Download](https://github.com/rebisway/o
 | <img src="docs/img/readme-vcarve.en.png" width="400" alt="V carving simulated in 3D"><br>V carving, simulated in 3D | <img src="docs/img/readme-pocket.en.png" width="400" alt="Pocket with islands"><br>Pockets with islands |
 | <img src="docs/img/readme-text.en.png" width="400" alt="Warped text"><br>Text warping | <img src="docs/img/readme-machine.en.png" width="400" alt="Machine control"><br>Machine control |
 
-## What it does
+## Features
 
-- **Draw**: 2D geometry, text (on a curve or warped), groups, layers, drawing check; DXF, SVG, Gerber and Excellon import
-- **Machine**: follow with radius compensation, pockets (ramp or helix entry, rest machining), V carving, drilling, tabs; mills, plasma, water jet, wire EDM
-- **Nest** parts on a sheet
-- **Post-process**: Mill and Plasma, Mach3, Num 1060, Burny, HPGL
-- **Simulate** in 3D on a block of material
-- **Control** a GRBL or serial machine (a virtual one is included; still to be validated on real hardware)
-- **Extend** with Python: post-processors, CAD scripts, simulator translators, machine drivers
+- **Drawing**: 2D geometry, text (on a curve or warped), groups, layers, drawing check; DXF, SVG, Gerber and Excellon import
+- **Machining**: follow with radius compensation, pockets (ramp or helix entry, rest machining), V carving, drilling, tabs; mills, plasma, water jet, wire EDM
+- **Automatic nesting** of parts on a sheet
+- **Post-processors**: Mill and Plasma, Mach3, Num 1060, Burny, HPGL
+- **Simulation** in 3D on a block of material
+- **Machine control**: GRBL or serial (a virtual one is included; still to be validated on real hardware)
+- **Python extensions**: post-processors, CAD scripts, simulator translators, machine drivers
 
 8 languages.
 
-## Install
+## Installation
 
 Windows: run the installer or unzip the archive. **Python 3.12 or later** is needed, installed with "Add Python to PATH".
 
@@ -31,7 +31,7 @@ Linux: see [BUILD-LINUX.md](docs/BUILD-LINUX.md). macOS has not been tested.
 
 [User manual](docs/MANUAL.en.md) · [Tools and machines](docs/TOOLS-MACHINES.en.md) · [Simulator](docs/SIMULATOR.en.md) · [Post-processors](docs/POSTPROCESSOR.en.md) · [CAD scripts](docs/CAD-SCRIPTS.en.md)
 
-## Build
+## Compilation
 
 C++20, Dear ImGui, OpenGL, embedded Python. Windows: open `openpostpro/openpostpro.sln` in Visual Studio and build x64. Tests: `python tests/run_tests.py` and the `build_*.bat` files of `tests/cpp`.
 

@@ -9,19 +9,19 @@ Version **1.3** · Windows et Linux · [Télécharger](https://github.com/rebisw
 | <img src="docs/img/readme-vcarve.fr.png" width="400" alt="Gravure en V simulée en 3D"><br>V-carving, simulé en 3D | <img src="docs/img/readme-pocket.fr.png" width="400" alt="Poche avec îlots"><br>Poches avec îlots |
 | <img src="docs/img/readme-text.fr.png" width="400" alt="Texte déformé"><br>Déformation de texte | <img src="docs/img/readme-machine.fr.png" width="400" alt="Pilotage machine"><br>Pilotage machine |
 
-## Ce qu'il fait
+## Fonctionnalités
 
-- **Dessiner** : géométrie 2D, texte (sur une courbe ou déformé), groupes, calques, vérification du dessin ; import DXF, SVG, Gerber et Excellon
-- **Usiner** : suivi avec compensation de rayon, poches (entrée en rampe ou en hélice, reprise de matière), V-carving, perçage, attaches ; fraises, plasma, jet d'eau, électro-érosion à fil
-- **Imbriquer** des pièces sur un panneau
+- **Dessin** : géométrie 2D, texte (sur une courbe ou déformé), groupes, calques, vérification du dessin ; import DXF, SVG, Gerber et Excellon
+- **Usinage** : suivi avec compensation de rayon, poches (entrée en rampe ou en hélice, reprise de matière), V-carving, perçage, attaches ; fraises, plasma, jet d'eau, électro-érosion à fil
+- **Imbrication automatique** de pièces sur un panneau
 - **Post-processeurs** : fraisage et plasma, Mach3, Num 1060, Burny, HPGL
-- **Simuler** en 3D sur un bloc de matière
-- **Piloter** une machine GRBL ou série (une machine virtuelle est fournie ; reste à valider sur du matériel réel)
-- **Étendre** en Python : post-processeurs, scripts CAO, traducteurs du simulateur, pilotes de machine
+- **Simulation** 3D sur un bloc de matière
+- **Pilotage** d'une machine GRBL ou série (une machine virtuelle est fournie ; reste à valider sur du matériel réel)
+- **Extensions** Python : post-processeurs, scripts CAO, traducteurs du simulateur, pilotes de machine
 
 8 langues.
 
-## Installer
+## Installation
 
 Windows : lancez l'installeur ou décompressez l'archive. Il faut **Python 3.12 ou plus récent**, installé avec « Add Python to PATH ».
 
@@ -31,7 +31,7 @@ Linux : voir [BUILD-LINUX.md](docs/BUILD-LINUX.md). macOS n'a pas été testé.
 
 [Manuel](docs/MANUAL.fr.md) · [Outils et machines](docs/TOOLS-MACHINES.fr.md) · [Simulateur](docs/SIMULATOR.fr.md) · [Post-processeurs](docs/POSTPROCESSOR.fr.md) · [Scripts CAO](docs/CAD-SCRIPTS.fr.md)
 
-## Compiler
+## Compilation
 
 C++20, Dear ImGui, OpenGL, Python embarqué. Windows : ouvrez `openpostpro/openpostpro.sln` dans Visual Studio et compilez en x64. Tests : `python tests/run_tests.py` et les fichiers `build_*.bat` de `tests/cpp`.
 
