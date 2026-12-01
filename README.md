@@ -5,9 +5,9 @@
 Version **1.3** · Windows and Linux · [Download](https://github.com/rebisway/openpostpro/releases/latest) · [User manual](docs/MANUAL.en.md) · [Version française](README.fr.md)
 
 <table>
-<tr><td align="center" colspan="2"><img src="docs/img/readme-nesting.en.png" width="400" alt="Automatic nesting"><br>Automatic nesting of parts on a sheet</td></tr>
-<tr><td align="center"><img src="docs/img/readme-vcarve.en.png" width="400" alt="V carving simulated in 3D"><br>V carving, simulated in 3D</td><td align="center"><img src="docs/img/readme-pocket.en.png" width="400" alt="Pocket with islands"><br>Pockets with islands</td></tr>
-<tr><td align="center"><img src="docs/img/readme-text.en.png" width="400" alt="Warped text"><br>Text warping</td><td align="center"><img src="docs/img/readme-machine.en.png" width="400" alt="Machine control"><br>Machine control</td></tr>
+<tr><td align="center"><img src="docs/img/readme-nesting.en.png" width="400" alt="Automatic nesting"><br>Automatic nesting of parts on a sheet</td><td align="center"><img src="docs/img/readme-vcarve.en.png" width="400" alt="V carving simulated in 3D"><br>V carving, simulated in 3D</td></tr>
+<tr><td align="center"><img src="docs/img/readme-pocket.en.png" width="400" alt="Pocket with islands"><br>Pockets with islands</td><td align="center"><img src="docs/img/readme-text.en.png" width="400" alt="Warped text"><br>Text warping</td></tr>
+<tr><td align="center"><img src="docs/img/readme-plasma.en.png" width="400" alt="Simulated plasma cutting"><br>Plasma cutting, simulated: arc lead-ins and lead-outs</td><td align="center"><img src="docs/img/readme-machine.en.png" width="400" alt="Machine control"><br>Machine control</td></tr>
 </table>
 
 ## Features

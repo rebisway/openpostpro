@@ -5,9 +5,9 @@
 Version **1.3** · Windows et Linux · [Télécharger](https://github.com/rebisway/openpostpro/releases/latest) · [Manuel d'utilisation](docs/MANUAL.fr.md) · [English version](README.md)
 
 <table>
-<tr><td align="center" colspan="2"><img src="docs/img/readme-nesting.fr.png" width="400" alt="Imbrication automatique"><br>Imbrication automatique de pièces sur un panneau</td></tr>
-<tr><td align="center"><img src="docs/img/readme-vcarve.fr.png" width="400" alt="Gravure en V simulée en 3D"><br>V-carving, simulé en 3D</td><td align="center"><img src="docs/img/readme-pocket.fr.png" width="400" alt="Poche avec îlots"><br>Poches avec îlots</td></tr>
-<tr><td align="center"><img src="docs/img/readme-text.fr.png" width="400" alt="Texte déformé"><br>Déformation de texte</td><td align="center"><img src="docs/img/readme-machine.fr.png" width="400" alt="Pilotage machine"><br>Pilotage machine</td></tr>
+<tr><td align="center"><img src="docs/img/readme-nesting.fr.png" width="400" alt="Imbrication automatique"><br>Imbrication automatique de pièces sur un panneau</td><td align="center"><img src="docs/img/readme-vcarve.fr.png" width="400" alt="Gravure en V simulée en 3D"><br>V-carving, simulé en 3D</td></tr>
+<tr><td align="center"><img src="docs/img/readme-pocket.fr.png" width="400" alt="Poche avec îlots"><br>Poches avec îlots</td><td align="center"><img src="docs/img/readme-text.fr.png" width="400" alt="Texte déformé"><br>Déformation de texte</td></tr>
+<tr><td align="center"><img src="docs/img/readme-plasma.fr.png" width="400" alt="Découpe plasma simulée"><br>Découpe plasma simulée : entrées et sorties en arc</td><td align="center"><img src="docs/img/readme-machine.fr.png" width="400" alt="Pilotage machine"><br>Pilotage machine</td></tr>
 </table>
 
 ## Fonctionnalités
