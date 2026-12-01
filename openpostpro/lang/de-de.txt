@@ -309,6 +309,7 @@ UNIT_MM=Millimeter
 UNIT_INCH=Zoll
 DEFAULT_UNIT=Standardeinheit
 CHECK_UPDATES=Nach Updates suchen
+SHOW_EXAMPLES=Menü Beispiele anzeigen
 UPDATE_TITLE=Update
 UPDATE_AVAILABLE=Eine neue Version ist verfügbar:
 UPDATE_CURRENT=Ihre Version:

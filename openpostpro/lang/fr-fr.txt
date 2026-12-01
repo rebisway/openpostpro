@@ -313,6 +313,7 @@ UNIT_MM=Millimètre
 UNIT_INCH=Pouce
 DEFAULT_UNIT=Unité par défaut
 CHECK_UPDATES=Vérifier les mises à jour
+SHOW_EXAMPLES=Afficher le menu Exemples
 UPDATE_TITLE=Mise à jour
 UPDATE_AVAILABLE=Une nouvelle version est disponible :
 UPDATE_CURRENT=Votre version :

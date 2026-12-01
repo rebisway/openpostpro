@@ -51,6 +51,7 @@ public:
 	bool use_grid = false;
 	float inc_grid = 10;
 	bool show_decoration = false;
+	bool show_examples = true;	// the Examples entry of the File menu
 	bool check_updates = true;	// at the start, ask the web site of the project for the latest version
 	bool auto_save = false;		// a copy of the document is written beside it every auto_save_minutes
 	int auto_save_minutes = 5;

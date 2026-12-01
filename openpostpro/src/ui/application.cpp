@@ -1145,8 +1145,8 @@ void Application::render_menu()
 					load_file(chosen);
 			}
 			// the examples are copies: the document has no file, so a save asks for a name
-			std::string examples = examples_folder();
-			if (ImGui::BeginMenu(Lang::l("FILE_EXAMPLES"), !examples.empty()))
+			std::string examples = config.show_examples ? examples_folder() : std::string();
+			if (config.show_examples && ImGui::BeginMenu(Lang::l("FILE_EXAMPLES"), !examples.empty()))
 			{
 				std::string chosen;
 				for (const auto& example : example_files(examples))

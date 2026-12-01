@@ -309,6 +309,7 @@ UNIT_MM=Millimeter
 UNIT_INCH=Inch
 DEFAULT_UNIT=Default unit
 CHECK_UPDATES=Check for updates
+SHOW_EXAMPLES=Show the Examples menu
 UPDATE_TITLE=Update
 UPDATE_AVAILABLE=A new version is available:
 UPDATE_CURRENT=Your version:

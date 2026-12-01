@@ -53,6 +53,7 @@ void Config::read()
 	show_decoration = _ini.get_bool(_section, "ShowDecoration", false);
 	show_measures = _ini.get_bool(_section, "ShowMeasures", false);
 	check_updates = _ini.get_bool(_section, "CheckUpdates", true);
+	show_examples = _ini.get_bool(_section, "ShowExamples", true);
 	auto_save = _ini.get_bool(_section, "AutoSave", false);
 	auto_save_minutes = std::clamp((int)_ini.get_float(_section, "AutoSaveMinutes", 5), 1, 120);
 	show_point_as_cross = _ini.get_bool(_section, "ShowPointAsCross", false);
@@ -108,6 +109,7 @@ void Config::write()
 	_ini.set(_section, "ShowDecoration", show_decoration);
 	_ini.set(_section, "ShowMeasures", show_measures);
 	_ini.set(_section, "CheckUpdates", check_updates);
+	_ini.set(_section, "ShowExamples", show_examples);
 	_ini.set(_section, "AutoSave", auto_save);
 	_ini.set(_section, "AutoSaveMinutes", auto_save_minutes);
 	_ini.set(_section, "ShowPointAsCross", show_point_as_cross);
@@ -177,6 +179,11 @@ MessageBoxResult Config::drawUI()
 			if (ImGui::Checkbox(Lang::l("CHECK_UPDATES"), &b))
 			{
 				_ini_temp.set("GENERAL", "CheckUpdates", b);
+			}
+			b = _ini_temp.get_bool("GENERAL", "ShowExamples", true);
+			if (ImGui::Checkbox(Lang::l("SHOW_EXAMPLES"), &b))
+			{
+				_ini_temp.set("GENERAL", "ShowExamples", b);
 			}
 			b = _ini_temp.get_bool("GENERAL", "AutoSave");
 			if (ImGui::Checkbox(Lang::l("AUTOSAVE"), &b))

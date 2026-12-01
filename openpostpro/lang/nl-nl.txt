@@ -309,6 +309,7 @@ UNIT_MM=Millimeter
 UNIT_INCH=Inch
 DEFAULT_UNIT=Standaardeenheid
 CHECK_UPDATES=Controleren op updates
+SHOW_EXAMPLES=Menu Voorbeelden tonen
 UPDATE_TITLE=Update
 UPDATE_AVAILABLE=Er is een nieuwe versie beschikbaar:
 UPDATE_CURRENT=Uw versie:

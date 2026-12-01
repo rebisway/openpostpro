@@ -164,7 +164,7 @@ The delivered scripts are sorted by category: *Import*, *Modify*, *Generation*, 
 
 ![The preferences](img/win-preferences.en.png)
 
-In the preferences: open the last file at start, check for updates, small axes, grid, construction lines, crosses instead of points, display of the machining direction and start, language and default unit; the **Colour** tab sets the colours of the drawing, the toolpaths and the simulation.
+In the preferences: open the last file at start, check for updates, show the Examples menu, small axes, grid, construction lines, crosses instead of points, display of the machining direction and start, language and default unit; the **Colour** tab sets the colours of the drawing, the toolpaths and the simulation.
 
 ## 4. Drawing
 

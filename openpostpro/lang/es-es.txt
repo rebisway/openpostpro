@@ -309,6 +309,7 @@ UNIT_MM=Milímetro
 UNIT_INCH=Pulgada
 DEFAULT_UNIT=Unidad predeterminada
 CHECK_UPDATES=Buscar actualizaciones
+SHOW_EXAMPLES=Mostrar el menú Ejemplos
 UPDATE_TITLE=Actualización
 UPDATE_AVAILABLE=Hay una nueva versión disponible:
 UPDATE_CURRENT=Su versión:

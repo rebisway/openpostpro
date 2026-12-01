@@ -309,6 +309,7 @@ UNIT_MM=Millimetro
 UNIT_INCH=Pollice
 DEFAULT_UNIT=Unità predefinita
 CHECK_UPDATES=Verifica aggiornamenti
+SHOW_EXAMPLES=Mostra il menu Esempi
 UPDATE_TITLE=Aggiornamento
 UPDATE_AVAILABLE=È disponibile una nuova versione:
 UPDATE_CURRENT=La tua versione:
