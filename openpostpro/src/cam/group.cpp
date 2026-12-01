@@ -221,8 +221,15 @@ void Group::add(Toolpath* value)
 			break;
 		}
 
-		n += "_" + std::to_string(_toolpaths.size() + 1);
-		value->name(n);
+		// the first number which is free: after a deletion, the count of toolpaths is the number of another one
+		auto taken = [&](const std::string& candidate)
+		{
+			return std::any_of(_toolpaths.begin(), _toolpaths.end(), [&](Toolpath* t) { return t->name() == candidate; });
+		};
+		size_t number = _toolpaths.size() + 1;
+		while (taken(n + "_" + std::to_string(number)))
+			number++;
+		value->name(n + "_" + std::to_string(number));
 	}
 	
 	// default group params
@@ -706,22 +713,25 @@ void Group::ui()
 		}
 	}
 	
-	// DEPTH
-	ImGui::TableNextRow();
-	ImGui::TableSetColumnIndex(0);
-	ImGui::Spacing();
-	ImGui::Text(Lang::l("GROUP_DEPTH"));
-	ImGui::TableSetColumnIndex(1);
-	double d = _depth;
-	if (ImGui::InputFloat("##GROUP_DEPTH", &d, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
+	// DEPTH: a torch cuts through the material, at the height of the origin
+	if (!is_torch())
 	{
-		try
+		ImGui::TableNextRow();
+		ImGui::TableSetColumnIndex(0);
+		ImGui::Spacing();
+		ImGui::Text(Lang::l("GROUP_DEPTH"));
+		ImGui::TableSetColumnIndex(1);
+		double d = _depth;
+		if (ImGui::InputFloat("##GROUP_DEPTH", &d, 0, 0, "%.3f", ImGuiInputTextFlags_EnterReturnsTrue))
 		{
-			depth(d);
-		}
-		catch (const std::exception& e)
-		{
-			Logger::log(e.what());
+			try
+			{
+				depth(d);
+			}
+			catch (const std::exception& e)
+			{
+				Logger::log(e.what());
+			}
 		}
 	}
 

@@ -46,8 +46,9 @@ The operation saves the new values in the document (tool type, pass depth, spind
 
 A tool whose type is not *End mill* is a **torch**. An operation which uses it:
 
-- hides what a torch does not have: spindle speed and direction, cooling, plunge, pass depth, oblique plunge;
-- is written in the program in **one pass** at the depth of the operation (the cutting height), with no steps;
+- hides what a torch does not have: spindle speed and direction, cooling, plunge, depth, pass depth, oblique plunge;
+- is written in the program in **one pass** at the height of the torch, which is the **origin** of the operation, with no steps;
+- on a **tab**, switches the torch off before it goes up and lights it again after it went down;
 - disables the **Pocket** and **Drilling** buttons of the drawing toolbar while it is the current operation.
 
 In the simulator, when the first operation of the document uses a torch, the tool is a plasma torch: it cuts **through** the block along its cutting moves (G1, G2, G3), whatever its height (a torch stays above the sheet, at 0.5 mm for instance). When the program lights the torch (M3 or the torch command), it cuts only while it is lit; if the program never lights it, every cutting move cuts.

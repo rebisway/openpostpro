@@ -46,8 +46,9 @@ L'opération enregistre ces nouvelles valeurs dans le document (type d'outil, ha
 
 Un outil dont le type n'est pas *Fraise* est une **torche**. Une opération qui l'utilise :
 
-- cache ce qu'une torche n'a pas : vitesse et sens de broche, refroidissement, descente, hauteur de passe, descente oblique ;
-- est écrite dans le programme en **une seule passe** à la profondeur de l'opération (la hauteur de coupe), sans paliers ;
+- cache ce qu'une torche n'a pas : vitesse et sens de broche, refroidissement, descente, profondeur, hauteur de passe, descente oblique ;
+- est écrite dans le programme en **une seule passe** à la hauteur de la torche, qui est l'**origine** de l'opération, sans paliers ;
+- sur une **attache**, éteint la torche avant de la monter et la rallume après la descente ;
 - désactive les boutons **Poche** et **Perçage** de la barre d'outils du dessin tant qu'il est l'opération courante.
 
 Dans le simulateur, quand la première opération du document utilise une torche, l'outil est une torche plasma : elle coupe le bloc **de part en part** le long de ses déplacements d'usinage (G1, G2, G3), quelle que soit sa hauteur (une torche reste au-dessus de la tôle, à 0,5 mm par exemple). Quand le programme allume la torche (M3 ou la commande torche), elle ne coupe que pendant qu'elle est allumée ; si le programme ne l'allume jamais, tous les déplacements d'usinage coupent.

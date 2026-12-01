@@ -81,7 +81,7 @@ The screen is made of:
 - **The module tabs**, under the menu bar: **Drawing** (CAD and CAM), **Output** (the generated program), **Simulation** (the 3D simulation) and **Log** (events, warnings and errors, for example those of a script or a post-processor). The log can also be shown at the bottom of the screen (**Display / Log**).
 - **The Project window**, top left, with two tabs: **Layer** (the layers and their shapes) and **Operation** (the operations and their machining).
 - **The properties window**, just below: it shows the settings of what is selected in the project or in the drawing.
-- **The drawing area**, in the middle. Left button: select and draw; right button: move the view; wheel: zoom. The yellow rectangle is the table of the chosen machine, and the mark at the bottom left is the zero of the machine.
+- **The drawing area**, in the middle. Left button: select and draw; right button: move the view; wheel, or the **+** and **-** keys: zoom. The yellow rectangle is the table of the chosen machine, and the mark at the bottom left is the zero of the machine.
 - **The icon bars**: at the top center (display) and on the right (drawing, modification, machining), see below.
 - **The status bar**, at the bottom: position of the mouse in the drawing (in the unit of the document) and zoom level.
 - At the right of the status bar: the **current layer**, written in its colour, then the **machine** of the document when it has one.
@@ -339,7 +339,7 @@ The log shows how many machinings changed.
 
 ![The tabs of a cut-out](img/ui-follow-tabs.en.png)
 
-On a closed contour, the **tabs** (holding bridges) keep the part in place so that it does not move at the end of the cut: *Tabs count*, *Length*, *Height*, then *Selected tab* and its *position*, which you move with a slider. The tool rises to the height of the tab and goes down again after it. In the program, the cut-out of the plate reads:
+On a closed contour, the **tabs** (holding bridges) keep the part in place so that it does not move at the end of the cut: *Tabs count*, *Length*, *Height*, then *Selected tab* (with its up and down arrows) and its *position*, which you move with a slider. The tool rises to the height of the tab and goes down again after it. In the program, the cut-out of the plate reads:
 
 ```
 (TOOLPATH [Follow the line_1])
@@ -480,7 +480,7 @@ The **simulator** plays the program on a block of material in 3D, before it is s
 
 The screen reads as follows:
 
-- **The 3D view**, in the middle: the block of material, the feed moves (green) and rapid moves (red), the tool. Left button: turn; right button: move; wheel: zoom.
+- **The 3D view**, in the middle: the block of material, the feed moves (green) and rapid moves (red), the tool. Left button: turn; right button: move; wheel, or the **+** and **-** keys: zoom.
 - **The cards**, on the left: elapsed time and length travelled, feed rate, tool, X Y Z position, state (cutting, spindle, coolant, paused) and dimensions of the machined area.
 - **The program**, on the right: the line being played is in colour (red for an error, yellow for a warning); a click on a line goes to that line.
 - **The player buttons**, at the bottom: play / pause (space bar), back to the start, **step** (up to the end of the next move), **line** (up to the end of the next line) and **result** (goes to the end of the program). The slider on the right sets the speed, from ×1 (the real speed of the machine) to ×500, or full speed.

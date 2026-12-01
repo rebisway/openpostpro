@@ -110,6 +110,8 @@ namespace
 			if (c >= '0' && c <= '9')
 				return GLFW_KEY_0 + (c - '0');
 		}
+		if (name == "kp_add") return GLFW_KEY_KP_ADD;
+		if (name == "kp_subtract") return GLFW_KEY_KP_SUBTRACT;
 		if (name == "enter") return GLFW_KEY_ENTER;
 		if (name == "escape") return GLFW_KEY_ESCAPE;
 		if (name == "space") return GLFW_KEY_SPACE;

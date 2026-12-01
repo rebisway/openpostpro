@@ -55,6 +55,7 @@ struct Recorder
 	std::string circular(glm::dvec3 v, glm::dvec2 c, bool cw) { calls.push_back({ 'C', v, c, cw, 0 }); return "C"; }
 	std::string feed(double f) { calls.push_back({ 'F', glm::dvec3(), glm::dvec2(), false, f }); return "F"; }
 	std::string start_single_path() { calls.push_back({ 'S', glm::dvec3(), glm::dvec2(), false, 0 }); return "S"; }
+	std::string stop_single_path() { calls.push_back({ 'E', glm::dvec3(), glm::dvec2(), false, 0 }); return "E"; }
 	int count(char kind) { int n = 0; for (auto& c : calls) n += c.kind == kind; return n; }
 };
 
@@ -325,6 +326,34 @@ int main()
 		CHECK(table.remove("Mill") && !table.remove("Mill"), "remove");
 	}
 
+	std::puts("tabs: a torch goes off before the rise and is lit again after the descent");
+	{
+		// the second side of the square is a tab
+		Curve c = square();
+		c[1].tab = true;
+		Recorder torch, mill;
+		CutPathParams p = params(0, 0, false);
+		p.tab_z = 3;
+		p.torch = true;
+		cut_path(torch, c, p);
+		p.torch = false;
+		cut_path(mill, c, p);
+		CHECK(mill.count('E') == 0 && mill.count('S') == 1, "a cutter does not stop for a tab");
+		// the path is lit once at its start, off and lit again around the tab
+		CHECK(torch.count('S') == 2 && torch.count('E') == 1, "the torch is switched off and on once");
+		int up = -1, off = -1, down = -1, on = -1;
+		for (int i = 0; i < (int)torch.calls.size(); i++)
+		{
+			Call& k = torch.calls[i];
+			if (k.kind == 'E' && off < 0) off = i;
+			if (k.kind == 'L' && near(k.to.z, 3) && up < 0) up = i;
+			if (k.kind == 'L' && near(k.to.z, 0) && up >= 0 && down < 0) down = i;
+			if (k.kind == 'S' && off >= 0 && on < 0) on = i;
+		}
+		CHECK(off >= 0 && up == off + 1, "the torch goes off, then rises");
+		CHECK(down > up && on == down + 1, "the torch goes down, then is lit");
+	}
+
 	std::puts("plunge: vertical");
 	{
 		Recorder post;
@@ -336,6 +365,33 @@ int main()
 		CHECK(post.calls[2].kind == 'F' && near(post.calls[2].feed, 900), "cutting feed after the plunge");
 		CHECK(post.calls[3].kind == 'S', "start of the path");
 		CHECK(post.count('L') == 5, "plunge + 4 sides");
+	}
+
+	std::puts("follow: the side of the entry is saved");
+	{
+		// the tool is centered: the side of the entry is the choice of the user, and it comes back from a file
+		for (bool inside : { false, true })
+		{
+			Follow f(&renderer);
+			f.add(square());
+			f.start_point_type(StartPointType::arc);
+			f.start_point_offset(5);
+			f.start_point_inside(inside);
+			f.update();
+			Follow back(&renderer);
+			back.read(f.write());
+			CHECK((bool)back.start_point_inside() == inside, "the side of the entry is read again");
+			CHECK(back.write() == f.write(), "the same data again");
+		}
+		// an older file has no side: outside, as before
+		Follow old(&renderer);
+		old.add(square());
+		std::string text = old.write();
+		size_t at = text.find("[#INSIDE#]");
+		CHECK(at != std::string::npos, "the tag is written");
+		Follow without(&renderer);
+		without.read(text.substr(0, at));
+		CHECK(!without.start_point_inside(), "an older file gives outside");
 	}
 
 	std::puts("plunge: oblique along a line entry");

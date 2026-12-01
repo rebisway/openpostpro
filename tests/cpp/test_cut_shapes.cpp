@@ -15,6 +15,8 @@
 #include <line.h>
 #include <arc.h>
 #include <circle.h>
+#include <spline.h>
+#include <cad.h>
 #include <cmath>
 #include <cstdio>
 
@@ -277,6 +279,80 @@ int main()
 		layer.visible(false);
 		std::vector<Layer*> layers = { &layer };
 		CHECK(cad_cut::find(layers, glm::dvec2(4, 0), glm::dvec2(4, 0)).empty(), "a hidden layer is ignored");
+	}
+
+	std::puts("spline cut");
+	{
+		// a closed spline of two lines and two half circles (a slot), cut by points: the pieces keep the arcs
+		auto slot = [&]()
+		{
+			Spline* s = new Spline(&renderer);
+			s->add(glm::dvec2(0, 0));
+			s->add(glm::dvec2(10, 0), glm::dvec2(10, 5), 5, false);
+			s->add(glm::dvec2(10, 10));
+			s->add(glm::dvec2(0, 10), glm::dvec2(0, 5), 5, false);
+			s->add(glm::dvec2(0, 0));
+			return s;
+		};
+		auto length = [](Spline* sp)
+		{
+			double total = 0;
+			Curve& c = sp->curve();
+			for (size_t i = 0; i + 1 < c.size(); i++)
+				total += c[i].type == SegmentType::Line ? glm::distance(c[i].point, c[i + 1].point) : 3.14159265358979 * 5;
+			return total;
+		};
+		Spline* s = slot();
+		const double whole = length(s);
+		auto two = cad::split(s, { glm::dvec2(5, 0), glm::dvec2(5, 10) });
+		CHECK(two.size() == 2, "a closed spline cut twice gives two pieces");
+		double sum = 0;
+		bool arcs = false;
+		for (Shape* p : two)
+		{
+			sum += length((Spline*)p);
+			for (Segment& g : ((Spline*)p)->curve())
+				arcs = arcs || g.type == SegmentType::Arc;
+		}
+		CHECK(std::fabs(sum - whole) < 0.001, "the pieces have the length of the spline");
+		CHECK(arcs, "the arcs are kept");
+
+		auto one = cad::split(slot(), { glm::dvec2(5, 0) });
+		CHECK(one.size() == 1 && std::fabs(length((Spline*)one[0]) - whole) < 0.001, "a closed spline cut once is opened");
+		if (one.size() == 1)
+			CHECK_POINT(((Spline*)one[0])->first(), 5, 0, "it starts at the cut");
+
+		CHECK(cad::split(slot(), { glm::dvec2(15, 5), glm::dvec2(5, 0) }).size() == 2, "a cut on an arc");
+		CHECK(cad::split(slot(), { glm::dvec2(10, 0), glm::dvec2(0, 10) }).size() == 2, "cuts on the vertices");
+		CHECK(cad::split(slot(), { glm::dvec2(50, 50) }).empty(), "a point which is not on the spline cuts nothing");
+
+		// the pieces of a cut spline make one curve again, with their arcs
+		{
+			auto pieces = cad::split(slot(), { glm::dvec2(5, 0), glm::dvec2(5, 10) });
+			std::vector<Shape*> chain;
+			for (Shape* p : pieces)
+				chain.push_back(p);
+			if (chain.size() == 2)
+			{
+				// the second piece is turned if it is the other way
+				Curve joined = cad::to_curve(chain);
+				int arcs = 0;
+				for (Segment& g : joined)
+					arcs += g.type == SegmentType::Arc;
+				CHECK(joined.closed(), "the pieces of a spline make a closed curve");
+				CHECK(arcs == 2, "with their two arcs");
+				double perimeter = 0;
+				for (size_t i = 0; i + 1 < joined.size(); i++)
+					perimeter += joined[i].type == SegmentType::Line ? glm::distance(joined[i].point, joined[i + 1].point) : 3.14159265358979 * 5;
+				CHECK(std::fabs(perimeter - whole) < 0.001, "of the same perimeter");
+			}
+		}
+
+		Spline* open = new Spline(&renderer);
+		open->add(glm::dvec2(0, 0));
+		open->add(glm::dvec2(10, 0));
+		open->add(glm::dvec2(10, 10));
+		CHECK(cad::split(open, { glm::dvec2(10, 4), glm::dvec2(0, 0) }).size() == 2, "an open spline cut once gives two pieces");
 	}
 
 	std::printf("%d checks, %d failed\n", g_run, g_fail);

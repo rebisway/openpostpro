@@ -38,6 +38,8 @@ struct CutPathParams
 	double plunge_feed = 500;
 	double feed = 1000;
 	double tab_z = 0;			// height of the tabs
+	// a torch (plasma, water jet) is switched off before it goes up on a tab, and lit again after it went down
+	bool torch = false;
 	// the first segment of the curve is an entry (offset start): the tool goes down along it instead of vertically
 	bool oblique = false;
 	// over this length an open curve goes down from ramp_top to the depth of the pass after its start, and goes up again before
@@ -353,7 +355,13 @@ std::string cut_path(Post& post, const Curve& c, const CutPathParams& p)
 		const bool in_ramp = ramp > 0 && (done < ramp + blend - 0.0001 || total - done < ramp + blend + 0.0001);
 		if (seg_z != last_z && !in_ramp)
 		{
+			// the torch goes off before the rise of a tab and is lit again after its descent
+			const bool rise = seg_z > last_z;
+			if (p.torch && rise)
+				output += post.stop_single_path();
 			output += post.linear(glm::dvec3(from.point, seg_z));
+			if (p.torch && !rise)
+				output += post.start_single_path();
 			last_z = seg_z;
 		}
 		// the segment is cut where a ramp ends or starts inside of it

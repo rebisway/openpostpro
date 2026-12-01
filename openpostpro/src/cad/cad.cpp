@@ -23,6 +23,7 @@
 #include <functional>
 #include <arc.h>
 #include <polyline.h>
+#include <spline.h>
 #include <ellipse.h>
 #include <logger.h>
 #include <text.h>
@@ -150,6 +151,151 @@ std::vector<segment> get_segments(std::vector<segment>& list, glm::dvec2 p)
 	}
 
 	return result;
+}
+
+// The position of a point on a segment of a curve, as a distance from its start; false if the point is not on the segment.
+static bool on_segment(const Segment& from, glm::dvec2 to, glm::dvec2 point, double& along)
+{
+	const double tolerance = 0.001;
+	if (from.type == SegmentType::Line)
+	{
+		const glm::dvec2 d = to - from.point;
+		const double l2 = glm::dot(d, d);
+		if (l2 < 1e-18)
+			return false;
+		const double t = glm::clamp(glm::dot(point - from.point, d) / l2, 0.0, 1.0);
+		if (glm::distance(point, from.point + d * t) > tolerance)
+			return false;
+		along = t * std::sqrt(l2);
+		return true;
+	}
+	if (from.type != SegmentType::Arc)
+		return false;
+	// an arc: the point is on its circle, and between its two ends in its direction
+	if (std::abs(glm::distance(point, from.center) - glm::distance(from.point, from.center)) > tolerance)
+		return false;
+	const double radius = glm::distance(from.point, from.center);
+	const glm::dvec2 a = from.point - from.center, b = to - from.center, c = point - from.center;
+	auto sweep = [&](glm::dvec2 u, glm::dvec2 v)
+	{
+		double angle = std::atan2(u.x * v.y - u.y * v.x, glm::dot(u, v));
+		if (from.cw)
+			angle = -angle;
+		if (angle < -1e-9)
+			angle += 6.28318530717958647692;
+		return angle;
+	};
+	double total = sweep(a, b);
+	if (total < 1e-9)
+		total = 6.28318530717958647692;		// the arc goes all the way around
+	const double to_point = sweep(a, c);
+	if (to_point > total + tolerance / radius)
+		return false;
+	along = (std::min)(to_point, total) * radius;
+	return true;
+}
+
+// A curve cut at points which are on it: the pieces, in the order of the curve (none if no point cuts it). A closed curve is opened at
+// the cut point, or at the first one if there are several.
+static std::vector<Curve> split_curve(Curve& curve, const std::vector<glm::dvec2>& points)
+{
+	const double tolerance = 0.001;
+	std::vector<Curve> pieces;
+	if (curve.size() < 2)
+		return pieces;
+	const bool closed = glm::distance(curve.front().point, curve.back().point) < tolerance;
+
+	// the cut points of each segment, from its start
+	const size_t count = curve.size() - 1;
+	std::vector<std::vector<std::pair<double, glm::dvec2>>> cuts(count);
+	for (glm::dvec2 p : points)
+	{
+		// the ends of an open curve are not cut, and the end of a closed one is its start
+		if (glm::distance(p, curve.back().point) < tolerance || (!closed && glm::distance(p, curve.front().point) < tolerance))
+			continue;
+		for (size_t i = 0; i < count; i++)
+		{
+			double along = 0;
+			if (on_segment(curve[i], curve[i + 1].point, p, along))
+			{
+				cuts[i].push_back({ along, p });
+				break;
+			}
+		}
+	}
+
+	// the points of the curve and of the cuts, in order; a cut at a point of the curve marks it
+	struct Node { Segment segment; bool cut; };
+	std::vector<Node> nodes;
+	bool any = false;
+	for (size_t i = 0; i < count; i++)
+	{
+		std::sort(cuts[i].begin(), cuts[i].end(), [](const auto& x, const auto& y) { return x.first < y.first; });
+		nodes.push_back({ curve[i], false });
+		for (auto& cut : cuts[i])
+		{
+			if (glm::distance(cut.second, nodes.back().segment.point) < tolerance)
+				nodes.back().cut = true;
+			else
+			{
+				Segment inserted = curve[i];
+				inserted.point = cut.second;
+				nodes.push_back({ inserted, true });
+			}
+			any = true;
+		}
+	}
+	nodes.push_back({ curve.back(), false });
+	if (!any)
+		return pieces;
+
+	// the pieces go from a cut to the next one; their last point has no direction of its own
+	auto piece = [&](const std::vector<size_t>& from)
+	{
+		Curve c;
+		for (size_t k = 0; k < from.size(); k++)
+		{
+			const Segment& s = nodes[from[k]].segment;
+			if (k + 1 == from.size() || s.type == SegmentType::Line)
+				c.add(s.point);
+			else
+				c.add(s.type, s.point, s.center, s.radius, s.cw);
+		}
+		return c;
+	};
+	auto range = [&](size_t from, size_t to)
+	{
+		std::vector<size_t> r;
+		for (size_t k = from; k <= to; k++)
+			r.push_back(k);
+		return r;
+	};
+
+	std::vector<size_t> at;
+	for (size_t k = 0; k < nodes.size(); k++)
+		if (nodes[k].cut)
+			at.push_back(k);
+	std::vector<size_t> head = range(0, at.front()), tail = range(at.back(), nodes.size() - 1);
+	if (closed && !nodes.front().cut)
+	{
+		// the last piece goes on with the first one
+		tail.insert(tail.end(), head.begin() + 1, head.end());
+		if (at.size() == 1)
+		{
+			pieces.push_back(piece(tail));
+			return pieces;
+		}
+	}
+	else if (head.size() > 1)
+		pieces.push_back(piece(head));
+	std::vector<std::vector<size_t>> middle;
+	for (size_t k = 0; k + 1 < at.size(); k++)
+		middle.push_back(range(at[k], at[k + 1]));
+	for (auto& m : middle)
+		pieces.push_back(piece(m));
+	if (tail.size() > 1)
+		pieces.push_back(piece(tail));
+	return pieces;
 }
 
 std::vector<Shape*> cad::split(Shape* shape, std::vector<glm::dvec2> points)
@@ -288,6 +434,22 @@ std::vector<Shape*> cad::split(Shape* shape, std::vector<glm::dvec2> points)
 			}
 		}
 		}
+	else if (shape->type() == GraphicType::Spline)
+	{
+		// the segments of a spline are lines and arcs: the pieces are splines too
+		Spline* spline = (Spline*)shape;
+		for (Curve& piece : split_curve(spline->curve(), points))
+		{
+			if (piece.size() < 2)
+				continue;
+			Spline* s = new Spline(shape->render());
+			s->parent(shape->parent());
+			s->add(piece);
+			s->done(true);
+			s->compute();
+			result.push_back(s);
+		}
+	}
 	else if (shape->type() == GraphicType::Polyline)
 	{
 		Polyline* poly = (Polyline*)shape;
@@ -730,8 +892,21 @@ Curve cad::to_curve(std::vector<Shape*> shapes)
 			curve.add(((Circle*)s)->center(), ((Circle*)s)->radius(), false);
 			break;
 		case GraphicType::Spline:
-			curve = ((Spline*)s)->curve();
+		{
+			// the segments keep their arcs; the last point of a spline is the first one of the next shape
+			Curve& source = ((Spline*)s)->curve();
+			for (size_t i = 0; i < source.size(); i++)
+			{
+				if (i + 1 == source.size() && s != shapes.back())
+					break;
+				const Segment& g = source[i];
+				if (g.type == SegmentType::Line)
+					curve.add(g.point);
+				else
+					curve.add(g.type, g.point, g.center, g.radius, g.cw);
+			}
 			break;
+		}
 		}
 	}
 

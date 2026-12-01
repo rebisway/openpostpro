@@ -81,7 +81,7 @@ L'écran est composé de :
 - **Les onglets de module**, sous la barre de menus : **Dessin** (la CAO et la FAO), **Sortie** (le programme généré), **Simulation** (la simulation 3D) et **Journal** (les événements, les avertissements et les erreurs, par exemple celles d'un script ou d'un post-processeur). Le journal peut aussi s'afficher en bas de l'écran (**Affichage / Journal**).
 - **La fenêtre Projet**, en haut à gauche, avec deux onglets : **Calque** (les calques et leurs formes) et **Opération** (les opérations et leurs usinages).
 - **La fenêtre des propriétés**, juste dessous : elle montre les réglages de ce qui est sélectionné dans le projet ou dans le dessin.
-- **La zone de dessin**, au centre. Bouton gauche : sélectionner et dessiner ; bouton droit : déplacer la vue ; molette : zoom. Le rectangle jaune est la table de la machine choisie, le repère en bas à gauche est le zéro de la machine.
+- **La zone de dessin**, au centre. Bouton gauche : sélectionner et dessiner ; bouton droit : déplacer la vue ; molette, ou touches **+** et **-** : zoom. Le rectangle jaune est la table de la machine choisie, le repère en bas à gauche est le zéro de la machine.
 - **Les barres d'icônes** : en haut au centre (affichage) et à droite (dessin, modification, usinage), voir ci-dessous.
 - **La barre d'état**, en bas : position de la souris dans le dessin (dans l'unité du document) et niveau de zoom.
 - À droite de la barre d'état : le **calque courant**, écrit dans sa couleur, puis la **machine** du document quand il en a une.
@@ -339,7 +339,7 @@ Le journal indique le nombre d'usinages modifiés.
 
 ![Les attaches d'une découpe](img/ui-follow-tabs.fr.png)
 
-Sur un contour fermé, les **attaches** (ponts) retiennent la pièce pour qu'elle ne bouge pas à la fin de la découpe : *Nombre d'attaches*, *Longueur*, *Hauteur*, puis *Attache sélectionnée* et sa *position*, réglable avec un curseur. L'outil remonte à la hauteur de l'attache et la redescend ensuite. Dans le programme, la découpe de la plaque se lit :
+Sur un contour fermé, les **attaches** (ponts) retiennent la pièce pour qu'elle ne bouge pas à la fin de la découpe : *Nombre d'attaches*, *Longueur*, *Hauteur*, puis *Attache sélectionnée* (avec ses flèches haut et bas) et sa *position*, réglable avec un curseur. L'outil remonte à la hauteur de l'attache et la redescend ensuite. Dans le programme, la découpe de la plaque se lit :
 
 ```
 (TOOLPATH [Suivre le trait_1])
@@ -480,7 +480,7 @@ Le **simulateur** joue le programme sur un bloc de matière en 3D, avant de l'en
 
 L'écran se lit ainsi :
 
-- **La vue 3D**, au centre : le bloc de matière, les déplacements d'avance (verts) et rapides (rouges), l'outil. Bouton gauche : tourner ; bouton droit : déplacer ; molette : zoom.
+- **La vue 3D**, au centre : le bloc de matière, les déplacements d'avance (verts) et rapides (rouges), l'outil. Bouton gauche : tourner ; bouton droit : déplacer ; molette, ou touches **+** et **-** : zoom.
 - **Les cartes**, à gauche : temps écoulé et longueur parcourue, vitesse d'avance, outil, position X Y Z, état (usinage, broche, arrosage, pause) et dimensions de la zone usinée.
 - **Le programme**, à droite : la ligne jouée est en couleur (rouge pour une erreur, jaune pour un avertissement) ; un clic sur une ligne va à cette ligne.
 - **Les boutons de lecture**, en bas : lecture / pause (barre d'espace), retour au début, **pas** (jusqu'à la fin du prochain mouvement), **ligne** (jusqu'à la fin de la ligne suivante) et **résultat** (va à la fin du programme). Le curseur de droite règle la vitesse, de ×1 (la vitesse réelle de la machine) à ×500, ou pleine vitesse.

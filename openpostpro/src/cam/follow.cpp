@@ -23,7 +23,7 @@
 
 void Follow::update()
 {
-	// (the side of the entry is not saved: with a compensation it follows the side of the tool)
+	// (with a compensation the side of the entry follows the side of the tool)
 	if (_tool_side != ToolSide::Centered)
 		_start_point_inside = _tool_side == ToolSide::Inside;
 
@@ -69,17 +69,14 @@ void Follow::properties()
 
 	if (_original.size() == 1 && _original[0].closed())
 	{
-		// no undo step: _start_point_inside is not part of write()
+		// no undo step
 		if (_start_point_type != StartPointType::normal)
 		{
 			// with a compensation, the side of the entry is the side of the tool: the field is shown, but it can not be changed
 			bool inside = _start_point_inside;
 			ImGui::BeginDisabled(_tool_side != ToolSide::Centered);
 			if (property_bool(Lang::l("INTERIOR"), "##VISIBLE", inside))
-			{
-				_start_point_inside = inside;
-				compute();
-			}
+				modify([&] { _start_point_inside = inside; compute(); });
 			ImGui::EndDisabled();
 		}
 
@@ -131,6 +128,9 @@ std::string Follow::write()
 	result += WN((int)_tool_side);
 	result += WS(std::string("[#EXIT#]"));
 	result += WN((int)_lead_out);
+	// the side of the entry, which the user chooses when the tool is centered (the older data do not have it)
+	result += WS(std::string("[#INSIDE#]"));
+	result += WN((int)_start_point_inside);
 
 	return result;
 }
@@ -222,6 +222,12 @@ void Follow::read(std::string value, double version)
 			int leave = 0;
 			RI(leave, i + 1);
 			_lead_out = leave != 0;
+		}
+		else if (data[i] == "[#INSIDE#]")
+		{
+			int inside = 0;
+			RI(inside, i + 1);
+			_start_point_inside = inside != 0;
 		}
 	}
 

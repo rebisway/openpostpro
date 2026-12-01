@@ -524,10 +524,11 @@ void Toolpath::tabs_properties(const Curve& curve)
 		tabs_init_positions(total);
 		_tab_selected = glm::clamp(_tab_selected, 0, (int)_tabs_positions.size() - 1);
 
-		int selected = _tab_selected + 1;
-		if (property_int(Lang::l("TABS_SELECTED"), "##TABS_SELECTED", selected))
+		// the number of the tab, with arrows up and down
+		double selected = _tab_selected + 1;
+		if (property_updown(Lang::l("TABS_SELECTED"), "##TABS_SELECTED", selected, 1.0))
 		{
-			_tab_selected = glm::clamp(selected, 1, (int)_tabs_positions.size()) - 1;
+			_tab_selected = glm::clamp((int)std::lround(selected), 1, (int)_tabs_positions.size()) - 1;
 			compute();
 		}
 

@@ -539,6 +539,15 @@ void ModSim::render_GUI()
 	if (_ready && !_link.running() && !io.WantTextInput && !ImGui::IsAnyItemActive() && ImGui::IsKeyPressed(ImGuiKey_Space, false))
 		_player.toggle();
 
+	// + and - zoom, also while they are kept pressed
+	if (!io.WantTextInput && !ImGui::IsAnyItemActive() && !io.KeyCtrl)
+	{
+		if (ImGui::IsKeyPressed(ImGuiKey_Equal, true) || ImGui::IsKeyPressed(ImGuiKey_KeypadAdd, true))
+			_view->camera().zoom(1.0f);
+		if (ImGui::IsKeyPressed(ImGuiKey_Minus, true) || ImGui::IsKeyPressed(ImGuiKey_KeypadSubtract, true))
+			_view->camera().zoom(-1.0f);
+	}
+
 	if (_rotating && io.MouseDown[0])
 		_view->camera().rotate(io.MouseDelta.x, io.MouseDelta.y);
 	else

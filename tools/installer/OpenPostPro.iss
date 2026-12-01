@@ -4,7 +4,7 @@
 ;
 ; Windows installer (Inno Setup 6). Per user: no administrator rights, installed under %LocalAppData%\Programs\OpenPostPro.
 ; Built by tools\build-release.ps1 from the staged folder of the release (the same files as the zip):
-;   ISCC /DVersion=1.3.0 /DStageDir=... /DOutputDir=... /DRepoDir=... OpenPostPro.iss
+;   ISCC /DVersion=1.3.1 /DStageDir=... /DOutputDir=... /DRepoDir=... OpenPostPro.iss
 
 #ifndef Version
   #error Version, StageDir, OutputDir and RepoDir are given by tools\build-release.ps1

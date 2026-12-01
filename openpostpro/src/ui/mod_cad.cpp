@@ -1408,6 +1408,18 @@ void ModCad::key_pressed(int key, int scancode, int action, int mods)
 
 	auto k = glfwGetKeyName(key, scancode);
 
+	// + and - zoom (the keys of the keypad too), also while they are kept pressed; the zoom is centered on the mouse, as with the wheel
+	if ((action == GLFW_PRESS || action == GLFW_REPEAT) && !_ctrl)
+	{
+		const bool in = key == GLFW_KEY_KP_ADD || (k != nullptr && (*k == '+' || *k == '='));
+		const bool out = key == GLFW_KEY_KP_SUBTRACT || (k != nullptr && *k == '-');
+		if (in || out)
+		{
+			scroll(0.0, in ? 1.0 : -1.0);
+			return;
+		}
+	}
+
 	if (action == GLFW_PRESS)
 	{
 		// DELETE Key pressed, deleting selected shapes
@@ -1851,11 +1863,13 @@ void ModCad::render_GUI()
 					for (Toolpath* t : g->toolpaths())
 					{
 						ImGuiTreeNodeFlags nflags = node_flags;
-						std::string name = t->name();
+						// two toolpaths can have the same name (a file written by an older version): the identifier of the line is its own
+						const std::string identifier = "##TOOLPATH_" + std::to_string((uintptr_t)t);
+						std::string name = t->name() + identifier;
 						if (t->selected())
 						{
 							if (_f2) // name edition, else treenode name
-								name = "##TOOLPATH_NAME_" + t->name();
+								name = "##TOOLPATH_NAME_" + t->name() + identifier;
 							else
 								nflags |= ImGuiTreeNodeFlags_Selected;
 						}
@@ -3728,6 +3742,18 @@ void ModCad::cut_at_intersections()
 				geometry::rectangle_contains(a->topLeft(), a->bottomRight(), b->topLeft(), b->bottomRight()) ||
 				geometry::rectangle_contains(b->topLeft(), b->bottomRight(), a->topLeft(), a->bottomRight()))
 			{
+				// a spline (lines and arcs) crosses any other shape: the crossings of the two curves
+				if (a->type() == GraphicType::Spline || b->type() == GraphicType::Spline)
+				{
+					Curve ca = cad_extend::curve_of(a), cb = cad_extend::curve_of(b);
+					for (glm::dvec2 p : cad_cut::intersections(ca, cb))
+					{
+						list_points[i].push_back(p);
+						list_points[j].push_back(p);
+					}
+					continue;
+				}
+
 				if (a->type() == GraphicType::Circle && b->type() == GraphicType::Line
 					|| a->type() == GraphicType::Arc && b->type() == GraphicType::Line
 					|| a->type() == GraphicType::Arc && b->type() == GraphicType::Circle
@@ -4074,7 +4100,7 @@ std::vector<Shape*> ModCad::look_for_siblings(Shape* s)
 	std::vector<Shape*> result;
 	result.push_back(s);
 
-	if (s->type() == GraphicType::Line || s->type() == GraphicType::Arc || s->type() == GraphicType::Polyline)
+	if (s->type() == GraphicType::Line || s->type() == GraphicType::Arc || s->type() == GraphicType::Polyline || s->type() == GraphicType::Spline)
 	{
 		// two ends are the same point under this distance: the drawings imported from a DXF are rarely exact (a gap of 0.001
 		// is common), and a contour which does not close can not be machined. The ends of the lines are moved onto each other.
@@ -4082,7 +4108,7 @@ std::vector<Shape*> ModCad::look_for_siblings(Shape* s)
 
 		std::vector<Shape*> shapes;
 		for (Shape* shape : _document->layer_of(s)->shapes())
-			if (shape != s && (shape->type() == GraphicType::Line || shape->type() == GraphicType::Arc || shape->type() == GraphicType::Polyline))
+			if (shape != s && (shape->type() == GraphicType::Line || shape->type() == GraphicType::Arc || shape->type() == GraphicType::Polyline || shape->type() == GraphicType::Spline))
 				shapes.push_back(shape);
 
 		if (shapes.size() > 0)

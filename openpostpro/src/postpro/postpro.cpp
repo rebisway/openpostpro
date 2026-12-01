@@ -755,8 +755,8 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 			// tool goes down again... (without Z, a single pass)
 			std::vector<double> levels;
 			if (g->is_torch() && get_disable_z() == false)
-				// a torch cuts through the material in one pass, at the cutting height
-				levels.push_back(g->depth());
+				// a torch cuts through the material in one pass, at its height (the origin of the group): the depth does not exist for it
+				levels.push_back(g->origin());
 			else if (get_disable_z() == false)
 			{
 				double z = std::max(g->origin() - g->pass(), g->depth());
@@ -995,7 +995,8 @@ std::string Postpro::run(Document* doc, std::string path, std::string version)
 								params.plunge_feed = g->plung_feed();
 								params.feed = g->feed();
 								// tabs keep the tool at the tab height, with a vertical move at their boundaries
-								params.tab_z = g->depth() + t->tabs_height();
+								params.tab_z = (g->is_torch() ? z : g->depth()) + t->tabs_height();
+								params.torch = g->is_torch();
 								params.oblique = g->oblique() && !g->is_torch() && item->lead_in;
 								// a followed line which is open (a single line text) can start by going down and end by going up
 								params.ramp = t->type() == GraphicType::CamFollow && !g->is_torch() ? g->ramp_out() : 0.0;
