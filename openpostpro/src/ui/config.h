@@ -86,7 +86,8 @@ public:
 	glm::vec4 anchorOverLineColor = glm::vec4(0.0f, 1.0f, 0.0f, 1.0f);
 	glm::vec4 decorationColor = glm::vec4(0.871f, 0.871f, 0.871f, 0.5f);
 	glm::vec4 mouseOverColor = glm::vec4(0.0f, 1.0f, 0.0f, 1.0f);
-	glm::vec4 axeColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
+	glm::vec4 axeColor = glm::vec4(0.55f, 0.55f, 0.55f, 1.0f);
+	glm::vec4 cursorColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
 	glm::vec4 gridColor = glm::vec4(1.0f, 1.0f, 1.0f, 0.5f);
 	glm::vec4 background2DColor = glm::vec4(0.25f, 0.25f, 0.25f, 0.0f);
 	glm::vec4 layerColor = glm::vec4(0.278f, 0.78f, 1.0f, 1.0f);

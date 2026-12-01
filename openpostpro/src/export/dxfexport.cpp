@@ -332,7 +332,7 @@ namespace
 		case GraphicType::Text:
 		{
 			auto t = (Text*)s;
-			if (t->reference() == -1)
+			if (t->reference() == -1 && !t->warp() && t->stretch() == 100.0)
 				w.text(layer, t->p1(), t->height(), t->text());
 			else
 				for (auto& outline : t->coordinates())

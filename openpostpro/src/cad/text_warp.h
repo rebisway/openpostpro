@@ -24,6 +24,7 @@
 #define _TEXT_WARP_H
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 #include <glm/glm.hpp>
 
@@ -81,6 +82,95 @@ namespace text_warp
 		for (int i = 0; i < count; i++)
 			result[i] = evaluate(d, count > 1 ? (double)i / (count - 1) : 0.0);
 		return result;
+	}
+
+	// computed shapes of the two lines, in the order of the list of the properties (saved in the drawings: add at the end only)
+	enum class Preset { Free, Circle, Arch, Dome, Bulge, Wave, Perspective, Rise, BowTie, CurvedBowTie, StraightDome };
+	constexpr int preset_count = 11;
+
+	// the number of anchors a preset needs for its curves to be followed closely
+	inline int preset_anchors(Preset preset)
+	{
+		switch (preset)
+		{
+		case Preset::Circle: return 13;
+		case Preset::Wave: case Preset::BowTie: case Preset::CurvedBowTie: case Preset::StraightDome: return 9;
+		case Preset::Arch: case Preset::Dome: case Preset::Bulge: return 5;
+		default: return 2;
+		}
+	}
+
+	// the displacements of the anchors for a preset: `size` is the box of the flat drawing, `intensity` goes from -1 to 1 (its sign
+	// reverses the shape), `bottom` and `top` keep their number of anchors
+	inline void apply(Preset preset, glm::dvec2 size, double intensity, std::vector<glm::dvec2>& bottom, std::vector<glm::dvec2>& top)
+	{
+		const int n = (int)bottom.size();
+		if (preset == Preset::Free || n < 2 || (int)top.size() != n || size.x <= 0 || size.y <= 0)
+			return;
+
+		constexpr double pi = 3.14159265358979323846;
+		const double k = std::clamp(intensity, -1.0, 1.0), w = size.x, h = size.y;
+
+		// the opening of the arc of circle, up to 3/4 of a turn; the inner radius of a short and high text stays positive
+		const double angle = k * (std::min)(1.5 * pi, 1.8 * w / h);
+
+		for (int i = 0; i < n; i++)
+		{
+			const double u = (double)i / (n - 1);
+			glm::dvec2 low(0), high(0);
+			switch (preset)
+			{
+			case Preset::Circle:
+				// concentric arcs, the middle line keeps its length
+				if (std::abs(angle) > 1e-6)
+				{
+					const double radius = w / angle, a = (u - 0.5) * angle;
+					const glm::dvec2 center(w * 0.5, h * 0.5 - radius), direction(std::sin(a), std::cos(a));
+					low = center + (radius - h * 0.5) * direction - glm::dvec2(w * u, 0.0);
+					high = center + (radius + h * 0.5) * direction - glm::dvec2(w * u, h);
+				}
+				break;
+			case Preset::Arch:
+				low.y = high.y = k * h * std::sin(pi * u);
+				break;
+			case Preset::Dome:
+				high.y = k * h * std::sin(pi * u);
+				break;
+			case Preset::Bulge:
+				high.y = 0.4 * k * h * std::sin(pi * u);
+				low.y = -high.y;
+				break;
+			case Preset::Wave:
+				low.y = high.y = 0.5 * k * h * std::sin(2.0 * pi * u);
+				break;
+			case Preset::Perspective:
+				// the height changes from one end to the other, around the middle line
+				high.y = 0.35 * k * h * (2.0 * u - 1.0);
+				low.y = -high.y;
+				break;
+			case Preset::Rise:
+				low.y = high.y = 0.25 * k * w * u;
+				break;
+			case Preset::BowTie:
+				// straight sides which come together in the middle, the ends keep their height
+				high.y = -0.4 * k * h * (1.0 - std::abs(2.0 * u - 1.0));
+				low.y = -high.y;
+				break;
+			case Preset::CurvedBowTie:
+				// curved sides: level at the ends and in the middle, as the wings of a bow tie
+				high.y = -0.4 * k * h * std::sin(pi * u) * std::sin(pi * u);
+				low.y = -high.y;
+				break;
+			case Preset::StraightDome:
+				// the top rises to a point with straight sides, the base stays straight
+				high.y = k * h * (1.0 - std::abs(2.0 * u - 1.0));
+				break;
+			default:
+				break;
+			}
+			bottom[i] = low;
+			top[i] = high;
+		}
 	}
 
 	struct Envelope

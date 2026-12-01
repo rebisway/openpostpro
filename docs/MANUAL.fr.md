@@ -185,9 +185,11 @@ Cliquez une icône de la colonne de droite, puis cliquez dans le dessin. Un **ai
 | ▭ | **Rectangle** | un clic pour le coin inférieur gauche, puis la largeur et la longueur dans la fenêtre ; les quatre lignes forment un groupe |
 | T | **Texte** | un clic, puis le texte et la police dans les propriétés |
 
-Un texte a une police, une hauteur, gras et italique, une position par rapport à la ligne (au-dessus, aligné, en dessous), un espacement entre les lettres et un miroir. Il peut **suivre une courbe** (ligne, arc, cercle ou suite de formes reliées) : sélectionnez le texte puis **Dessin / Lier le texte à l'objet** et cliquez la courbe ; le début du texte se règle avec un curseur.
+Un texte a une police, une **taille**, une **hauteur** en pour cent (elle allonge les lettres sans changer leur largeur), gras et italique, une position par rapport à la ligne (au-dessus, aligné, en dessous), un espacement entre les lettres et un miroir. Il peut **suivre une courbe** (ligne, arc, cercle ou suite de formes reliées) : sélectionnez le texte puis **Dessin / Lier le texte à l'objet** et cliquez la courbe ; le début du texte se règle avec un curseur.
 
 Un texte peut être **déformé** entre une ligne basse et une ligne haute : cochez *Déformer* dans ses propriétés, choisissez le nombre d'**ancres** et déplacez-les à la souris ; le bouton à côté remet les lignes à plat. Un texte lié à une courbe ne se déforme pas.
+
+La liste *Forme* calcule les deux lignes : *Arc de cercle*, *Arche*, *Dôme* courbe ou droit, *Bombé / pincé*, *Vague*, *Perspective*, *Montée*, *Nœud papillon* droit ou courbé. Le curseur *Intensité* règle l'effet (une valeur négative l'inverse ; pour l'arc, il donne l'ouverture). La forme suit les changements du texte tant qu'aucune ancre n'est déplacée à la souris ; la liste revient alors à *Libre*.
 
 ![Texte déformé entre deux lignes](img/readme-text.fr.png)
 
@@ -518,7 +520,7 @@ Le dessin tient en quatre calques : **Bord** (le cercle extérieur, qui sera dé
 
 **1. Le texte autour du cercle.**
 
-1. Créez le cercle guide, puis un texte avec l'outil **T** (police Arial, gras, hauteur 16 mm).
+1. Créez le cercle guide, puis un texte avec l'outil **T** (police Arial, gras, taille 16 mm).
 2. Sélectionnez le texte, choisissez **Dessin / Lier le texte à l'objet** (ou l'icône de la barre du haut) et cliquez le cercle guide. Le texte épouse la courbe ; ses lettres gardent leur taille.
 3. Dans les propriétés du texte, **Position** choisit le côté : *Au-dessus* place les lettres à l'extérieur du cercle, *En dessous* à l'intérieur. **Début** décale le départ du texte le long de la courbe, **Inter-espace** écarte les lettres. Sur une courbe fermée, le texte fait le tour ; sur une courbe ouverte, il continue en ligne droite après le bout.
 4. Le texte suit sa courbe quand elle est déplacée à la souris ou quand l'origine ou l'unité change ; dans les autres cas, le bouton *mettre à jour* de la barre du haut relit la courbe. Un texte plus court que le cercle laisse un vide : l'exemple répète son motif pour faire le tour complet.

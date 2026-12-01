@@ -75,7 +75,8 @@ void Config::read()
 	anchorOverLineColor = geometry::from_string(_ini.get_string("COLOR", "AnchorOverLine", "(0.0;1.0;0.0;1.0)"));	//glm::vec4(0.0f, 1.0f, 0.0f, 1.0f);
 	decorationColor = geometry::from_string(_ini.get_string("COLOR", "Decoration", "(0.871;0.871;0.871;0.5)"));		//glm::vec4(0.871f, 0.871f, 0.871f, 0.5f);
 	mouseOverColor = geometry::from_string(_ini.get_string("COLOR", "MouseOver", "(0.0;1.0;0.0;1.0)"));				//glm::vec4(0.0f, 1.0f, 0.0f, 1.0f);
-	axeColor = geometry::from_string(_ini.get_string("COLOR", "Axe", "(1.0;1.0;1.0;1.0)"));							//glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
+	axeColor = geometry::from_string(_ini.get_string("COLOR", "Axe", "(0.55;0.55;0.55;1.0)"));							//glm::vec4(0.55f, 0.55f, 0.55f, 1.0f);
+	cursorColor = geometry::from_string(_ini.get_string("COLOR", "Cursor", "(1.0;1.0;1.0;1.0)"));
 	gridColor = geometry::from_string(_ini.get_string("COLOR", "Grid", "(1.0;1.0;1.0;0.5)"));						//glm::vec4(1.0f, 1.0f, 1.0f, 0.5f);
 	background2DColor = geometry::from_string(_ini.get_string("COLOR", "Background", "(0.25;0.25;0.25;0.0)"));		//glm::vec4(0.25f, 0.25f, 0.25f, 0.0f);
 	layerColor = geometry::from_string(_ini.get_string("COLOR", "Layer", "(0.278;0.78;1.0;1.0)"));					//glm::vec4(0.278f, 0.78f, 1.0f, 1.0f);
@@ -129,6 +130,7 @@ void Config::write()
 	_ini.set("COLOR", "Decoration", geometry::to_string(decorationColor));
 	_ini.set("COLOR", "MouseOver", geometry::to_string(mouseOverColor));
 	_ini.set("COLOR", "Axe", geometry::to_string(axeColor));
+	_ini.set("COLOR", "Cursor", geometry::to_string(cursorColor));
 	_ini.set("COLOR", "Grid", geometry::to_string(gridColor));
 	_ini.set("COLOR", "Background", geometry::to_string(background2DColor));
 	_ini.set("COLOR", "Layer", geometry::to_string(layerColor));
@@ -283,6 +285,11 @@ MessageBoxResult Config::drawUI()
 			if (ImGui::ColorEdit4(Lang::l("PREF_COLOR_AXIS"), (float*)&c))
 			{
 				_ini_temp.set("COLOR", "Axe", geometry::to_string(c));
+			}
+			c = geometry::from_string(_ini_temp.get_string("COLOR", "Cursor"));
+			if (ImGui::ColorEdit4(Lang::l("PREF_COLOR_CURSOR"), (float*)&c))
+			{
+				_ini_temp.set("COLOR", "Cursor", geometry::to_string(c));
 			}
 			c = geometry::from_string(_ini_temp.get_string("COLOR", "Grid"));
 			if (ImGui::ColorEdit4(Lang::l("PREF_COLOR_GRID"), (float*)&c))

@@ -48,6 +48,7 @@ private:
 	bool _italic = false;							// italic font
 	bool _bold = false;								// bold font
 	double _height = 0.0;							// max for heighest character
+	double _stretch = 100.0;						// height of the letters in percent, their width does not change
 	Font* _font = nullptr;							// hold font object
 	double _inter = 0.0;							// distance between characters, default is 0.0
 	std::vector<int> _chars;						//
@@ -67,6 +68,8 @@ private:
 	bool _warp = false;
 	std::vector<glm::dvec2> _warp_bottom, _warp_top;	// displacements of the anchors from their flat place
 	glm::dvec2 _warp_low = glm::dvec2(0), _warp_size = glm::dvec2(0);	// box of the flat letters, relative to _p1
+	int _warp_preset = 0;							// text_warp::Preset which computes the lines, 0: moved by hand
+	double _warp_intensity = 50.0;					// of the preset, from -100 to 100
 	std::vector<Anchor*> _warp_anchors;				// the bottom ones, then the top ones
 	Buffer* _warp_buffer = nullptr;					// the two lines, drawn for a selected text
 	int _warp_samples = 0;							// vertices of each line in _warp_buffer
@@ -99,6 +102,9 @@ public:
 	double inter() { return _inter; }
 	void height(double value);
 	double height() { return _height; }
+	// vertical stretch of the letters, in percent (10 to 1000)
+	void stretch(double value);
+	double stretch() { return _stretch; }
 	void position(TextPos value);
 	TextPos position() { return _position; }
 	void mirror(bool value);
@@ -115,6 +121,11 @@ public:
 	void warp_anchors(int count);
 	int warp_anchors() { return (int)_warp_bottom.size(); }
 	void warp_reset();
+	// computed shape of the lines (text_warp::Preset), which follows the changes of the text until an anchor is moved by hand
+	void warp_preset(int preset);
+	int warp_preset() { return _warp_preset; }
+	void warp_intensity(double value);
+	double warp_intensity() { return _warp_intensity; }
 	// the displacements are lengths: they follow a change of unit
 	void warp_scale(double factor);
 	std::vector<glm::dvec2> warp_line(bool top) { return top ? _warp_top : _warp_bottom; }

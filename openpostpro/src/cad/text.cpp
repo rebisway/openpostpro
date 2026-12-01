@@ -141,6 +141,17 @@ void Text::height(double value)
 	}
 }
 
+void Text::stretch(double value)
+{
+	value = glm::clamp(value, 10.0, 1000.0);
+	if (_stretch != value)
+	{
+		_stretch = value;
+		_update_origin = true;
+		compute();
+	}
+}
+
 void Text::position(TextPos value)
 {
 	if (_position != value)
@@ -236,8 +247,29 @@ void Text::warp_anchors(int count)
 	compute();
 }
 
+void Text::warp_preset(int preset)
+{
+	preset = glm::clamp(preset, 0, text_warp::preset_count - 1);
+	_warp_preset = preset;
+	const int needed = text_warp::preset_anchors((text_warp::Preset)preset);
+	if (preset != 0 && (int)_warp_bottom.size() < needed)
+	{
+		_warp_bottom.resize(needed);
+		_warp_top.resize(needed);
+		warp_sync();
+	}
+	compute();
+}
+
+void Text::warp_intensity(double value)
+{
+	_warp_intensity = glm::clamp(value, -100.0, 100.0);
+	compute();
+}
+
 void Text::warp_reset()
 {
+	_warp_preset = 0;
 	_warp_bottom.assign(_warp_bottom.size(), glm::dvec2(0));
 	_warp_top = _warp_bottom;
 	compute();
@@ -257,6 +289,7 @@ void Text::warp_line(bool top, std::vector<glm::dvec2> value)
 {
 	if (value.size() != _warp_bottom.size())
 		return;
+	_warp_preset = 0;
 	(top ? _warp_top : _warp_bottom) = value;
 	compute();
 }
@@ -302,6 +335,7 @@ void Text::move(glm::dvec2 point)
 				continue;
 			std::vector<glm::dvec2>& line = i < count ? _warp_bottom : _warp_top;
 			line[i % count] = point - _p1 - warp_rest(i / count, i % count);
+			_warp_preset = 0;
 			compute();
 			return;
 		}
@@ -496,7 +530,13 @@ void Text::compute()
 		std::string test = "é";
 
 		if (_update_origin)
+		{
 			_origin = _font->get_text_coordinates(t, _chars, (float)_height, (float)_inter);
+			// the origin is on the base line: the letters grow from it
+			for (std::vector<glm::dvec2>& line : _origin)
+				for (glm::dvec2& v : line)
+					v.y *= _stretch / 100.0;
+		}
 
 		_update_origin = false;
 
@@ -513,7 +553,7 @@ void Text::compute()
 			}
 
 			double y = 0;
-			double h = (double)_font->get_glyph('o')->height();
+			double h = (double)_font->get_glyph('o')->height() * _stretch / 100.0;
 			if (_position == TextPos::Middle)
 				y = h / 2; // _font->height() / 2.0;
 			else if (_position == TextPos::Down)
@@ -628,6 +668,7 @@ void Text::compute()
 				envelope.size = _warp_size;
 				envelope.bottom = &_warp_bottom;
 				envelope.top = &_warp_top;
+				text_warp::apply((text_warp::Preset)_warp_preset, _warp_size, _warp_intensity / 100.0, _warp_bottom, _warp_top);
 			}
 			// flat lines leave the letters as they are: no segment is cut for nothing
 			auto moved = [](const std::vector<glm::dvec2>& line) { for (glm::dvec2 d : line) if (d != glm::dvec2(0)) return true; return false; };
@@ -806,6 +847,10 @@ void Text::properties()
 	if (property_float(Lang::l("FONT_HEIGHT"), "##FT_HEIGHT", height))
 		modify([&] { this->height(height); });
 
+	auto stretch = _stretch;
+	if (property_updown(Lang::l("FONT_STRETCH"), "##FT_STRETCH", stretch, 5.0))
+		this->stretch(stretch);
+
 	if (!cur_fam.bold_path.empty() || !cur_fam.bold_italic_path.empty())
 	{
 		bool bd = _bold;
@@ -835,6 +880,20 @@ void Text::properties()
 			modify([&] { warp(deform); });
 		if (_warp)
 		{
+			int preset = _warp_preset;
+			std::vector<std::string> presets;
+			for (int i = 0; i < text_warp::preset_count; i++)
+				presets.push_back(Lang::l("FONT_WARP_PRESET" + std::to_string(i)));
+			if (property_combo(Lang::l("FONT_WARP_PRESET"), "##FT_WARP_PRESET", preset, presets))
+				modify([&] { warp_preset(preset); });
+			if (_warp_preset != 0)
+			{
+				// the undo step of a slider is pushed by the helper
+				double intensity = _warp_intensity;
+				if (property_slider(Lang::l("FONT_WARP_INTENSITY"), "##FT_WARP_INTENSITY", intensity, -100.0, 100.0))
+					warp_intensity(intensity);
+			}
+
 			int count = warp_anchors();
 			// the icon of the reset is on the line of the number: the field leaves it its width (icon of 15 and its frame)
 			if (property_int(Lang::l("FONT_WARP_ANCHORS"), "##FT_WARP_ANCHORS", count, 17.0 + ImGui::GetStyle().ItemSpacing.x))
@@ -896,7 +955,14 @@ std::string Text::write()
 		for (const std::vector<glm::dvec2>* line : { &_warp_bottom, &_warp_top })
 			for (glm::dvec2 d : *line)
 				result += std::to_string(d.x) + ';' + std::to_string(d.y) + ';';
+		// the preset of the lines, ignored by the versions which do not know it: S, its number, its intensity
+		if (_warp_preset != 0)
+			result += "S;" + std::to_string(_warp_preset) + ';' + std::to_string(_warp_intensity) + ';';
 	}
+
+	// the height of the letters in percent, ignored by the versions which do not know it
+	if (_stretch != 100.0)
+		result += "V;" + std::to_string(_stretch) + ';';
 
 	return result;
 }
@@ -942,7 +1008,13 @@ void Text::read(std::string value, double version)
 	_warp = false;
 	_warp_bottom.clear();
 	_warp_top.clear();
+	_warp_preset = 0;
+	_warp_intensity = 50.0;
 	const size_t w = marker + 2;
+	_stretch = 100.0;
+	for (size_t i = w; i + 1 < data.size(); i++)
+		if (data[i] == "V")
+			_stretch = glm::clamp(std::stod(data[i + 1]), 10.0, 1000.0);
 	if (w + 1 < data.size() && data[w] == "W")
 	{
 		const size_t anchors = (size_t)std::stoi(data[w + 1]);
@@ -951,6 +1023,13 @@ void Text::read(std::string value, double version)
 			for (size_t i = 0; i < anchors * 2; i++)
 				(i < anchors ? _warp_bottom : _warp_top).push_back(glm::dvec2(std::stod(data[w + 2 + i * 2]), std::stod(data[w + 3 + i * 2])));
 			_warp = true;
+
+			const size_t s = w + 2 + anchors * 4;
+			if (s + 2 < data.size() && data[s] == "S")
+			{
+				_warp_preset = glm::clamp(std::stoi(data[s + 1]), 0, text_warp::preset_count - 1);
+				_warp_intensity = glm::clamp(std::stod(data[s + 2]), -100.0, 100.0);
+			}
 		}
 	}
 	warp_sync();

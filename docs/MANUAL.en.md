@@ -185,9 +185,11 @@ Click an icon of the right column, then click in the drawing. A **magnet** snaps
 | ▭ | **Rectangle** | one click for the lower left corner, then the width and the length in the window; the four lines make a group |
 | T | **Text** | one click, then the text and the font in the properties |
 
-A text has a font, a height, bold and italic, a position relative to the line (above, aligned, below), a spacing between letters and a mirror. It can **follow a curve** (line, arc, circle or a chain of connected shapes): select the text then **Drawing / Link the text to the object** and click the curve; the start of the text is set with a slider.
+A text has a font, a **size**, a **height** in percent (it lengthens the letters without changing their width), bold and italic, a position relative to the line (above, aligned, below), a spacing between letters and a mirror. It can **follow a curve** (line, arc, circle or a chain of connected shapes): select the text then **Drawing / Link the text to the object** and click the curve; the start of the text is set with a slider.
 
 A text can be **warped** between a bottom line and a top line: check *Warp* in its properties, choose the number of **anchors** and drag them with the mouse; the button beside it makes the lines flat again. A text linked to a curve can not be warped.
+
+The *Shape* list computes the two lines: *Circular arc*, *Arch*, *Dome*, *Straight dome*, *Bulge / pinch*, *Wave*, *Perspective*, *Rise*, *Bow tie* or *Curved bow tie*. The *Intensity* slider sets the effect (a negative value reverses it; for the arc, it gives the opening). The shape follows the changes of the text as long as no anchor is moved with the mouse; the list then goes back to *Free*.
 
 ![Text warped between two lines](img/readme-text.en.png)
 
@@ -518,7 +520,7 @@ The drawing has four layers: **Edge** (the outer circle, which will be cut out),
 
 **1. The text around the circle.**
 
-1. Create the guide circle, then a text with the **T** tool (Arial, bold, height 16 mm).
+1. Create the guide circle, then a text with the **T** tool (Arial, bold, size 16 mm).
 2. Select the text, choose **Drawing / Link the text to the object** (or the icon of the top bar) and click the guide circle. The text follows the curve; its letters keep their size.
 3. In the properties of the text, **Position** chooses the side: *Above* puts the letters outside the circle, *Below* inside. **Start** moves the start of the text along the curve, **Spacing** spreads the letters. On a closed curve the text goes round; on an open curve it goes on in a straight line past the end.
 4. The text follows its curve when the curve is moved with the mouse or when the origin or the unit is changed; in the other cases, the *update* button of the top bar reads the curve again. A text shorter than the circle leaves a gap: the example repeats its pattern to go all the way round.

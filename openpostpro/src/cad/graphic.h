@@ -119,6 +119,9 @@ protected:
 	bool property_combo(const char* label, const char* id, int& selected, const std::vector<std::string>& items);
 	// slider: returns true while the value moves; the undo step is pushed by the helper, once per drag (do not call modify())
 	bool property_slider(const char* label, const char* id, double& value, double min, double max);
+	// number with arrows up and down (kept pressed, they repeat): true when the value changes; the undo step is pushed by the
+	// helper, once per typed value or per press (do not call modify())
+	bool property_updown(const char* label, const char* id, double& value, double step);
 	// read only row
 	void property_text(const char* label, const std::string& value);
 

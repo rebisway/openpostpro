@@ -105,7 +105,7 @@ void Graphic::property_label(const char* label)
 	ImGui::TableNextRow();
 	ImGui::TableSetColumnIndex(0);
 	ImGui::Spacing();
-	ImGui::Text(label);
+	ImGui::TextUnformatted(label);
 	ImGui::TableSetColumnIndex(1);
 	ImGui::PushItemWidth(-FLT_MIN);
 }
@@ -164,6 +164,57 @@ bool Graphic::property_float(const char* label, const char* id, double& value)
 			Logger::log(e.what());
 		}
 	}
+	return changed;
+}
+
+bool Graphic::property_updown(const char* label, const char* id, double& value, double step)
+{
+	char input[32];
+	bool changed = false;
+
+	sprintf_s(input, "%.0f", value);
+	property_label(label);
+	ImGui::PushID(id);
+	const float buttons = 2.0f * (ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x);
+	ImGui::SetNextItemWidth(-buttons);
+	if (ImGui::InputText("##value", input, sizeof(input), ImGuiInputTextFlags_EnterReturnsTrue))
+	{
+		try
+		{
+			const double number = std::stod(input);
+			if (number != value)
+			{
+				History::undo(HistoryActionType::Modify, write());
+				value = number;
+				changed = true;
+			}
+		}
+		catch (const std::exception& e)
+		{
+			Logger::log(e.what());
+		}
+	}
+
+	ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
+	for (int direction : { 1, -1 })
+	{
+		ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
+		const bool pressed = ImGui::ArrowButton(direction > 0 ? "##up" : "##down", direction > 0 ? ImGuiDir_Up : ImGuiDir_Down);
+		if (ImGui::IsItemActivated())
+			_slider_snapshot = write();
+		if (pressed)
+		{
+			if (!_slider_snapshot.empty())
+			{
+				History::undo(HistoryActionType::Modify, _slider_snapshot);
+				_slider_snapshot.clear();
+			}
+			value += direction * step;
+			changed = true;
+		}
+	}
+	ImGui::PopItemFlag();
+	ImGui::PopID();
 	return changed;
 }
 

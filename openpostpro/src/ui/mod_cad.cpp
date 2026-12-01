@@ -1600,7 +1600,7 @@ void ModCad::render_frame()
 	}
 
 	// draw cursor
-	_render->set_uniform("inner_color", config.axeColor);
+	_render->set_uniform("inner_color", config.cursorColor);
 	_b_cursor->draw(GL_LINES);
 
 }
