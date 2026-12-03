@@ -133,6 +133,26 @@ std::vector<std::string> Script::sys_path()
 	return result;
 }
 
+std::string Script::python_version()
+{
+	std::string version = Py_GetVersion();
+	return version.substr(0, version.find(' '));
+}
+
+std::string Script::python_folder()
+{
+	auto prefix = PySys_GetObject("base_prefix");
+	if (prefix != NULL && PyUnicode_Check(prefix))
+		return py_utf8(prefix);
+	return "";
+}
+
+std::string Script::python_info()
+{
+	std::string folder = python_folder();
+	return "Python " + python_version() + (folder.empty() ? "" : " - " + folder);
+}
+
 bool Script::module_exists(std::string name)
 {
 	bool found = true;

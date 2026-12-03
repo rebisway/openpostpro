@@ -32,3 +32,10 @@ openpostpro/bin/
 .src/
 captures/
 tests/cpp/nest_result.svg
+
+# Embedded Python for the MSIX package
+openpostpro/python-src/
+openpostpro/python-*-embed-amd64.zip
+
+# MSIX packaging script, not versioned
+tools/build-msix.ps1

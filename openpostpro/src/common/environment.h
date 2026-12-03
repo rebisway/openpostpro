@@ -48,6 +48,9 @@ namespace environment
 
 	std::string user_path();
 
+	// true when the program runs from an MSIX package (Microsoft Store): the Store brings the updates
+	bool is_packaged();
+
 	std::string user_documents();
 
 	std::string application_data_path();

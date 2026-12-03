@@ -414,6 +414,7 @@ void Application::initialize()
 	auto path = environment::combine_path(environment::application_data_path(), "postpro");
 	splash(Lang::t("SPLASH_SCRIPTS"));
 	Script::initialize_python();
+	Logger::log(Script::python_info());
 	Script::add_module_path(environment::combine_path(environment::application_data_path(), "postpro"));
 	Script::add_module_path(environment::combine_path(environment::application_data_path(), "script"));
 
@@ -1522,6 +1523,8 @@ void Application::render_menu()
 				dialog::open_folder("https://openpostpro.rebisway.com");
 			if (ImGui::MenuItem(Lang::l("HELP_GITHUB")))
 				dialog::open_folder("https://github.com/rebisway/openpostpro");
+			if (ImGui::MenuItem(Lang::l("HELP_SUPPORT")))
+				dialog::open_folder("https://buy.stripe.com/bJecN50t7ebH31v6DHg3601");
 			ImGui::Separator();
 			if (ImGui::MenuItem(Lang::l("ABOUT")))
 				_show_about = true;
@@ -1644,6 +1647,15 @@ void Application::render_menu()
 			centered("https://openpostpro.rebisway.com");
 			centered("https://github.com/rebisway/openpostpro");
 			ImGui::NewLine();
+			centered("Python " + Script::python_version());
+			if (ImGui::IsItemHovered() && !Script::python_folder().empty())
+				ImGui::SetTooltip("%s", Script::python_folder().c_str());
+			ImGui::NewLine();
+
+			float support = ImGui::CalcTextSize(Lang::l("HELP_SUPPORT")).x + ImGui::GetStyle().FramePadding.x * 2;
+			ImGui::SetCursorPosX((ImGui::GetWindowSize().x - support) * 0.5f);
+			if (ImGui::Button(Lang::l("HELP_SUPPORT")))
+				dialog::open_folder("https://buy.stripe.com/bJecN50t7ebH31v6DHg3601");
 
 			float button = ImGui::CalcTextSize(Lang::l("BTN_OK")).x + ImGui::GetStyle().FramePadding.x * 2;
 			ImGui::SetCursorPosX((ImGui::GetWindowSize().x - button) * 0.5f);
@@ -1691,7 +1703,8 @@ void Application::render_menu()
 
 		const char* units[] = { Lang::l("UNIT_MM"), Lang::l("UNIT_INCH") };
 		ImGui::Combo(Lang::l("DEFAULT_UNIT"), &_first_unit, units, IM_ARRAYSIZE(units));
-		ImGui::Checkbox(Lang::l("CHECK_UPDATES"), &_first_check_updates);
+		if (!environment::is_packaged())		// the Store brings the updates of a package
+			ImGui::Checkbox(Lang::l("CHECK_UPDATES"), &_first_check_updates);
 
 		ImGui::NewLine();
 		if (ImGui::Button(Lang::l("OK")))
@@ -1943,7 +1956,7 @@ void Application::update_tick()
 	if (!_update_asked && !_display_first_run)
 	{
 		_update_asked = true;
-		if (config.check_updates)
+		if (config.check_updates && !environment::is_packaged())
 			_update.start();
 	}
 	std::string version, error;

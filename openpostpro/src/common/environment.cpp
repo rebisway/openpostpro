@@ -25,6 +25,7 @@
 #include <Windows.h>
 #include <atlstr.h>
 #include <Shlobj.h>
+#include <appmodel.h>
 #define GetCurrentDir _getcwd
 #else
 #include <unistd.h>
@@ -117,6 +118,16 @@ namespace environment
 			path = getpwuid(getuid())->pw_dir;
 		}
 		return std::string(path) + PATH_SEPARATOR;
+#endif
+	}
+
+	bool is_packaged()
+	{
+#ifdef _WIN32
+		UINT32 length = 0;
+		return GetCurrentPackageFullName(&length, NULL) != APPMODEL_ERROR_NO_PACKAGE;
+#else
+		return false;
 #endif
 	}
 

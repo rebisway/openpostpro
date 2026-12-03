@@ -140,6 +140,21 @@ public:
 	static std::vector<std::string> sys_path();
 
 	/// <summary>
+	/// Static method. Return the version and the folder of the python in use ("3.12.4 C:/.../python")
+	/// </summary>
+	static std::string python_info();
+
+	/// <summary>
+	/// Static method. Return the version of the python in use ("3.12.4")
+	/// </summary>
+	static std::string python_version();
+
+	/// <summary>
+	/// Static method. Return the folder of the python in use
+	/// </summary>
+	static std::string python_folder();
+
+	/// <summary>
 	/// Static method. True if python finds a module with this name (script, post-processor or library)
 	/// </summary>
 	static bool module_exists(std::string name);
