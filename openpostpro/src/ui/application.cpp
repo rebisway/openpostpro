@@ -16,6 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 #include "application.h"
+#include <imgui_app_render.h>
 #include <tool.h>
 #include <algorithm>
 #include <filesystem>
@@ -64,36 +65,23 @@ Application::~Application()
 
 void Application::splash(const std::string& message)
 {
-	if (!_splash_on)
+	if (!_splash_on || app_window() == nullptr)
 		return;
 	if (_splash == nullptr)
 	{
-		// the functions of OpenGL are loaded here when the renderers of the modules do not exist yet (loading twice is harmless)
-		if (!OpenGlRenderer::load_functions())
-		{
-			_splash_on = false;
-			return;
-		}
-		GlTexture* texture = new GlTexture();
+		SceneTexture* texture = new SceneTexture();
 		texture->load("splash.png");
 		_splash = texture;
 	}
-	int fw = 0, fh = 0;
-	glfwGetFramebufferSize(glfw_window(), &fw, &fh);
-	glViewport(0, 0, fw, fh);
-	glClearColor(20.0f / 255.0f, 25.0f / 255.0f, 35.0f / 255.0f, 1.0f);
-	glClear(GL_COLOR_BUFFER_BIT);
-
-	ImGui_ImplOpenGL3_NewFrame();
-	ImGui_ImplGlfw_NewFrame();
-	ImGui::NewFrame();
+	const float clear[4] = { 20.0f / 255.0f, 25.0f / 255.0f, 35.0f / 255.0f, 1.0f };
+	app_window()->draw_now([&]()
 	{
 		ImGuiIO& io = ImGui::GetIO();
 		ImDrawList* list = ImGui::GetForegroundDrawList();
 		ImVec2 size((float)_splash->width(), (float)_splash->height());
 		ImVec2 pos(std::floor((io.DisplaySize.x - size.x) / 2), std::floor((io.DisplaySize.y - size.y) / 2));
 		if (_splash->id() != nullptr)
-			list->AddImage((ImTextureID)_splash->id(), pos, ImVec2(pos.x + size.x, pos.y + size.y));
+			list->AddImage((ImTextureID)(uintptr_t)_splash->id(), pos, ImVec2(pos.x + size.x, pos.y + size.y));
 
 		// the name and the version under the logo, the step of the loading above the line
 		ImFont* font = ImGui::GetFont();
@@ -105,10 +93,7 @@ void Application::splash(const std::string& message)
 		centered(34.0f, 196.0f, IM_COL32(240, 240, 240, 255), "OpenPostPro");
 		centered(15.0f, 232.0f, IM_COL32(255, 154, 31, 255), "v" + appinfo::version());
 		centered(14.0f, size.y - 52.0f, IM_COL32(170, 175, 190, 255), message);
-	}
-	ImGui::Render();
-	ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-	glfwSwapBuffers(glfw_window());
+	}, clear);
 }
 
 void Application::splash_end()
@@ -116,7 +101,7 @@ void Application::splash_end()
 	_splash_on = false;
 	if (_splash != nullptr)
 	{
-		delete (GlTexture*)_splash;
+		delete (SceneTexture*)_splash;
 		_splash = nullptr;
 	}
 }
@@ -1627,14 +1612,14 @@ void Application::render_menu()
 
 			if (_about_icon == nullptr)
 			{
-				GlTexture* texture = new GlTexture();
+				SceneTexture* texture = new SceneTexture();
 				texture->load("icon_128.png");
 				_about_icon = texture;
 			}
 			if (_about_icon->id() != nullptr)
 			{
 				ImGui::SetCursorPosX((ImGui::GetWindowSize().x - 96.0f) * 0.5f);
-				ImGui::Image((ImTextureID)_about_icon->id(), ImVec2(96.0f, 96.0f));
+				ImGui::Image((ImTextureID)(uintptr_t)_about_icon->id(), ImVec2(96.0f, 96.0f));
 			}
 
 			centered("OpenPostPro");
@@ -1647,6 +1632,8 @@ void Application::render_menu()
 			centered("https://openpostpro.rebisway.com");
 			centered("https://github.com/rebisway/openpostpro");
 			ImGui::NewLine();
+			// the graphics API and the graphics card with its driver, as the API reports them
+			centered(std::string(imgui_app::render::api_name()) + " - " + imgui_app::render::device_name());
 			centered("Python " + Script::python_version());
 			if (ImGui::IsItemHovered() && !Script::python_folder().empty())
 				ImGui::SetTooltip("%s", Script::python_folder().c_str());
@@ -1666,7 +1653,7 @@ void Application::render_menu()
 	}
 	else if (_about_icon != nullptr)
 	{
-		delete (GlTexture*)_about_icon;
+		delete (SceneTexture*)_about_icon;
 		_about_icon = nullptr;
 	}
 
