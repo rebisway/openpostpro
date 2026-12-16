@@ -1365,6 +1365,12 @@ bool ModSim::command(const std::vector<std::string>& w)
 			bridge::log(text);
 		}
 	}
+	else if (what == "method" && w.size() > 2)
+	{
+		// "sim method grid|tiles": the method of the model of the material
+		_method = w[2] == "grid" ? 0 : 1;
+		_block_dirty = true;
+	}
 	else if (what == "status")
 	{
 		char text[512];
