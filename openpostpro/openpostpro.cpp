@@ -71,11 +71,9 @@ int main(int argc, char** argv)
 	Application application("OpenPostpro");
 
 	application.start_file(start_file);
-	application.initialize();
-	application.run();
-	application.finalize();
+	const int code = application.run();		// the window, initialize(), the loop and finalize()
 
 	Logger::stop();
 
-	return EXIT_SUCCESS;
+	return code;
 }

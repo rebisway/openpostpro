@@ -28,17 +28,18 @@ extern "C" __declspec(dllimport) unsigned int __stdcall timeEndPeriod(unsigned i
 #include "inifile.h"
 #include <imgui.h>
 #include "imgui_impl_glfw.h"
-#include "imgui_impl_opengl3.h"
+#include <imgui_app.h>
 #include "environment.h"
 #include "bridge.h"
 #include <filesystem>
+#include <memory>
 #include <stb_image.h>
 
 #pragma region initialisation/finalization
 Window::Window(std::string title)
 {
 	_title = title;
-	
+
 	IniFile ini;
 
 	_left = ini.get_float(_title, "Left", 20);
@@ -50,68 +51,24 @@ Window::Window(std::string title)
 
 	Logger::log("Load initialization file");
 
-	// initialize_python GLFW
-	if (!glfwInit())
-	{
-		Logger::error("GLFW Initialization failed");
-		exit(EXIT_FAILURE);
-	}
-
-	Logger::log("GLFW initialized");
-
-	// set python_error callback which is global
-	glfwSetErrorCallback(error_callback);
-
-	// define the window as rezisable
-	glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
-	glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-
-	//_renderer->initialize_GLFW();
-
-	// creating GLFW window
-	// change width and height to force resize callback
-	_window = glfwCreateWindow((int)(_width + 1), (int)(_height + 1), _title.data(), NULL, NULL);
-	if (!_window)
-	{
-		Logger::error("GLFW Window or OpenGL context creation failed");
-		exit(EXIT_FAILURE);
-	}
-	else
-		Logger::log("GLFW Window created");
-
-	// associate this object with the GLFW window
-	glfwSetWindowUserPointer(_window, this);
-
-	set_icon();
-
-	// register callbacks
-	glfwSetFramebufferSizeCallback(_window, framebuffer_size_callback);
-	glfwSetKeyCallback(_window, key_callback);
-	glfwSetCharCallback(_window, character_callback);
-	glfwSetCursorPosCallback(_window, cursor_position_callback);
-	glfwSetCursorEnterCallback(_window, cursor_enter_callback);
-	glfwSetMouseButtonCallback(_window, mouse_button_callback);
-	glfwSetScrollCallback(_window, scroll_callback);
-	glfwSetDropCallback(_window, drop_callback);
-
-	// make this window as the current context
-	glfwMakeContextCurrent(_window);
-
-	// set by default V-Sync to minimize processor load
-	glfwSwapInterval(1);
-
-	//_camera = NULL;
-
-	Logger::log("GLFW parameters applied");
+	// GLFW is started by imgui_app when the loop begins; its error callback is global and can be set before
+	glfwSetErrorCallback([](int, const char* description) { Logger::log(std::string("ERROR: ") + description); });
 }
 
 Window::~Window()
 {
+}
+
+// The position and the size of the window are kept in the ini file
+void Window::save_placement()
+{
+	if (_window == nullptr)
+		return;
 	IniFile ini;
 
 	int w, h, l, t;
 
-	glfwGetWindowSize(_window, &w, & h);
+	glfwGetWindowSize(_window, &w, &h);
 	glfwGetWindowPos(_window, &l, &t);
 
 	_left = (float)l;
@@ -127,15 +84,6 @@ Window::~Window()
 	ini.set(_title, "Driver", _driver);
 
 	ini.write();
-
-	//delete _renderer;
-
-	// close window and release context
-	glfwDestroyWindow(_window);
-
-	// release GLFW library
-	glfwTerminate();
-
 }
 
 void Window::set_icon()
@@ -167,15 +115,11 @@ void Window::set_icon()
 
 void Window::initialize()
 {
-	//_renderer->initialize_python();
-
 	glfwSetWindowPos(_window, (int)_left, (int)_top);
 	glfwSetWindowSize(_window, (int)_width, (int)_height);
 	glfwShowWindow(_window);
 
-	// Setup Dear ImGui context
-	IMGUI_CHECKVERSION();
-	ImGui::CreateContext();
+	// the Dear ImGui context and its backends are made by imgui_app
 	ImGuiIO& io = ImGui::GetIO(); (void)io;
 
 	IniFile ini;
@@ -201,10 +145,6 @@ void Window::initialize()
 	ImGui::StyleColorsClassic();
 	//ImGui::StyleColorsLight();
 
-	// Setup Platform/Renderer bindings
-	ImGui_ImplGlfw_InitForOpenGL(_window, true);
-	ImGui_ImplOpenGL3_Init();
-
 	_default_font = io.Fonts->AddFontDefault();
 
 	auto path = environment::application_path() + "\\fonts\\" + "ProggyTiny.ttf";
@@ -219,10 +159,6 @@ void Window::initialize()
 void Window::finalize()
 {
 	if (Finalized) Finalized(this);
-
-	ImGui_ImplOpenGL3_Shutdown();
-	ImGui_ImplGlfw_Shutdown();
-	ImGui::DestroyContext();
 }
 
 void Window::show() 
@@ -241,174 +177,114 @@ void Window::close()
 }
 
 
-void Window::doEvents()
-{
-	glfwPollEvents();
-}
-
 void Window::simulate_cursor(double x, double y)
 {
 	ImGui_ImplGlfw_CursorPosCallback(_window, x, y);
-	cursor_position_callback(_window, x, y);
+	cursor_position(x, y);
 }
 
 void Window::simulate_button(int button, int action, int mods)
 {
 	ImGui_ImplGlfw_MouseButtonCallback(_window, button, action, mods);
-	mouse_button_callback(_window, button, action, mods);
+	mouse_button(button, action, mods);
 }
 
 void Window::simulate_scroll(double x, double y)
 {
 	ImGui_ImplGlfw_ScrollCallback(_window, x, y);
-	scroll_callback(_window, x, y);
+	scroll(x, y);
 }
 
 void Window::simulate_key(int key, int action, int mods)
 {
 	int scancode = glfwGetKeyScancode(key);
 	ImGui_ImplGlfw_KeyCallback(_window, key, scancode, action, mods);
-	key_callback(_window, key, scancode, action, mods);
+	this->key(key, scancode, action, mods);
 }
 
 void Window::simulate_char(unsigned int codepoint)
 {
 	ImGui_ImplGlfw_CharCallback(_window, codepoint);
-	character_callback(_window, codepoint);
+	character(codepoint);
 }
 #pragma endregion
 
 #pragma region rendering loop
-void Window::run()
+// The application of imgui_app which gives the events and the frames of the loop to the window. The scene is drawn by the modules
+// with their own OpenGL renderers, between the clear and the interface (imgui_app::Application::scene).
+class WindowHost : public imgui_app::Application
 {
-	bool busy = false;
-	while (true)
+public:
+	explicit WindowHost(Window& window) : _window(window) {}
+
+	void frame() override
 	{
-		const double frame = glfwGetTime();
-		if (glfwWindowShouldClose(_window))
+		if (!_sized)
 		{
-			if (onCloseRequested())
-				break;
-			glfwSetWindowShouldClose(_window, GLFW_FALSE);
+			// the modules know the size of the window before the first frame
+			_sized = true;
+			int w = 0, h = 0;
+			glfwGetFramebufferSize(_window._window, &w, &h);
+			_window.onSizeChanged((float)w, (float)h);
 		}
-
-		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-		glClearColor(0.3f, 0.3f, 0.32f, 1.0f);
-
-		// the test bridge (Debug build, when it is asked for) gives its events before the frame is built
-		bridge::poll(this);
-
-		onRenderFrame();
-
-
-		// Start the Dear ImGui frame
-		ImGui_ImplOpenGL3_NewFrame();
-		ImGui_ImplGlfw_NewFrame();
-		ImGui::NewFrame();
-
-		onRenderGUI();
-
-		// Rendering
-		ImGui::Render();
-
-
-		ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-
-		bridge::after_render(this);
-
-		glfwSwapBuffers(_window);
-		glfwPollEvents();
-
-		// While there is background work (a program sent to a machine), the time of the frame is not spent waiting for the
-		// screen: the work is called every millisecond until the next frame
-		const bool was_busy = busy;
-		busy = onBackground();
-		if (busy != was_busy)
-		{
-			glfwSwapInterval(busy ? 0 : 1);
-#ifdef _WIN32
-			if (busy) timeBeginPeriod(1); else timeEndPeriod(1);
-#endif
-		}
-		while (busy && glfwGetTime() - frame < 1.0 / 60)
-		{
-			std::this_thread::sleep_for(std::chrono::milliseconds(1));
-			busy = onBackground();
-			if (!busy)
-			{
-				glfwSwapInterval(1);
-#ifdef _WIN32
-				timeEndPeriod(1);
-#endif
-			}
-		}
+		_window.onRenderGUI();
 	}
 
-	onClosing();
+	void scene(imgui_app::scene::Context&) override { _window.onRenderFrame(); }
+
+	void before_frame() override { bridge::poll(&_window); }					// the test bridge gives its events before the frame is built
+	void after_draw() override { bridge::after_render(&_window); }
+
+	void on_framebuffer_size(int w, int h) override { _window.onSizeChanged((float)w, (float)h); }
+	void on_cursor_pos(double x, double y) override { _window.cursor_position(x, y); }
+	void on_mouse_button(int button, int action, int mods) override { _window.mouse_button(button, action, mods); }
+	void on_scroll(double x, double y) override { _window.scroll(x, y); }
+	void on_cursor_enter(bool entered) override { _window.cursor_enter(entered); }
+	void on_key(int key, int scancode, int action, int mods) override { _window.key(key, scancode, action, mods); }
+	void on_char(unsigned int codepoint) override { _window.character(codepoint); }
+	void on_drop(const std::vector<std::string>& paths) override { _window.onDrop(paths); }
+	bool close_requested() override { return _window.onCloseRequested(); }
+	bool background() override { return _window.onBackground(); }
+
+	void closing() override
+	{
+		_window.onClosing();
+		_window.finalize();
+		_window.save_placement();
+	}
+
+private:
+	Window& _window;
+	bool _sized = false;
+};
+
+int Window::run()
+{
+	imgui_app::Config config;
+	config.title = _title;
+	config.width = (int)_width;
+	config.height = (int)_height;
+	config.renderer = imgui_app::Renderer::OpenGL;		// the modules draw with OpenGL for now
+	config.scene = true;
+	config.ini_file = "imgui.ini";
+	config.cjk = false;
+	config.clear_color[0] = 0.3f, config.clear_color[1] = 0.3f, config.clear_color[2] = 0.32f, config.clear_color[3] = 1.0f;
+	config.log = [](const std::string& message) { Logger::log(message); };
+
+	const imgui_app::Factory factory = [this](imgui_app::Window& window) -> std::unique_ptr<imgui_app::Application>
+	{
+		_window = window.handle();
+		set_icon();
+		initialize();
+		return std::make_unique<WindowHost>(*this);
+	};
+	return imgui_app::run(config, factory);
 }
 #pragma endregion
 
-#pragma region camera
-//Camera* Window::camera()
-//{
-//	return _camera;
-//}
-//
-//void Window::camera(Camera* c)
-//{
-//	if (_camera && _internal_camera)
-//	{
-//		delete _camera;
-//		_internal_camera = false;
-//	}
-//	_camera = c;
-//}
-//
-//void Window::orthographic()
-//{
-//	if (_camera && _internal_camera)
-//	{
-//		delete _camera;
-//	}
-//	_internal_camera = true;
-//	_camera = new OrthographicCamera();
-//}
-//Texture* Window::load_texture(std::string path)
-//{
-//	return _renderer->load_texture(path);
-//}
-#pragma endregion
-
-#pragma region internal callbacks
-void Window::error_callback(int error, const char* description)
+#pragma region events
+void Window::mouse_button(int button, int action, int mods)
 {
-	Logger::log(std::string("ERROR: ") + description);
-}
-
-void Window::framebuffer_size_callback(GLFWwindow* window, int width, int height)
-{
-	Window* w = (Window*)glfwGetWindowUserPointer(window);
-
-	//if (w->_camera)
-	//	w->_camera->set_size((float)width, (float)height);
-
-	w->delegate_size_changed((float)width, (float)height);
-}
-
-void Window::cursor_position_callback(GLFWwindow* window, double xpos, double ypos)
-{
-	Window* w = (Window*)glfwGetWindowUserPointer(window);
-
-	//if (w->_camera)
-	//	w->_camera->mouseMove((float)xpos, (float)ypos);
-
-	w->delegate_cursor_position(xpos, ypos);
-}
-
-void Window::mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
-{
-	Window* w = (Window*)glfwGetWindowUserPointer(window);
-
 	ImGuiIO& io = ImGui::GetIO(); (void)io;
 	if (io.WantCaptureMouse)
 		return;
@@ -416,78 +292,16 @@ void Window::mouse_button_callback(GLFWwindow* window, int button, int action, i
 	if (button == GLFW_MOUSE_BUTTON_LEFT)
 	{
 		if (action == GLFW_PRESS)
-		{
-			//if (w->_camera)
-			//	w->_camera->mouseLeftDown();
-			w->delegate_left_down();
-		}
+			onLeftButtonDown();
 		else if (action == GLFW_RELEASE)
-		{
-			//if (w->_camera)
-			//	w->_camera->mouseLeftUp();
-			w->delegate_left_up();
-		}
+			onLeftButtonUp();
 	}
 	else if (button == GLFW_MOUSE_BUTTON_RIGHT)
 	{
 		if (action == GLFW_PRESS)
-		{
-			//if (w->_camera)
-			//	w->_camera->mouseRightDown();
-			w->delegate_right_down();
-		}
+			onRightButtonDown();
 		else if (action == GLFW_RELEASE)
-		{
-			//if (w->_camera)
-			//	w->_camera->mouseRightUp();
-			w->delegate_right_up();
-		}
+			onRightButtonUp();
 	}
-}
-
-void Window::scroll_callback(GLFWwindow* window, double xoffset, double yoffset)
-{
-	Window* w = (Window*)glfwGetWindowUserPointer(window);
-
-	//if (w->_camera)
-	//	w->_camera->mouseWheel((float)xoffset, (float)yoffset);
-
-	w->delegate_scroll(xoffset, yoffset);
-}
-
-void Window::cursor_enter_callback(GLFWwindow* window, int entered)
-{
-	Window* w = (Window*)glfwGetWindowUserPointer(window);
-
-	if (entered)
-		w->delegate_enter();
-	else
-		w->delegate_leave();
-}
-
-void Window::key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
-{
-	Window* w = (Window*)glfwGetWindowUserPointer(window);
-
-	w->delegate_key(key, scancode, action, mods);
-}
-
-void Window::character_callback(GLFWwindow* window, unsigned int codepoint)
-{
-	Window* w = (Window*)glfwGetWindowUserPointer(window);
-
-	w->delegate_character(codepoint);
-}
-
-void Window::drop_callback(GLFWwindow* window, int count, const char** paths)
-{
-	Window* w = (Window*)glfwGetWindowUserPointer(window);
-
-	std::vector<std::string> data;
-
-	for (int i = 0; i < count; i++)
-		data.push_back(paths[i]);
-
-	w->delegate_drop(data);
 }
 #pragma endregion

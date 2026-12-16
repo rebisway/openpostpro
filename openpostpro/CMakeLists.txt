@@ -30,12 +30,6 @@ set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # ---------------------------------------------------------------------------------------------
 add_library(opp_third STATIC
 	${SRC}/third/gl3w/GL/gl3w.c
-	${SRC}/third/IMGUI/imgui.cpp
-	${SRC}/third/IMGUI/imgui_draw.cpp
-	${SRC}/third/IMGUI/imgui_tables.cpp
-	${SRC}/third/IMGUI/imgui_widgets.cpp
-	${SRC}/third/IMGUI/backends/imgui_impl_glfw.cpp
-	${SRC}/third/IMGUI/backends/imgui_impl_opengl3.cpp
 	${SRC}/third/IMGUI_third/ImGuiColorTextEdit/TextEditor.cpp)
 
 target_include_directories(opp_third PUBLIC
@@ -46,6 +40,20 @@ target_include_directories(opp_third PUBLIC
 	${SRC}/third/GLM)
 target_link_libraries(opp_third PUBLIC glfw ${CMAKE_DL_LIBS} Threads::Threads)
 target_compile_options(opp_third PRIVATE -w)
+
+# ---------------------------------------------------------------------------------------------
+# imgui-app (git submodule in src/third/imgui-app): window, main loop, graphics backends (OpenGL, Vulkan).
+# It uses the Dear ImGui of src/third/IMGUI.
+# ---------------------------------------------------------------------------------------------
+set(IMGUI_APP_DIR ${SRC}/third/imgui-app)
+if(EXISTS ${IMGUI_APP_DIR}/CMakeLists.txt)
+	set(IMGUI_APP_IMGUI_DIR ${SRC}/third/IMGUI CACHE PATH "" FORCE)
+	set(IMGUI_APP_VULKAN OFF CACHE BOOL "" FORCE)		# the modules draw with OpenGL for now
+	set(IMGUI_APP_GLSLANG OFF CACHE BOOL "" FORCE)
+	add_subdirectory(${IMGUI_APP_DIR} imgui-app)
+else()
+	message(STATUS "imgui-app submodule missing: git submodule update --init")
+endif()
 
 # ---------------------------------------------------------------------------------------------
 # Application
@@ -84,7 +92,8 @@ if(OPP_PERMISSIVE)
 	target_compile_options(openpostpro PRIVATE -fpermissive)
 endif()
 
-target_link_libraries(openpostpro PRIVATE opp_third glfw Freetype::Freetype Python3::Python Threads::Threads ${CMAKE_DL_LIBS})
+# Dear ImGui and its backends are in imgui_app (which uses the folder src/third/IMGUI)
+target_link_libraries(openpostpro PRIVATE imgui_app opp_third glfw Freetype::Freetype Python3::Python Threads::Threads ${CMAKE_DL_LIBS})
 if(TARGET OpenGL::GL)
 	target_link_libraries(openpostpro PRIVATE OpenGL::GL)
 endif()

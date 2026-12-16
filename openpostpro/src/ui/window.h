@@ -51,16 +51,15 @@ private:
 	std::string _title;
 	std::string _imgui_ini;
 
-#pragma region internal callback
-	static void error_callback(int error, const char* description);
-	static void framebuffer_size_callback(GLFWwindow* window, int width, int height);
-	static void cursor_position_callback(GLFWwindow* window, double xpos, double ypos);
-	static void mouse_button_callback(GLFWwindow* window, int button, int action, int mods);
-	static void scroll_callback(GLFWwindow* window, double xoffset, double yoffset);
-	static void cursor_enter_callback(GLFWwindow* window, int entered);
-	static void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods);
-	static void character_callback(GLFWwindow* window, unsigned int codepoint);
-	static void drop_callback(GLFWwindow* window, int count, const char** paths);
+#pragma region events of the window (given by imgui_app, or simulated)
+	void cursor_position(double xpos, double ypos) { onMouseMove(xpos, ypos); }
+	void mouse_button(int button, int action, int mods);
+	void scroll(double xoffset, double yoffset) { onScroll(xoffset, yoffset); }
+	void cursor_enter(bool entered) { if (entered) onEnter(); else onLeave(); }
+	void key(int key, int scancode, int action, int mods) { onKeyPressed(key, scancode, action, mods); }
+	void character(unsigned int codepoint) { onCharacterInput(codepoint); }
+	void save_placement();
+	friend class WindowHost;
 #pragma endregion
 
 #pragma region callback transfert
@@ -178,15 +177,17 @@ public:
 #pragma endregion
 
 #pragma region loop
+	// Everything: creates the window (imgui_app), calls initialize(), runs the loop until the window closes, then calls finalize().
+	// Returns the exit code of the process.
+	int run();
+	// Called by run() once the window and the graphics context exist, and when the loop is over (the window still exists)
 	virtual void initialize();
 
 	GLFWwindow* glfw_window() { return _window; }
 
 	// the icon of the window, from the png files of the textures folder (sizes 16 to 256)
 	void set_icon();
-	void run();
 	virtual void finalize();
-	virtual void doEvents();
 #pragma endregion
 
 #pragma region window properties
