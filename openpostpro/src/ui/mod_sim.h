@@ -141,7 +141,8 @@ public:
 	~ModSim();
 
 	void display(float left, float top, float width, float height) override;
-	void render_frame() override {}
+	void render_frame() override;
+	float _view_y = 0, _view_w = 0, _view_h = 0;		// the area of the 3D view, set when the interface is drawn
 	bool background() override { update_machine(); return _link.running(); }
 	void render_GUI() override;
 	void render_menu() override;

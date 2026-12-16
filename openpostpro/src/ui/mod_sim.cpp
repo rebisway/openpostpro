@@ -17,7 +17,7 @@
 
 #include <tool.h>
 #include "mod_sim.h"
-#include "renderer_opengl.h"
+#include "renderer_scene.h"
 #include "group.h"
 #include "bridge.h"
 #include <imgui.h>
@@ -45,7 +45,7 @@ ModSim::ModSim(Window* window) : Module(window)
 	_show = true;
 
 	// its own renderer, as the drawing module has
-	_render = new OpenGlRenderer();
+	_render = new SceneRenderer();
 	_render->initialize();
 	_render->initialize_GLFW();
 	_view = new SimView(_render);
@@ -573,11 +573,17 @@ void ModSim::render_GUI()
 	if (_show_program)
 		draw_program(_top + 0.0f, 330.0f);
 
-	float program_width = _show_program ? 330.0f : 0.0f;
-	float x = _left;
-	float y = _top + _controls_height;
-	float w = _width - program_width;
-	float h = _height - _controls_height;
+	// the 3D view is drawn by render_frame(), when the scene of the window is drawn: here only its area is kept
+	const float program_width = _show_program ? 330.0f : 0.0f;
+	_view_y = _top + _controls_height;
+	_view_w = _width - program_width;
+	_view_h = _height - _controls_height;
+}
+
+// The scene of the window: the 3D view, behind the interface
+void ModSim::render_frame()
+{
+	const float y = _view_y, w = _view_w, h = _view_h;
 	_render->clear(_view->background.r, _view->background.g, _view->background.b, 1.0f);
 	if (w > 16.0f && h > 16.0f)
 	{
@@ -595,7 +601,6 @@ void ModSim::render_GUI()
 		_render->set_bottom((std::max)(0.0f, _window->height() - _top - _height));
 		_render->set_size(_width, _height);
 	}
-	(void)x;
 }
 
 enum SimIcon { IC_PLAY, IC_PAUSE, IC_BEGIN, IC_STEP, IC_LINE, IC_END, IC_MATERIAL, IC_FEED, IC_RAPID, IC_TOOL, IC_AXES, IC_TOP, IC_FRONT, IC_ISO, IC_SETTINGS, IC_PROGRAM };
