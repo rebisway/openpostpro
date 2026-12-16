@@ -975,7 +975,7 @@ void Application::onRenderGUI()
 							module->selected(true);
 						}				
 
-						module->render_frame();
+						// the scene of the module is drawn by onRenderFrame(), in the scene of the window
 						module->render_GUI();
 						_mutex.unlock();
 					}
