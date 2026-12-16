@@ -33,7 +33,7 @@ void bridge::after_render(Window*) {}
 
 #else
 
-#include <GL/gl3w.h>		// before GLFW, which would define the OpenGL types by its own way
+#include <imgui_app.h>
 #include "window.h"
 #include <GLFW/glfw3.h>
 #include <deque>
@@ -354,23 +354,9 @@ void bridge::after_render(Window* window)
 	if (!g_enabled || g_screenshot.empty())
 		return;
 
-	int width = 0, height = 0;
-	glfwGetFramebufferSize(window->window(), &width, &height);
-	std::vector<unsigned char> pixels((size_t)width * height * 4);
-	glReadBuffer(GL_BACK);
-	glPixelStorei(GL_PACK_ALIGNMENT, 1);
-	glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
-
-	// the origin of OpenGL is at the bottom
-	std::vector<unsigned char> flipped(pixels.size());
-	for (int y = 0; y < height; y++)
-		std::copy(pixels.begin() + (size_t)(height - 1 - y) * width * 4, pixels.begin() + (size_t)(height - y) * width * 4, flipped.begin() + (size_t)y * width * 4);
-	for (size_t i = 3; i < flipped.size(); i += 4)
-		flipped[i] = 255;
-
 	auto path = g_folder / g_screenshot;
-	int ok = stbi_write_png(path.string().c_str(), width, height, 4, flipped.data(), width * 4);
-	log("screenshot " + path.string() + " " + std::to_string(width) + "x" + std::to_string(height) + (ok ? " ok" : " FAILED"));
+	bool ok = window->app_window() != nullptr && window->app_window()->screenshot(path.string());
+	log("screenshot " + path.string() + (ok ? " ok" : " FAILED"));
 	g_screenshot.clear();
 }
 

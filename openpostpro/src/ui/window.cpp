@@ -29,6 +29,8 @@ extern "C" __declspec(dllimport) unsigned int __stdcall timeEndPeriod(unsigned i
 #include <imgui.h>
 #include "imgui_impl_glfw.h"
 #include <imgui_app.h>
+#include <imgui_app_render.h>
+#include "renderer_scene.h"
 #include "environment.h"
 #include "bridge.h"
 #include <filesystem>
@@ -47,7 +49,7 @@ Window::Window(std::string title)
 	_width = ini.get_float(_title, "Width", 1024);
 	_height = ini.get_float(_title, "Height", 768);
 	_graphic_card = ini.get_int(_title, "Graphic", 0);
-	_driver = (Driver)ini.get_int(_title, "Driver", Driver::OpengGL);
+	_driver = (Driver)ini.get_int(_title, "GraphicsApi", Driver::Vulkan);
 
 	Logger::log("Load initialization file");
 
@@ -81,7 +83,7 @@ void Window::save_placement()
 	ini.set(_title, "Width", _width);
 	ini.set(_title, "Height", _height);
 	ini.set(_title, "Graphic", _graphic_card);
-	ini.set(_title, "Driver", _driver);
+	ini.set(_title, "GraphicsApi", _driver);
 
 	ini.write();
 }
@@ -230,7 +232,12 @@ public:
 		_window.onRenderGUI();
 	}
 
-	void scene(imgui_app::scene::Context&) override { _window.onRenderFrame(); }
+	void scene(imgui_app::scene::Context& context) override
+	{
+		SceneRenderer::set_context(&context);		// the renderers of the modules draw with it
+		_window.onRenderFrame();
+		SceneRenderer::set_context(nullptr);
+	}
 
 	void before_frame() override { bridge::poll(&_window); }					// the test bridge gives its events before the frame is built
 	void after_draw() override { bridge::after_render(&_window); }
@@ -248,6 +255,7 @@ public:
 
 	void closing() override
 	{
+		_window._app_window = nullptr;
 		_window.onClosing();
 		_window.finalize();
 		_window.save_placement();
@@ -264,7 +272,8 @@ int Window::run()
 	config.title = _title;
 	config.width = (int)_width;
 	config.height = (int)_height;
-	config.renderer = imgui_app::Renderer::OpenGL;		// the modules draw with OpenGL for now
+	// the choice of the preferences; a graphics API which does not start gives its place to the other (IMGUI_APP_RENDERER overrides)
+	config.renderer = _driver == Driver::Vulkan ? imgui_app::Renderer::Vulkan : imgui_app::Renderer::OpenGL;
 	config.scene = true;
 	config.ini_file = "imgui.ini";
 	config.cjk = false;
@@ -274,6 +283,8 @@ int Window::run()
 	const imgui_app::Factory factory = [this](imgui_app::Window& window) -> std::unique_ptr<imgui_app::Application>
 	{
 		_window = window.handle();
+		_app_window = &window;
+		Logger::log(std::string("Graphics: ") + imgui_app::render::api_name() + ", " + imgui_app::render::device_name());
 		set_icon();
 		initialize();
 		return std::make_unique<WindowHost>(*this);

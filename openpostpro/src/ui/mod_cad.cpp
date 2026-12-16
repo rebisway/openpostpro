@@ -68,7 +68,7 @@ ModCad::ModCad(Window* window) : Module(window)
 
 	_camera = new OrthoCamera();
 
-	_render = new OpenGlRenderer();
+	_render = new SceneRenderer();
 	_render->initialize();
 	_render->initialize_GLFW();
 	_render->blend(true);

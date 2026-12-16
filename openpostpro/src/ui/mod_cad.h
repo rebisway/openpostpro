@@ -17,7 +17,7 @@
 
 #pragma once
 #include "module.h"
-#include "renderer_opengl.h"
+#include "renderer_scene.h"
 #include "ortho_cam.h"
 #include <history.h>
 #include <message_box.h>

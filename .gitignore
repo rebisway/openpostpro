@@ -39,3 +39,4 @@ openpostpro/python-*-embed-amd64.zip
 
 # MSIX packaging script, not versioned
 tools/build-msix.ps1
+build

@@ -21,7 +21,7 @@
 #include "lang.h"
 #include <imgui.h>
 #include "module.h"
-#include <renderer_opengl.h>
+#include <renderer_scene.h>
 #include <mutex>
 #include <postpro.h>
 #include <vector>

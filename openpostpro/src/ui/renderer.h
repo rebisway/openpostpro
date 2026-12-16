@@ -36,7 +36,7 @@ private:
 public:
 #pragma region constructor/destructor
 	Renderer();
-	~Renderer();
+	virtual ~Renderer();
 #pragma endregion
 
 #pragma region properties

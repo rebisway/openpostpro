@@ -33,10 +33,13 @@ enum Driver : int {
 	Vulkan
 };
 
+namespace imgui_app { class Window; }
+
 class Window
 {
 private:
 	GLFWwindow* _window = NULL;
+	imgui_app::Window* _app_window = nullptr;
 
 	float _left;
 	float _top;
@@ -184,6 +187,8 @@ public:
 	virtual void initialize();
 
 	GLFWwindow* glfw_window() { return _window; }
+	// the window of imgui_app (to draw a frame outside of the loop); null before run()
+	imgui_app::Window* app_window() { return _app_window; }
 
 	// the icon of the window, from the png files of the textures folder (sizes 16 to 256)
 	void set_icon();

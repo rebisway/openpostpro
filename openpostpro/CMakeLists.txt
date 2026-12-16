@@ -29,14 +29,12 @@ set(SRC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # Third party code: no forced include, no warnings
 # ---------------------------------------------------------------------------------------------
 add_library(opp_third STATIC
-	${SRC}/third/gl3w/GL/gl3w.c
 	${SRC}/third/IMGUI_third/ImGuiColorTextEdit/TextEditor.cpp)
 
 target_include_directories(opp_third PUBLIC
 	${SRC}/third/IMGUI
 	${SRC}/third/IMGUI/backends
 	${SRC}/third/IMGUI_third/ImGuiColorTextEdit
-	${SRC}/third/gl3w
 	${SRC}/third/GLM)
 target_link_libraries(opp_third PUBLIC glfw ${CMAKE_DL_LIBS} Threads::Threads)
 target_compile_options(opp_third PRIVATE -w)
@@ -48,8 +46,6 @@ target_compile_options(opp_third PRIVATE -w)
 set(IMGUI_APP_DIR ${SRC}/third/imgui-app)
 if(EXISTS ${IMGUI_APP_DIR}/CMakeLists.txt)
 	set(IMGUI_APP_IMGUI_DIR ${SRC}/third/IMGUI CACHE PATH "" FORCE)
-	set(IMGUI_APP_VULKAN OFF CACHE BOOL "" FORCE)		# the modules draw with OpenGL for now
-	set(IMGUI_APP_GLSLANG OFF CACHE BOOL "" FORCE)
 	add_subdirectory(${IMGUI_APP_DIR} imgui-app)
 else()
 	message(STATUS "imgui-app submodule missing: git submodule update --init")

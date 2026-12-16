@@ -128,7 +128,7 @@
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
-      <AdditionalDependencies>$(ProjectDir)..\build\imgui-app\Debug\imgui_app.lib;opengl32.lib;glfw3.lib;gdi32.lib;shell32.lib;comdlg32.lib;ole32.lib;freetype.lib;</AdditionalDependencies>
+      <AdditionalDependencies>$(ProjectDir)..\build\imgui-app\Debug\imgui_app.lib;$(ProjectDir)..\build\imgui-app\_deps\glslang-build\glslang\Debug\glslangd.lib;$(ProjectDir)..\build\imgui-app\_deps\glslang-build\glslang\Debug\MachineIndependentd.lib;$(ProjectDir)..\build\imgui-app\_deps\glslang-build\glslang\Debug\GenericCodeGend.lib;$(ProjectDir)..\build\imgui-app\_deps\glslang-build\glslang\OSDependent\Windows\Debug\OSDependentd.lib;$(ProjectDir)..\build\imgui-app\_deps\glslang-build\glslang\Debug\glslang-default-resource-limitsd.lib;$(ProjectDir)..\build\imgui-app\_deps\glslang-build\SPIRV\Debug\SPIRVd.lib;opengl32.lib;glfw3.lib;gdi32.lib;shell32.lib;comdlg32.lib;ole32.lib;freetype.lib;</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(ProjectDir)lib\freetype\;$(ProjectDir)lib\glfw\;$(ProjectDir)lib\python\;$(TargetDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <ManifestFile>$(OutDir)$(TargetName)$(TargetExt).intermediate.manifest</ManifestFile>
       <IncrementalLinkDatabaseFile>$(OutDir)$(TargetName).ilk</IncrementalLinkDatabaseFile>
@@ -163,7 +163,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <EntryPointSymbol>mainCRTStartup</EntryPointSymbol>
-      <AdditionalDependencies>$(ProjectDir)..\build\imgui-app\Release\imgui_app.lib;opengl32.lib;glfw3.lib;gdi32.lib;shell32.lib;comdlg32.lib;ole32.lib;freetype.lib;</AdditionalDependencies>
+      <AdditionalDependencies>$(ProjectDir)..\build\imgui-app\Release\imgui_app.lib;$(ProjectDir)..\build\imgui-app\_deps\glslang-build\glslang\Release\glslang.lib;$(ProjectDir)..\build\imgui-app\_deps\glslang-build\glslang\Release\MachineIndependent.lib;$(ProjectDir)..\build\imgui-app\_deps\glslang-build\glslang\Release\GenericCodeGen.lib;$(ProjectDir)..\build\imgui-app\_deps\glslang-build\glslang\OSDependent\Windows\Release\OSDependent.lib;$(ProjectDir)..\build\imgui-app\_deps\glslang-build\glslang\Release\glslang-default-resource-limits.lib;$(ProjectDir)..\build\imgui-app\_deps\glslang-build\SPIRV\Release\SPIRV.lib;opengl32.lib;glfw3.lib;gdi32.lib;shell32.lib;comdlg32.lib;ole32.lib;freetype.lib;</AdditionalDependencies>
       <AdditionalLibraryDirectories>$(ProjectDir)lib\freetype\;$(ProjectDir)lib\glfw\;$(ProjectDir)lib\python\;$(TargetDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <IgnoreAllDefaultLibraries>false</IgnoreAllDefaultLibraries>
     </Link>
@@ -238,11 +238,6 @@
     <ClCompile Include="src\python\script.cpp" />
     <ClCompile Include="src\script\cad_script.cpp" />
     <ClCompile Include="src\test\test_cad.cpp" />
-    <ClCompile Include="src\third\gl3w\GL\gl3w.c">
-      <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <ForcedIncludeFiles>
-      </ForcedIncludeFiles>
-    </ClCompile>
     <ClCompile Include="src\third\IMGUI_third\ImGuiColorTextEdit\TextEditor.cpp">
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
       <ForcedIncludeFiles>
@@ -260,7 +255,7 @@
     <ClCompile Include="src\ui\mod_script.cpp" />
     <ClCompile Include="src\ui\ortho_cam.cpp" />
     <ClCompile Include="src\ui\renderer.cpp" />
-    <ClCompile Include="src\ui\renderer_opengl.cpp" />
+    <ClCompile Include="src\ui\renderer_scene.cpp" />
     <ClCompile Include="src\ui\window.cpp" />
     <ClCompile Include="src\ui\bridge.cpp" />
     <ClCompile Include="src\ui\mod_sim.cpp" />
@@ -367,7 +362,7 @@
     <ClInclude Include="src\ui\mod_script.h" />
     <ClInclude Include="src\ui\ortho_cam.h" />
     <ClInclude Include="src\ui\renderer.h" />
-    <ClInclude Include="src\ui\renderer_opengl.h" />
+    <ClInclude Include="src\ui\renderer_scene.h" />
     <ClInclude Include="src\ui\window.h" />
     <ClInclude Include="src\ui\bridge.h" />
     <ClInclude Include="src\ui\mod_sim.h" />
