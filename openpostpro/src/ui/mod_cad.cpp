@@ -1551,10 +1551,10 @@ void ModCad::render_frame()
 	if (config.use_grid)
 	{
 		_render->set_uniform("inner_color", config.gridColor);
-		_b_grid->draw(GL_POINTS);
+		_b_grid->draw(primitive::points);
 	}
 	_render->set_uniform("inner_color", config.axeColor);
-	_b_axe->draw(GL_LINES);
+	_b_axe->draw(primitive::lines);
 
 	// draw document
 	if (_document) 
@@ -1570,7 +1570,7 @@ void ModCad::render_frame()
 	if (!config.use_grid && (_magnet_point_v != _last_mouse_pos || _magnet_point_h != _last_mouse_pos))
 	{
 		_render->set_uniform("inner_color", config.decorationColor);
-		_b_magnet->draw(GL_LINES);
+		_b_magnet->draw(primitive::lines);
 	}
 
 	if (!_diag_points.empty())
@@ -1596,24 +1596,24 @@ void ModCad::render_frame()
 		else
 			_b_diag->flush(vertices);
 		_render->set_uniform("inner_color", config.decorationColor);
-		_b_diag->draw(GL_LINES);
+		_b_diag->draw(primitive::lines);
 	}
 
 	if (_cad_creation == GraphicType::CadExtend && _extend_preview && _b_extend != nullptr)
 	{
 		_render->set_uniform("inner_color", config.decorationColor);
-		_b_extend->draw(GL_LINES);
+		_b_extend->draw(primitive::lines);
 	}
 
 	if (_mode_selection)
 	{
 		_render->set_uniform("inner_color", config.decorationColor);
-		_b_selection->draw(GL_LINES);
+		_b_selection->draw(primitive::lines);
 	}
 
 	// draw cursor
 	_render->set_uniform("inner_color", config.cursorColor);
-	_b_cursor->draw(GL_LINES);
+	_b_cursor->draw(primitive::lines);
 
 }
 

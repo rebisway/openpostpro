@@ -26,6 +26,13 @@
 class Buffer;
 class Texture;
 
+// Primitive codes taken by the draw calls
+namespace primitive
+{
+	constexpr int points = 0;
+	constexpr int lines = 1;
+}
+
 class Renderer
 {
 private:
